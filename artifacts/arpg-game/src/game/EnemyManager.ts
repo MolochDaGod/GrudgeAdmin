@@ -17,6 +17,7 @@ export class EnemyManager {
   private mixers: Map<Enemy, THREE.AnimationMixer> = new Map();
 
   onEnemyKilled: ((exp: number) => void) | null = null;
+  onEnemyKilledAt: ((exp: number, position: THREE.Vector3, tier: 'basic' | 'elite' | 'boss') => void) | null = null;
 
   private sharedHpBgGeo: THREE.PlaneGeometry;
   private sharedHpBgMat: THREE.MeshBasicMaterial;
@@ -319,6 +320,13 @@ export class EnemyManager {
 
     const exp = 20 + this.wave * 10;
     this.onEnemyKilled?.(exp);
+
+    // determine tier by wave
+    const tier: 'basic' | 'elite' | 'boss' =
+      this.wave >= 8 ? 'boss' : this.wave >= 4 ? 'elite' : 'basic';
+    const dropPos = enemy.mesh.position.clone();
+    dropPos.y = 0;
+    this.onEnemyKilledAt?.(exp, dropPos, tier);
   }
 
   getEnemyCount(): number {

@@ -6,6 +6,10 @@ import { HUD } from './HUD';
 import { MainPanel } from './MainPanel';
 import { SkillTree } from './SkillTree';
 import { PauseMenu } from './PauseMenu';
+import { EquipmentPanel } from './EquipmentPanel';
+import { PickupToast } from './PickupToast';
+import { ItemDef, ItemStats, InventoryItem, EquipSlot } from '../game/Items';
+import { EquippedSet } from '../game/Inventory';
 
 function checkWebGL(): boolean {
   try {
@@ -39,6 +43,11 @@ export const GameCanvas: React.FC = () => {
   const [cooldowns, setCooldowns] = useState<Record<string, number>>({});
   const [cameraMode, setCameraMode] = useState('arpg');
   const [equippedWeapons, setEquippedWeapons] = useState<[WeaponStats, WeaponStats]>([WEAPONS[0], WEAPONS[2]]);
+  const [bag, setBag] = useState<InventoryItem[]>([]);
+  const [equipped, setEquipped] = useState<EquippedSet>({});
+  const [bagCap, setBagCap] = useState(24);
+  const [totalStats, setTotalStats] = useState<ItemStats>({});
+  const [pickups, setPickups] = useState<ItemDef[]>([]);
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -66,6 +75,18 @@ export const GameCanvas: React.FC = () => {
     engine.onAssetsLoaded = () => {
       setLoadProgress(1);
       setAssetsReady(true);
+    };
+    engine.onInventoryUpdate = () => {
+      const inv = engine.inventory;
+      if (!inv) return;
+      const snap = inv.snapshot();
+      setBag(snap.bag);
+      setEquipped(snap.equipped);
+      setBagCap(snap.bagCap);
+      setTotalStats(inv.getTotalStats());
+    };
+    engine.onItemPickup = (def) => {
+      setPickups((prev) => [...prev.slice(-9), def]);
     };
 
     const cdInterval = setInterval(() => {
@@ -160,6 +181,23 @@ export const GameCanvas: React.FC = () => {
 
     playerStats.skillPoints--;
     setStats({ ...playerStats });
+  }, []);
+
+  const handleEquip = useCallback((uid: string) => {
+    engineRef.current?.inventory?.equipFromBag(uid);
+  }, []);
+  const handleUnequip = useCallback((slot: EquipSlot) => {
+    engineRef.current?.inventory?.unequip(slot);
+  }, []);
+  const handleDrop = useCallback((uid: string) => {
+    engineRef.current?.inventory?.dropFromBag(uid);
+  }, []);
+  const handleCloseInventory = useCallback(() => {
+    if (!engineRef.current) return;
+    engineRef.current.gameState.inventoryOpen = false;
+    engineRef.current.gameState.paused = false;
+    setGameState(prev => ({ ...prev, inventoryOpen: false, paused: false }));
+    canvasRef.current?.requestPointerLock();
   }, []);
 
   const handleCloseSkillTree = useCallback(() => {
@@ -268,7 +306,24 @@ export const GameCanvas: React.FC = () => {
         />
       )}
 
-      {gameState.paused && !gameState.skillTreeOpen && !gameState.mainMenuOpen && (
+      {gameState.gameStarted && !gameState.mainMenuOpen && (
+        <PickupToast pickups={pickups} />
+      )}
+
+      {gameState.inventoryOpen && (
+        <EquipmentPanel
+          bag={bag}
+          bagCap={bagCap}
+          equipped={equipped}
+          totalStats={totalStats}
+          onEquip={handleEquip}
+          onUnequip={handleUnequip}
+          onDrop={handleDrop}
+          onClose={handleCloseInventory}
+        />
+      )}
+
+      {gameState.paused && !gameState.skillTreeOpen && !gameState.inventoryOpen && !gameState.mainMenuOpen && (
         <PauseMenu
           gameState={gameState}
           stats={stats}

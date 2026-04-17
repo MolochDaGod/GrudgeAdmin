@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { CameraMode, PlayerStats, WeaponStats } from './types';
 import { WEAPONS, KEYBINDS } from './constants';
 import { AssetManager } from './AssetManager';
+import { Inventory } from './Inventory';
+import { ThirdPersonCamera, TUNING_THIRD_PERSON, TUNING_ARPG } from './ThirdPersonCamera';
 
 export class PlayerController {
   scene: THREE.Scene;
@@ -66,6 +68,12 @@ export class PlayerController {
   fpWeaponGroup: THREE.Group;
   fpCamera: THREE.PerspectiveCamera;
 
+  tpCamera: ThirdPersonCamera;
+  inventory: Inventory | null = null;
+  private baseMoveSpeed: number = 8;
+  private baseMaxHealth: number = 100;
+  private baseMaxMana: number = 80;
+
   walkCycle: number = 0;
   attackAnimTimer: number = 0;
   bobTimer: number = 0;
@@ -74,10 +82,18 @@ export class PlayerController {
   onStatChange: (() => void) | null = null;
   onAbilityUse: ((id: string) => void) | null = null;
 
-  constructor(scene: THREE.Scene, camera: THREE.PerspectiveCamera, stats: PlayerStats, assetManager?: AssetManager) {
+  constructor(scene: THREE.Scene, camera: THREE.PerspectiveCamera, stats: PlayerStats, assetManager?: AssetManager, inventory?: Inventory) {
     this.scene = scene;
     this.camera = camera;
     this.stats = stats;
+    this.inventory = inventory ?? null;
+    this.baseMaxHealth = stats.maxHealth;
+    this.baseMaxMana = stats.maxMana;
+    this.tpCamera = new ThirdPersonCamera(camera);
+
+    if (this.inventory) {
+      this.inventory.onChange = () => this.applyEquipmentStats();
+    }
 
     this.playerGroup = new THREE.Group();
     this.scene.add(this.playerGroup);
@@ -328,6 +344,7 @@ export class PlayerController {
     this.cameraModeIndex = this.cameraModes.indexOf(mode);
     this.playerGroup.visible = mode !== 'first-person';
     this.fpWeaponGroup.visible = mode === 'first-person';
+    this.tpCamera.reset();
     this.buildWeaponMesh();
   }
 
@@ -370,6 +387,7 @@ export class PlayerController {
     this.cameraMode = this.cameraModes[this.cameraModeIndex];
     this.playerGroup.visible = this.cameraMode !== 'first-person';
     this.fpWeaponGroup.visible = this.cameraMode === 'first-person';
+    this.tpCamera.reset();
     this.buildWeaponMesh();
   }
 
@@ -455,7 +473,11 @@ export class PlayerController {
 
   getAttackDamage(): number {
     const weapon = this.equippedWeapons[this.activeWeaponIndex];
-    return weapon.damage * (1 + (this.stats.strength - 10) * 0.05) * (this.berserkerActive ? 1.5 : 1);
+    const eq = this.inventory?.getTotalStats();
+    const equipBonus = eq?.damage ?? 0;
+    const strBonus = 1 + (this.stats.strength - 10) * 0.05;
+    const critRoll = Math.random() * 100 < (eq?.critChance ?? 0) ? 2 : 1;
+    return (weapon.damage + equipBonus) * strBonus * (this.berserkerActive ? 1.5 : 1) * critRoll;
   }
 
   takeDamage(amount: number) {
@@ -464,7 +486,38 @@ export class PlayerController {
     } else if (this.isBlocking) {
       amount *= 0.25;
     }
+    // armor: each point reduces by ~0.5%, capped at 75%
+    const armor = this.inventory?.getTotalStats().armor ?? 0;
+    const dr = Math.min(0.75, armor / (armor + 100));
+    amount *= (1 - dr);
     this.stats.health = Math.max(0, this.stats.health - amount);
+    this.onStatChange?.();
+  }
+
+  /**
+   * Re-apply equipment stat bonuses to derived player stats.
+   * Called whenever inventory changes.
+   */
+  applyEquipmentStats() {
+    if (!this.inventory) return;
+    const eq = this.inventory.getTotalStats();
+    const prevMaxHp = this.stats.maxHealth;
+    const prevMaxMp = this.stats.maxMana;
+
+    this.stats.maxHealth = this.baseMaxHealth + (eq.health ?? 0);
+    this.stats.maxMana = this.baseMaxMana + (eq.mana ?? 0);
+    this.moveSpeed = this.baseMoveSpeed * (1 + (eq.moveSpeed ?? 0) / 100);
+
+    // heal/mana adjust if max went up
+    if (this.stats.maxHealth > prevMaxHp) {
+      this.stats.health += this.stats.maxHealth - prevMaxHp;
+    }
+    this.stats.health = Math.min(this.stats.health, this.stats.maxHealth);
+    if (this.stats.maxMana > prevMaxMp) {
+      this.stats.mana += this.stats.maxMana - prevMaxMp;
+    }
+    this.stats.mana = Math.min(this.stats.mana, this.stats.maxMana);
+
     this.onStatChange?.();
   }
 
@@ -483,6 +536,7 @@ export class PlayerController {
   }
 
   update(dt: number) {
+    this._lastDt = dt;
     this.handleMouse(dt);
     this.handleMovement(dt);
     this.handleGravity(dt);
@@ -662,24 +716,18 @@ export class PlayerController {
 
       this.fpWeaponGroup.position.y = bob * 0.5;
       this.fpWeaponGroup.rotation.z = Math.sin(this.bobTimer * 0.5) * 0.02;
-    } else if (this.cameraMode === 'third-person') {
-      const target = this.position.clone().add(new THREE.Vector3(0, 0.5, 0));
-      const camX = target.x + Math.sin(this.cameraAngleH) * Math.cos(this.cameraAngleV) * this.cameraDistance;
-      const camY = target.y + Math.sin(this.cameraAngleV) * this.cameraDistance;
-      const camZ = target.z + Math.cos(this.cameraAngleH) * Math.cos(this.cameraAngleV) * this.cameraDistance;
-      this.camera.position.set(camX, camY, camZ);
-      this.camera.lookAt(target);
     } else {
-      const arpgDist = 5;
-      const arpgAngle = this.yaw + Math.PI;
-      const target = this.position.clone().add(new THREE.Vector3(0, 0.5, 0));
-      const camX = target.x + Math.sin(arpgAngle) * Math.cos(0.35) * arpgDist;
-      const camY = target.y + Math.sin(0.35) * arpgDist;
-      const camZ = target.z + Math.cos(arpgAngle) * Math.cos(0.35) * arpgDist;
-      this.camera.position.set(camX, camY, camZ);
-      this.camera.lookAt(target);
+      // Third-person & ARPG: use damped follow camera
+      const tuning = this.cameraMode === 'arpg' ? TUNING_ARPG : TUNING_THIRD_PERSON;
+      // map our internal cameraAngleH/V (mouse orbit) into the tpCamera offsets
+      this.tpCamera.yawOffset = this.cameraMode === 'arpg' ? 0 : this.cameraAngleH;
+      this.tpCamera.pitchOffset = this.cameraMode === 'arpg' ? 0 : (this.cameraAngleV - 0.3);
+      const playerPosForCam = this.position.clone();
+      this.tpCamera.update(this._lastDt, playerPosForCam, this.yaw + Math.PI, tuning);
     }
   }
+
+  private _lastDt: number = 1 / 60;
 
   private regenStats(dt: number) {
     const maxSt = this.stats.maxStamina ?? 100;

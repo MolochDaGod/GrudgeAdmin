@@ -197,6 +197,7 @@ export const KEYBINDS = {
   CAMERA_CYCLE: 'KeyV',
   PAUSE: 'Escape',
   SKILL_TREE: 'KeyT',
+  INVENTORY: 'KeyI',
   ABILITY_1: 'Digit1',
   ABILITY_2: 'Digit2',
   ABILITY_3: 'Digit3',

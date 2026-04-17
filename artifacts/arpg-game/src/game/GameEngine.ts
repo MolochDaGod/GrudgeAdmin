@@ -6,6 +6,9 @@ import { AbilitySystem } from './AbilitySystem';
 import { AssetManager } from './AssetManager';
 import { PlayerStats, GameState } from './types';
 import { INITIAL_PLAYER_STATS, KEYBINDS, ABILITIES } from './constants';
+import { Inventory } from './Inventory';
+import { LootManager } from './LootManager';
+import { ItemDef } from './Items';
 
 interface Bullet {
   mesh: THREE.Mesh;
@@ -29,6 +32,8 @@ export class GameEngine {
   player!: PlayerController;
   enemyManager!: EnemyManager;
   abilitySystem: AbilitySystem;
+  inventory!: Inventory;
+  lootManager!: LootManager;
 
   playerStats: PlayerStats;
   gameState: GameState;
@@ -47,6 +52,8 @@ export class GameEngine {
   onCameraModeChange: ((mode: string) => void) | null = null;
   onLoadProgress: ((fraction: number) => void) | null = null;
   onAssetsLoaded: (() => void) | null = null;
+  onInventoryUpdate: (() => void) | null = null;
+  onItemPickup: ((def: ItemDef) => void) | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.playerStats = { ...INITIAL_PLAYER_STATS };
@@ -97,14 +104,27 @@ export class GameEngine {
     }).then(() => {
       this.assetsLoaded = true;
 
-      this.player = new PlayerController(this.scene, this.camera, this.playerStats, this.assetManager);
+      this.inventory = new Inventory();
+      this.inventory.onPickup = (def) => this.onItemPickup?.(def);
+
+      this.player = new PlayerController(this.scene, this.camera, this.playerStats, this.assetManager, this.inventory);
       this.player.onStatChange = () => this.onStatsUpdate?.(this.playerStats);
 
+      // wire inventory change → notify UI (after player is set so applyEquipmentStats fires first)
+      const playerOnInvChange = this.inventory.onChange;
+      this.inventory.onChange = () => {
+        playerOnInvChange?.();
+        this.onInventoryUpdate?.();
+      };
+
+      this.lootManager = new LootManager(this.scene, this.inventory);
+
       this.enemyManager = new EnemyManager(this.scene, this.assetManager);
-      this.enemyManager.onEnemyKilled = (exp) => {
+      this.enemyManager.onEnemyKilledAt = (exp, position, tier) => {
         this.gameState.killCount++;
         this.gameState.score += 100 + this.wave * 25;
         this.player.gainExperience(exp);
+        this.lootManager.dropFromEnemy(position, tier);
         this.onGameStateUpdate?.(this.gameState);
       };
 
@@ -166,6 +186,13 @@ export class GameEngine {
       this.gameState.paused = this.gameState.skillTreeOpen;
       this.onGameStateUpdate?.(this.gameState);
       if (this.gameState.paused) document.exitPointerLock();
+    }
+    if (e.code === KEYBINDS.INVENTORY && this.gameState.gameStarted) {
+      this.gameState.inventoryOpen = !this.gameState.inventoryOpen;
+      this.gameState.paused = this.gameState.inventoryOpen || this.gameState.skillTreeOpen;
+      this.onGameStateUpdate?.(this.gameState);
+      if (this.gameState.paused) document.exitPointerLock();
+      else this.renderer.domElement.requestPointerLock();
     }
   };
 
@@ -310,6 +337,10 @@ export class GameEngine {
 
     this.updateBullets(dt);
 
+    if (this.lootManager) {
+      this.lootManager.update(dt, performance.now() * 0.001, this.player.position);
+    }
+
     if (!isGun && this.player.isAttacking && this.player.attackTimer > this.player.attackAnimTimer * 0.6) {
       const fwd = this.player.getForwardDir().negate();
       this.enemyManager.checkPlayerAttack(
@@ -372,6 +403,7 @@ export class GameEngine {
     if (this.player) this.player.dispose();
     this.abilitySystem.dispose();
     if (this.enemyManager) this.enemyManager.dispose();
+    if (this.lootManager) this.lootManager.dispose();
     this.assetManager.dispose();
     this.renderer.dispose();
     try { document.exitPointerLock(); } catch (_) {}
