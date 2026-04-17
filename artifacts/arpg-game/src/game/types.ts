@@ -5,7 +5,7 @@ export type CameraMode = 'first-person' | 'third-person' | 'arpg';
 export interface WeaponStats {
   id: string;
   name: string;
-  type: 'sword' | 'axe' | 'dagger' | 'mace' | 'bow' | 'staff';
+  type: 'sword' | 'axe' | 'dagger' | 'mace' | 'bow' | 'staff' | 'gun';
   damage: number;
   speed: number;
   range: number;

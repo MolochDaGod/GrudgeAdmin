@@ -49,6 +49,30 @@ export const WEAPONS: WeaponStats[] = [
     color: 0xffdd00,
     description: 'A crackling mace. Stuns enemies on hit.',
   },
+  {
+    id: 'iron_pistol',
+    name: 'Iron Pistol',
+    type: 'gun',
+    damage: 30,
+    speed: 1.5,
+    range: 40,
+    element: 'none',
+    icon: '🔫',
+    color: 0x888888,
+    description: 'A reliable sidearm. Fires bullets at range.',
+  },
+  {
+    id: 'hellfire_shotgun',
+    name: 'Hellfire Shotgun',
+    type: 'gun',
+    damage: 60,
+    speed: 0.6,
+    range: 15,
+    element: 'fire',
+    icon: '🔫',
+    color: 0xff4400,
+    description: 'Brutal close-range spread. Destroys anything nearby.',
+  },
 ];
 
 export const ABILITIES: AbilityDef[] = [

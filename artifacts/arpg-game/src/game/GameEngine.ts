@@ -3,8 +3,17 @@ import { SceneBuilder } from './SceneBuilder';
 import { PlayerController } from './PlayerController';
 import { EnemyManager } from './EnemyManager';
 import { AbilitySystem } from './AbilitySystem';
-import { PlayerStats, GameState } from './types';
+import { PlayerStats, GameState, Projectile } from './types';
 import { INITIAL_PLAYER_STATS, KEYBINDS, ABILITIES } from './constants';
+
+interface Bullet {
+  mesh: THREE.Mesh;
+  velocity: THREE.Vector3;
+  damage: number;
+  lifetime: number;
+  isShotgun: boolean;
+  trailMeshes: THREE.Mesh[];
+}
 
 export class GameEngine {
   renderer: THREE.WebGLRenderer;
@@ -24,6 +33,7 @@ export class GameEngine {
   wave: number = 1;
   waveTimer: number = 0;
   waveCooldown: number = 15;
+  bullets: Bullet[] = [];
 
   onStatsUpdate: ((stats: PlayerStats) => void) | null = null;
   onGameStateUpdate: ((state: GameState) => void) | null = null;
@@ -172,11 +182,107 @@ export class GameEngine {
     this.gameState.paused = false;
     this.onGameStateUpdate?.(this.gameState);
 
-    // Request pointer lock
-    this.renderer.domElement.requestPointerLock();
-
     // Spawn first wave
     this.enemyManager.spawnWave(1);
+
+    // Request pointer lock (may fail in some environments — non-blocking)
+    try {
+      const lockResult = this.renderer.domElement.requestPointerLock();
+      if (lockResult instanceof Promise) lockResult.catch(() => {});
+    } catch (_) {}
+  }
+
+  fireBullet(spread: number = 0) {
+    const weapon = this.player.equippedWeapons[this.player.activeWeaponIndex];
+    const isShotgun = weapon.id === 'hellfire_shotgun';
+    const dir = this.player.getForwardDir().negate();
+    if (spread > 0) {
+      dir.x += (Math.random() - 0.5) * spread;
+      dir.z += (Math.random() - 0.5) * spread;
+      dir.normalize();
+    }
+
+    // Bullet mesh
+    const bulletColor = isShotgun ? 0xff6600 : 0xffff44;
+    const bulletGeo = new THREE.SphereGeometry(0.06, 6, 6);
+    const bulletMat = new THREE.MeshBasicMaterial({ color: bulletColor });
+    const bulletMesh = new THREE.Mesh(bulletGeo, bulletMat);
+    bulletMesh.position.copy(this.player.position).add(new THREE.Vector3(0, 0.1, 0));
+    bulletMesh.position.add(dir.clone().multiplyScalar(0.8));
+    this.scene.add(bulletMesh);
+
+    // Muzzle flash
+    const flashGeo = new THREE.SphereGeometry(0.15, 6, 6);
+    const flashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+    const flash = new THREE.Mesh(flashGeo, flashMat);
+    flash.position.copy(bulletMesh.position);
+    this.scene.add(flash);
+    setTimeout(() => this.scene.remove(flash), 60);
+
+    const speed = isShotgun ? 28 : 45;
+    const bullet: Bullet = {
+      mesh: bulletMesh,
+      velocity: dir.clone().multiplyScalar(speed),
+      damage: weapon.damage,
+      lifetime: weapon.range / speed,
+      isShotgun,
+      trailMeshes: [],
+    };
+    this.bullets.push(bullet);
+  }
+
+  updateBullets(dt: number) {
+    const weapon = this.player.equippedWeapons[this.player.activeWeaponIndex];
+    const activeEnemies = this.enemyManager.enemies.filter(e => e.state !== 'dead');
+
+    for (let i = this.bullets.length - 1; i >= 0; i--) {
+      const b = this.bullets[i];
+      b.lifetime -= dt;
+
+      if (b.lifetime <= 0) {
+        this.scene.remove(b.mesh);
+        this.bullets.splice(i, 1);
+        continue;
+      }
+
+      b.mesh.position.addScaledVector(b.velocity, dt);
+
+      // Trail particles
+      if (Math.random() < 0.6) {
+        const trailGeo = new THREE.SphereGeometry(0.03, 4, 4);
+        const trailMat = new THREE.MeshBasicMaterial({
+          color: b.isShotgun ? 0xff3300 : 0xffee66,
+          transparent: true, opacity: 0.5,
+        });
+        const trail = new THREE.Mesh(trailGeo, trailMat);
+        trail.position.copy(b.mesh.position);
+        this.scene.add(trail);
+        b.trailMeshes.push(trail);
+        setTimeout(() => this.scene.remove(trail), 80);
+      }
+
+      // Hit detection
+      for (let j = activeEnemies.length - 1; j >= 0; j--) {
+        const enemy = activeEnemies[j];
+        const dist = b.mesh.position.distanceTo(enemy.mesh.position);
+        if (dist < 1.2) {
+          enemy.health -= b.damage;
+          if (enemy.health <= 0) {
+            (this.enemyManager as any).killEnemy(enemy);
+          }
+          this.scene.remove(b.mesh);
+          this.bullets.splice(i, 1);
+          // Impact flash
+          const impactGeo = new THREE.SphereGeometry(0.3, 6, 6);
+          const impactMat = new THREE.MeshBasicMaterial({ color: b.isShotgun ? 0xff4400 : 0xffffff, transparent: true, opacity: 0.8 });
+          const impact = new THREE.Mesh(impactGeo, impactMat);
+          impact.position.copy(b.mesh.position);
+          this.scene.add(impact);
+          setTimeout(() => this.scene.remove(impact), 80);
+          break;
+        }
+      }
+    }
   }
 
   onResize = () => {
@@ -207,8 +313,26 @@ export class GameEngine {
     // Enemy AI
     this.enemyManager.update(dt, this.player.position, this.wave);
 
-    // Check player attack hits
-    if (this.player.isAttacking && this.player.attackTimer > this.player.attackAnimTimer * 0.6) {
+    const activeWeapon = this.player.equippedWeapons[this.player.activeWeaponIndex];
+    const isGun = activeWeapon.type === 'gun';
+
+    // Handle gun fire
+    if (isGun && this.player.gunFirePending) {
+      this.player.gunFirePending = false;
+      const isShotgun = activeWeapon.id === 'hellfire_shotgun';
+      if (isShotgun) {
+        // Shotgun fires 6 pellets in a spread
+        for (let i = 0; i < 6; i++) this.fireBullet(0.28);
+      } else {
+        this.fireBullet(0);
+      }
+    }
+
+    // Update bullets
+    this.updateBullets(dt);
+
+    // Check melee player attack hits (only non-gun weapons)
+    if (!isGun && this.player.isAttacking && this.player.attackTimer > this.player.attackAnimTimer * 0.6) {
       const fwd = this.player.getForwardDir().negate();
       this.enemyManager.checkPlayerAttack(
         this.player.position,
@@ -273,10 +397,12 @@ export class GameEngine {
     window.removeEventListener('resize', this.onResize);
     document.removeEventListener('keydown', this.handleAbilityKey);
     document.removeEventListener('keydown', this.handleMenuKey);
+    this.bullets.forEach(b => this.scene.remove(b.mesh));
+    this.bullets = [];
     this.player.dispose();
     this.abilitySystem.dispose();
     this.enemyManager.dispose();
     this.renderer.dispose();
-    document.exitPointerLock();
+    try { document.exitPointerLock(); } catch (_) {}
   }
 }

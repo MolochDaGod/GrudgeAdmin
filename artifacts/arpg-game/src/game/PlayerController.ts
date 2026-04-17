@@ -34,6 +34,8 @@ export class PlayerController {
   comboTimer: number = 0;
   berserkerActive: boolean = false;
   berserkerTimer: number = 0;
+  gunFirePending: boolean = false;
+  gunRecoilTimer: number = 0;
 
   // Weapons
   equippedWeapons: [WeaponStats, WeaponStats] = [WEAPONS[0], WEAPONS[2]];
@@ -313,6 +315,34 @@ export class PlayerController {
         mesh.add(head);
         return mesh;
       }
+      case 'gun': {
+        // Body/frame
+        const group = new THREE.Group() as any;
+        const frameGeo = new THREE.BoxGeometry(0.1 * scale, 0.2 * scale, 0.45 * scale);
+        const frameMat = new THREE.MeshLambertMaterial({ color: weapon.color });
+        const frame = new THREE.Mesh(frameGeo, frameMat);
+        // Barrel
+        const barrelGeo = new THREE.BoxGeometry(0.06 * scale, 0.06 * scale, 0.5 * scale);
+        const barrelMat = new THREE.MeshLambertMaterial({ color: 0x333333 });
+        const barrel = new THREE.Mesh(barrelGeo, barrelMat);
+        barrel.position.set(0, 0.09 * scale, -0.2 * scale);
+        // Grip/handle
+        const gripGeo = new THREE.BoxGeometry(0.09 * scale, 0.22 * scale, 0.12 * scale);
+        const gripMat = new THREE.MeshLambertMaterial({ color: 0x4a3728 });
+        const grip = new THREE.Mesh(gripGeo, gripMat);
+        grip.position.set(0, -0.19 * scale, 0.1 * scale);
+        // Trigger guard
+        const tgGeo = new THREE.BoxGeometry(0.04 * scale, 0.06 * scale, 0.16 * scale);
+        const tgMat = new THREE.MeshLambertMaterial({ color: weapon.color });
+        const tg = new THREE.Mesh(tgGeo, tgMat);
+        tg.position.set(0, -0.1 * scale, 0.02 * scale);
+
+        const mesh = new THREE.Mesh(frameGeo, frameMat);
+        mesh.add(barrel);
+        mesh.add(grip);
+        mesh.add(tg);
+        return mesh;
+      }
       default:
         geo = new THREE.BoxGeometry(0.06 * scale, 0.9 * scale, 0.06 * scale);
         return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: weapon.color }));
@@ -406,6 +436,16 @@ export class PlayerController {
   startAttack() {
     if (this.isAttacking) return;
     const weapon = this.equippedWeapons[this.activeWeaponIndex];
+    if (weapon.type === 'gun') {
+      // Guns fire immediately with recoil animation
+      const fireCooldown = 0.6 / weapon.speed;
+      this.isAttacking = true;
+      this.attackTimer = fireCooldown;
+      this.attackAnimTimer = fireCooldown;
+      this.gunFirePending = true;
+      this.gunRecoilTimer = 0.12;
+      return;
+    }
     const attackDuration = 0.5 / weapon.speed * (this.berserkerActive ? 0.5 : 1);
     this.isAttacking = true;
     this.attackTimer = attackDuration;
@@ -549,6 +589,7 @@ export class PlayerController {
       this.berserkerTimer -= dt;
       if (this.berserkerTimer <= 0) this.berserkerActive = false;
     }
+    if (this.gunRecoilTimer > 0) this.gunRecoilTimer -= dt;
   }
 
   private updatePlayerBody(dt: number) {
@@ -578,19 +619,26 @@ export class PlayerController {
 
     // Attack animation
     if (this.isAttacking && this.attackAnimTimer > 0) {
-      const t = 1 - (this.attackTimer / this.attackAnimTimer);
-      const swing = Math.sin(t * Math.PI);
-
-      if (this.equippedWeapons[this.activeWeaponIndex].type === 'dagger') {
-        // Fast stabs
-        this.rightArmGroup.rotation.x = -swing * 1.5;
-        this.leftArmGroup.rotation.x = -swing * 1.2;
+      const weaponType = this.equippedWeapons[this.activeWeaponIndex].type;
+      if (weaponType === 'gun') {
+        // Gun recoil: snap arm back then return
+        const recoilT = this.gunRecoilTimer > 0 ? (this.gunRecoilTimer / 0.12) : 0;
+        this.rightArmGroup.rotation.x = -recoilT * 0.8;
+        this.rightArmGroup.position.z = recoilT * 0.08;
       } else {
-        // Overhead swing
-        const comboDir = this.comboStep % 2 === 0 ? 1 : -1;
-        this.rightArmGroup.rotation.x = -swing * 1.8;
-        this.rightArmGroup.rotation.z = -swing * comboDir * 0.5;
+        const t = 1 - (this.attackTimer / this.attackAnimTimer);
+        const swing = Math.sin(t * Math.PI);
+        if (weaponType === 'dagger') {
+          this.rightArmGroup.rotation.x = -swing * 1.5;
+          this.leftArmGroup.rotation.x = -swing * 1.2;
+        } else {
+          const comboDir = this.comboStep % 2 === 0 ? 1 : -1;
+          this.rightArmGroup.rotation.x = -swing * 1.8;
+          this.rightArmGroup.rotation.z = -swing * comboDir * 0.5;
+        }
       }
+    } else {
+      this.rightArmGroup.position.z = 0;
     }
 
     // Block animation
