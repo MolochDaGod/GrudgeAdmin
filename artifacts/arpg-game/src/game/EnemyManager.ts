@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Enemy } from './types';
 import { AssetManager, ENEMY_DEFS } from './AssetManager';
+import { sampleTerrainHeight } from './TerrainBuilder';
 
 const ENEMY_TYPE_KEYS = ENEMY_DEFS.map(d => d.key);
 
@@ -43,14 +44,17 @@ export class EnemyManager {
   spawnEnemy() {
     if (this.enemies.filter(e => e.state !== 'dead').length >= this.maxEnemies) return;
 
+    // Spawn closer (was 35-55) so enemies enter chase state immediately
+    // and start animating, instead of standing motionless until the player
+    // walks within 30 m.
     const angle = Math.random() * Math.PI * 2;
-    const dist = 35 + Math.random() * 20;
+    const dist = 18 + Math.random() * 14;
     const x = Math.cos(angle) * dist;
     const z = Math.sin(angle) * dist;
 
     const enemyTypeKey = ENEMY_TYPE_KEYS[Math.floor(Math.random() * ENEMY_TYPE_KEYS.length)];
     const group = new THREE.Group();
-    group.position.set(x, 0, z);
+    group.position.set(x, sampleTerrainHeight(x, z), z);
 
     const loaded = this.assetManager?.cloneEnemyTemplate(enemyTypeKey);
 
@@ -61,12 +65,23 @@ export class EnemyManager {
       group.add(modelGroup);
 
       if (mixer && animations.length > 0) {
-        const walkClip = THREE.AnimationClip.findByName(animations, 'Walk')
-          || THREE.AnimationClip.findByName(animations, 'walk')
-          || THREE.AnimationClip.findByName(animations, 'Run')
+        // FBX/GLB clips can be named anything ("Walk", "walk",
+        // "Armature|Walk", "mixamo.com|Walk", "Run", "Idle"...). Fall back
+        // through every plausible name, then to the first clip in the file.
+        const findClip = (...names: string[]) => {
+          for (const n of names) {
+            const c = THREE.AnimationClip.findByName(animations, n);
+            if (c) return c;
+            const fuzzy = animations.find(a => a.name.toLowerCase().includes(n.toLowerCase()));
+            if (fuzzy) return fuzzy;
+          }
+          return null;
+        };
+        const clip = findClip('Walk', 'walk', 'Run', 'run', 'Idle', 'idle')
           || animations[0];
-        if (walkClip) {
-          const action = mixer.clipAction(walkClip);
+        if (clip) {
+          const action = mixer.clipAction(clip);
+          action.setLoop(THREE.LoopRepeat, Infinity);
           action.play();
         }
       }
@@ -204,6 +219,13 @@ export class EnemyManager {
         enemy.mesh.lookAt(new THREE.Vector3(playerPos.x, pos.y, playerPos.z));
       }
 
+      // Always re-anchor enemies to the terrain heightmap so they don't
+      // sink into hills or float over valleys when they wander out of the
+      // flat arena. (Death animation overrides this — see _deathSinkY.)
+      if (enemy.mesh.userData.deathTimer == null) {
+        pos.y = sampleTerrainHeight(pos.x, pos.z);
+      }
+
       if (enemy.state === 'attack') {
         enemy.attackTimer -= dt;
         if (enemy.attackTimer <= 0) {
@@ -239,15 +261,20 @@ export class EnemyManager {
 
   private animateProceduralEnemy(enemy: Enemy, time: number) {
     const walkPhase = time * enemy.speed * 1.5;
+    // Subtle idle sway so enemies never look frozen, even before they enter
+    // chase range.
+    const idleSway = Math.sin(time * 1.2) * 0.05;
     enemy.mesh.traverse(child => {
       if (child.userData.isLeg) {
         const sign = child.userData.isLeft ? 1 : -1;
-        child.rotation.x = enemy.state === 'chase' ? Math.sin(walkPhase * sign) * 0.5 : 0;
+        child.rotation.x = enemy.state === 'chase'
+          ? Math.sin(walkPhase * sign) * 0.5
+          : Math.sin(time * 1.2 + sign) * 0.06;
       }
       if (child.userData.isArm) {
         child.rotation.x = enemy.state === 'attack'
           ? Math.sin(time * 6) * 0.6 - 1
-          : Math.sin(walkPhase) * 0.3;
+          : (enemy.state === 'chase' ? Math.sin(walkPhase) * 0.3 : idleSway);
       }
     });
   }
