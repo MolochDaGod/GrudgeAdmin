@@ -6,7 +6,8 @@ import { Inventory } from './Inventory';
 import { ThirdPersonCamera, TUNING_THIRD_PERSON, TUNING_ARPG } from './ThirdPersonCamera';
 import { sampleTerrainHeight } from './TerrainBuilder';
 
-/** Player capsule height — origin sits this far above the ground. */
+/** Player capsule height — `this.position.y` sits this far above the feet. */
+const EYE_HEIGHT = 1.65; // approx — head mesh sits at local y=1.7
 const PLAYER_HEIGHT = 1.8;
 /** Gravity in m/s². */
 const GRAVITY = 22;
@@ -676,8 +677,11 @@ export class PlayerController {
   }
 
   private updatePlayerBody(dt: number) {
+    // Visual model: feet sit on the terrain at the player's (x, z). Without
+    // this the model gets buried whenever the player walks onto a hill,
+    // because the body geometry is built with feet at local y=0.
     this.playerGroup.position.copy(this.position);
-    this.playerGroup.position.y = 0;
+    this.playerGroup.position.y = sampleTerrainHeight(this.position.x, this.position.z);
     this.playerGroup.rotation.y = this.yaw;
 
     if (this.useRealModel) return;
@@ -735,7 +739,17 @@ export class PlayerController {
 
   private updateCamera() {
     if (this.cameraMode === 'first-person') {
-      this.fpCamera.position.copy(this.position).add(new THREE.Vector3(0, 0.1, 0));
+      // Anchor FP camera to terrain + EYE_HEIGHT directly. Going through
+      // `this.position.y` is fragile: on the very first frame (before gravity
+      // settles) it can be 0, which would put the camera underground. Sampling
+      // the terrain here is also robust against any drift between the logical
+      // y and the visual ground.
+      const groundY = sampleTerrainHeight(this.position.x, this.position.z);
+      this.fpCamera.position.set(
+        this.position.x,
+        groundY + EYE_HEIGHT,
+        this.position.z,
+      );
       this.fpCamera.rotation.order = 'YXZ';
       this.fpCamera.rotation.y = this.yaw;
       this.fpCamera.rotation.x = this.pitch;
