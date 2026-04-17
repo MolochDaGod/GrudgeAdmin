@@ -41,6 +41,15 @@ export class PlayerController {
   parryTimer: number = 0;
   comboStep: number = 0;
   comboTimer: number = 0;
+  // True only for the active swing window of the current combo step. Reset
+  // to false once damage has been applied so a single swing only hits each
+  // enemy once. GameEngine reads this in update().
+  meleeHitPending: boolean = false;
+  // Forward push applied during the windup/early-swing of melee attacks
+  // ("lunge"). Per-frame velocity in m/s, decayed by friction in update().
+  lungeVelocity: THREE.Vector3 = new THREE.Vector3();
+  lungeTimer: number = 0;
+  lastAttackTime: number = 0;
   berserkerActive: boolean = false;
   berserkerTimer: number = 0;
   gunFirePending: boolean = false;
@@ -440,13 +449,40 @@ export class PlayerController {
       this.gunRecoilTimer = 0.12;
       return;
     }
+    // Combo window: if you don't follow up within 1.2s, start the chain over.
+    const now = performance.now();
+    if (now - this.lastAttackTime > 1200) this.comboStep = 0;
+    this.lastAttackTime = now;
+
     const attackDuration = 0.5 / weapon.speed * (this.berserkerActive ? 0.5 : 1);
     this.isAttacking = true;
     this.attackTimer = attackDuration;
     this.attackAnimTimer = attackDuration;
     this.comboTimer = attackDuration + 0.3;
-    this.comboStep = (this.comboStep + 1) % 3;
+    this.meleeHitPending = true;
+
+    // Forward lunge in the windup. Heavy weapons lunge further but slower
+    // (matches the GS feel in the reference). Decayed by friction in update().
+    const isHeavy = weapon.type === 'axe' || weapon.type === 'mace' || weapon.range >= 3;
+    const lungeSpeed = isHeavy ? 9 : 6;
+    this.lungeVelocity.copy(this.getForwardDir()).multiplyScalar(-lungeSpeed); // forward = -getForwardDir
+    this.lungeTimer = attackDuration * 0.4;
+
     this.playAnimation('Attack');
+  }
+
+  /**
+   * Per-combo-step parameters used by GameEngine when it calls
+   * checkPlayerAttack. Step 0 = horizontal slash, step 1 = reverse slash,
+   * step 2 = forward thrust (narrow + long + heavy damage).
+   */
+  getComboParams(): { arcDot: number; rangeMul: number; damageMul: number; isFinisher: boolean } {
+    switch (this.comboStep) {
+      case 0:  return { arcDot: 0.3,  rangeMul: 1.0, damageMul: 1.0, isFinisher: false };
+      case 1:  return { arcDot: 0.3,  rangeMul: 1.0, damageMul: 1.1, isFinisher: false };
+      case 2:  return { arcDot: 0.7,  rangeMul: 1.4, damageMul: 1.6, isFinisher: true  };
+      default: return { arcDot: 0.3,  rangeMul: 1.0, damageMul: 1.0, isFinisher: false };
+    }
   }
 
   startBlock() {
@@ -603,6 +639,13 @@ export class PlayerController {
     this.position.x += moveVec.x * dt;
     this.position.z += moveVec.z * dt;
 
+    // Lunge: short forward burst during the windup of melee swings.
+    if (this.lungeTimer > 0) {
+      this.position.x += this.lungeVelocity.x * dt;
+      this.position.z += this.lungeVelocity.z * dt;
+      this.lungeVelocity.multiplyScalar(Math.exp(-6 * dt));
+    }
+
     const maxR = 180;
     const dist = Math.sqrt(this.position.x ** 2 + this.position.z ** 2);
     if (dist > maxR) {
@@ -654,10 +697,18 @@ export class PlayerController {
       if (this.attackTimer <= 0) {
         this.isAttacking = false;
         this.attackTimer = 0;
+        // Advance combo only after the swing finishes, so chaining clicks
+        // walks through 0 → 1 → 2 → 0 instead of skipping steps.
+        this.comboStep = (this.comboStep + 1) % 3;
+        this.comboTimer = 1.2;
       }
     }
-    if (this.comboTimer > 0) this.comboTimer -= dt;
-    else this.comboStep = 0;
+    if (this.comboTimer > 0) {
+      this.comboTimer -= dt;
+      if (this.comboTimer <= 0) this.comboStep = 0;
+    }
+    if (this.lungeTimer > 0) this.lungeTimer -= dt;
+    else this.lungeVelocity.set(0, 0, 0);
 
     if (this.parryTimer > 0) this.parryTimer -= dt;
     else this.isParrying = false;

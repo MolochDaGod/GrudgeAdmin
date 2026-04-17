@@ -68,6 +68,7 @@ export interface Enemy {
   state: 'idle' | 'chase' | 'attack' | 'dead';
   attackCooldown: number;
   attackTimer: number;
+  knockback?: THREE.Vector3;
   distanceToPlayer: number;
 }
 

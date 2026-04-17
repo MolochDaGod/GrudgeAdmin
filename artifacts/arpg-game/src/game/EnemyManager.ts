@@ -219,6 +219,15 @@ export class EnemyManager {
         enemy.mesh.lookAt(new THREE.Vector3(playerPos.x, pos.y, playerPos.z));
       }
 
+      // Apply knockback velocity (decays exponentially) on top of chase
+      // movement, so a heavy hit visibly punches the enemy back even while
+      // they're trying to close in.
+      if (enemy.knockback && enemy.knockback.lengthSq() > 0.0001) {
+        pos.x += enemy.knockback.x * dt;
+        pos.z += enemy.knockback.z * dt;
+        enemy.knockback.multiplyScalar(Math.exp(-5 * dt));
+      }
+
       // Always re-anchor enemies to the terrain heightmap so they don't
       // sink into hills or float over valleys when they wander out of the
       // flat arena. (Death animation overrides this — see _deathSinkY.)
@@ -279,7 +288,15 @@ export class EnemyManager {
     });
   }
 
-  checkPlayerAttack(playerPos: THREE.Vector3, playerFwd: THREE.Vector3, range: number, damage: number, isAoe: boolean = false): number {
+  checkPlayerAttack(
+    playerPos: THREE.Vector3,
+    playerFwd: THREE.Vector3,
+    range: number,
+    damage: number,
+    isAoe: boolean = false,
+    knockbackForce: number = 0,
+    arcDot: number = 0.3,
+  ): number {
     let hits = 0;
     for (const enemy of this.enemies) {
       if (enemy.state === 'dead') continue;
@@ -288,17 +305,21 @@ export class EnemyManager {
       const dist = toEnemy.length();
 
       let inRange = false;
+      const dir = toEnemy.clone().normalize();
       if (isAoe) {
         inRange = dist < range + 3;
       } else {
-        const dot = toEnemy.normalize().dot(playerFwd);
-        inRange = dist < range && dot > 0.3;
+        inRange = dist < range && dir.dot(playerFwd) > arcDot;
       }
 
       if (inRange) {
         enemy.health -= damage;
         hits++;
         this.createHitFlash(enemy);
+        if (knockbackForce > 0) {
+          if (!enemy.knockback) enemy.knockback = new THREE.Vector3();
+          enemy.knockback.add(dir.multiplyScalar(knockbackForce));
+        }
         this.onEnemyDamaged?.(enemy.mesh.position, damage);
         if (enemy.health <= 0) this.killEnemy(enemy);
       }

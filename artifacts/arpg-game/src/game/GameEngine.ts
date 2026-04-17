@@ -15,6 +15,7 @@ import { AudioManager } from './AudioManager';
 import { DamageNumbers } from './DamageNumbers';
 import { GamepadInput } from './GamepadInput';
 import { DebugPanel } from './DebugPanel';
+import { CombatFX } from './CombatFX';
 
 interface Bullet {
   mesh: THREE.Mesh;
@@ -42,6 +43,7 @@ export class GameEngine {
   inventory!: Inventory;
   lootManager!: LootManager;
   audio: AudioManager;
+  combatFX: CombatFX = new CombatFX();
   damageNumbers!: DamageNumbers;
   gamepad!: GamepadInput;
   debugPanel!: DebugPanel;
@@ -393,6 +395,11 @@ export class GameEngine {
   };
 
   update(dt: number) {
+    // Always tick FX timers, even during hitstop, so the freeze actually
+    // ends. While frozen, skip every gameplay system but still render.
+    this.combatFX.update(dt);
+    if (this.combatFX.isFrozen()) return;
+
     // Poll gamepad first so synthesized key events arrive before player.update.
     this.gamepad.poll();
     this.player.update(dt);
@@ -424,15 +431,42 @@ export class GameEngine {
       this.lootManager.update(dt, performance.now() * 0.001, this.player.position);
     }
 
-    if (!isGun && this.player.isAttacking && this.player.attackTimer > this.player.attackAnimTimer * 0.6) {
+    // Melee swing: damage applies once per swing during the active window.
+    // Per-combo-step parameters (arc, range, damage) come from the player.
+    if (!isGun && this.player.isAttacking && this.player.meleeHitPending
+        && this.player.attackTimer < this.player.attackAnimTimer * 0.6) {
       const fwd = this.player.getForwardDir().negate();
-      this.enemyManager.checkPlayerAttack(
+      const combo = this.player.getComboParams();
+      const isHeavy = activeWeapon.type === 'axe' || activeWeapon.type === 'mace' || activeWeapon.range >= 3;
+      const knockback = (isHeavy ? 7 : 3) * (combo.isFinisher ? 1.6 : 1);
+      const hits = this.enemyManager.checkPlayerAttack(
         this.player.position, fwd,
-        this.player.getAttackRange(),
-        this.player.getAttackDamage(),
-        false
+        this.player.getAttackRange() * combo.rangeMul,
+        this.player.getAttackDamage() * combo.damageMul,
+        false,
+        knockback,
+        combo.arcDot,
       );
+      if (hits > 0) {
+        // Only consume the swing on a hit so an enemy sliding into range
+        // mid-swing still gets clipped — a single swing still only hits any
+        // given enemy once because checkPlayerAttack is called per-enemy
+        // within one frame.
+        this.player.meleeHitPending = false;
+        // Hitstop only on heavy weapons or the finisher of the combo —
+        // light hits stay snappy. Shake scales with weight so a finisher
+        // really thumps.
+        if (isHeavy || combo.isFinisher) {
+          this.combatFX.hitStop(combo.isFinisher ? 5 : 3);
+          this.combatFX.shake(0.18 * (combo.isFinisher ? 1.5 : 1), 0.18);
+        } else {
+          this.combatFX.shake(0.07, 0.12);
+        }
+      }
     }
+    // Always close the swing window when the swing finishes, even if it
+    // never connected, so the next click starts a fresh swing.
+    if (!this.player.isAttacking) this.player.meleeHitPending = false;
 
     const enemyDamage = this.enemyManager.checkEnemyAttack(this.player.position);
     if (enemyDamage > 0) {
@@ -472,7 +506,14 @@ export class GameEngine {
 
   render(_time: number) {
     this.perfMonitor.begin();
+    // Apply screen shake by temporarily offsetting the camera. Restore
+    // afterwards so it doesn't accumulate across frames or interfere with
+    // PlayerController's camera math.
+    const shake = this.combatFX.getOffset();
+    const hasShake = shake.lengthSq() > 0;
+    if (hasShake) this.camera.position.add(shake);
     this.renderer.render(this.scene, this.camera);
+    if (hasShake) this.camera.position.sub(shake);
     this.perfMonitor.end();
   }
 
