@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { WeaponStats, PlayerStats } from '../game/types';
 import { WEAPONS } from '../game/constants';
+import { WeaponPreview } from './WeaponPreview';
 
 interface MainPanelProps {
   onStartGame: () => void;
@@ -9,62 +10,130 @@ interface MainPanelProps {
   stats: PlayerStats;
 }
 
-const WEAPON_ELEM_COLORS: Record<string, string> = {
+const ELEM_COLOR: Record<string, string> = {
   fire: '#ff6b35',
   ice: '#4fc3f7',
   lightning: '#fff176',
-  none: '#aaa',
+  none: '#888',
 };
+
+const StatBar: React.FC<{ label: string; value: number; max: number; color: string }> = ({
+  label, value, max, color,
+}) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '5px' }}>
+    <div style={{ width: '28px', fontSize: '10px', color: '#888', fontFamily: 'monospace', textAlign: 'right' }}>
+      {label}
+    </div>
+    <div style={{ flex: 1, height: '6px', background: 'rgba(255,255,255,0.08)', borderRadius: '3px', overflow: 'hidden' }}>
+      <div style={{
+        height: '100%', width: `${(value / max) * 100}%`,
+        background: color, borderRadius: '3px',
+        transition: 'width 0.4s',
+      }} />
+    </div>
+    <div style={{ width: '22px', fontSize: '10px', color, fontFamily: 'monospace' }}>{value}</div>
+  </div>
+);
 
 const WeaponCard: React.FC<{
   weapon: WeaponStats;
-  isSelected: boolean;
+  selected: boolean;
   onSelect: () => void;
-  slot?: string;
-}> = ({ weapon, isSelected, onSelect, slot }) => (
+  badge?: string;
+}> = ({ weapon, selected, onSelect, badge }) => (
   <div
     onClick={onSelect}
     style={{
-      background: isSelected ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.04)',
-      border: `2px solid ${isSelected ? '#fff176' : 'rgba(255,255,255,0.12)'}`,
-      borderRadius: '10px',
+      position: 'relative',
+      background: selected
+        ? 'linear-gradient(135deg, rgba(255,200,0,0.12), rgba(255,107,53,0.08))'
+        : 'rgba(255,255,255,0.03)',
+      border: `1.5px solid ${selected ? '#fff176' : 'rgba(255,255,255,0.1)'}`,
+      borderRadius: '12px',
       padding: '12px',
       cursor: 'pointer',
       transition: 'all 0.15s',
-      position: 'relative',
-      minWidth: '120px',
+      width: '130px',
+      flexShrink: 0,
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      gap: '6px',
+    }}
+    onMouseEnter={e => {
+      if (!selected) (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.3)';
+    }}
+    onMouseLeave={e => {
+      if (!selected) (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.1)';
     }}
   >
-    {isSelected && slot && (
+    {badge && (
       <div style={{
-        position: 'absolute', top: '-10px', left: '50%', transform: 'translateX(-50%)',
-        background: '#fff176',
-        color: '#000',
-        fontSize: '9px', fontWeight: 'bold', fontFamily: 'monospace',
-        padding: '2px 8px', borderRadius: '4px',
-        textTransform: 'uppercase',
-      }}>{slot}</div>
+        position: 'absolute', top: '-9px', left: '50%', transform: 'translateX(-50%)',
+        background: '#fff176', color: '#000',
+        fontSize: '8px', fontWeight: 'bold', fontFamily: 'monospace',
+        padding: '2px 8px', borderRadius: '4px', whiteSpace: 'nowrap',
+        textTransform: 'uppercase', letterSpacing: '1px',
+      }}>
+        {badge}
+      </div>
     )}
-    <div style={{ fontSize: '28px', textAlign: 'center' }}>{weapon.icon}</div>
-    <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#fff', fontFamily: 'monospace', textAlign: 'center', marginTop: '6px' }}>
+    {selected && (
+      <div style={{
+        position: 'absolute', top: '6px', right: '6px',
+        width: '8px', height: '8px', borderRadius: '50%',
+        background: '#fff176', boxShadow: '0 0 6px #fff176',
+      }} />
+    )}
+
+    <WeaponPreview weapon={weapon} size={80} />
+
+    <div style={{ fontSize: '11px', fontWeight: 'bold', color: '#fff', fontFamily: 'monospace', textAlign: 'center', lineHeight: 1.2 }}>
       {weapon.name}
     </div>
-    <div style={{ fontSize: '10px', color: WEAPON_ELEM_COLORS[weapon.element || 'none'], fontFamily: 'monospace', textAlign: 'center', textTransform: 'capitalize' }}>
-      {weapon.element !== 'none' ? `✦ ${weapon.element}` : '—'}
+    <div style={{ fontSize: '9px', color: ELEM_COLOR[weapon.element || 'none'], fontFamily: 'monospace' }}>
+      {weapon.element !== 'none' ? `✦ ${weapon.element?.toUpperCase()}` : weapon.type.toUpperCase()}
     </div>
-    <div style={{ marginTop: '8px', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
-      <div style={{ textAlign: 'center' }}>
-        <div style={{ fontSize: '9px', color: '#888', fontFamily: 'monospace' }}>DMG</div>
-        <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#ff6b35', fontFamily: 'monospace' }}>{weapon.damage}</div>
-      </div>
-      <div style={{ textAlign: 'center' }}>
-        <div style={{ fontSize: '9px', color: '#888', fontFamily: 'monospace' }}>SPD</div>
-        <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#69f0ae', fontFamily: 'monospace' }}>{weapon.speed.toFixed(1)}</div>
-      </div>
-      <div style={{ textAlign: 'center' }}>
-        <div style={{ fontSize: '9px', color: '#888', fontFamily: 'monospace' }}>RNG</div>
-        <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#4fc3f7', fontFamily: 'monospace' }}>{weapon.range.toFixed(1)}</div>
-      </div>
+
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '4px', width: '100%', marginTop: '2px' }}>
+      {[
+        { k: 'DMG', v: weapon.damage, c: '#ff6b35' },
+        { k: 'SPD', v: weapon.speed.toFixed(1), c: '#69f0ae' },
+        { k: 'RNG', v: weapon.range.toFixed(0), c: '#4fc3f7' },
+      ].map(s => (
+        <div key={s.k} style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: '8px', color: '#555', fontFamily: 'monospace' }}>{s.k}</div>
+          <div style={{ fontSize: '11px', fontWeight: 'bold', color: s.c, fontFamily: 'monospace' }}>{s.v}</div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const CameraCard: React.FC<{
+  label: string; key2: string; desc: string; icon: string; active: boolean; onClick: () => void;
+}> = ({ label, key2, desc, icon, active, onClick }) => (
+  <div
+    onClick={onClick}
+    style={{
+      background: active ? 'rgba(79,195,247,0.12)' : 'rgba(255,255,255,0.04)',
+      border: `1.5px solid ${active ? '#4fc3f7' : 'rgba(255,255,255,0.1)'}`,
+      borderRadius: '10px', padding: '12px 16px',
+      cursor: 'pointer', textAlign: 'center',
+      transition: 'all 0.15s', flex: 1,
+    }}
+  >
+    <div style={{ fontSize: '22px', marginBottom: '4px' }}>{icon}</div>
+    <div style={{ fontSize: '11px', fontWeight: 'bold', color: active ? '#4fc3f7' : '#ccc', fontFamily: 'monospace' }}>{label}</div>
+    <div style={{ fontSize: '9px', color: '#666', fontFamily: 'monospace', marginTop: '2px' }}>{desc}</div>
+    <div style={{
+      marginTop: '6px', padding: '2px 6px',
+      background: active ? 'rgba(79,195,247,0.2)' : 'rgba(255,255,255,0.06)',
+      borderRadius: '4px',
+      fontSize: '9px', color: active ? '#4fc3f7' : '#555',
+      fontFamily: 'monospace', display: 'inline-block',
+    }}>
+      {key2}
     </div>
   </div>
 );
@@ -72,231 +141,350 @@ const WeaponCard: React.FC<{
 export const MainPanel: React.FC<MainPanelProps> = ({
   onStartGame, onWeaponSelect, equippedWeapons, stats
 }) => {
-  const [selectingSlot, setSelectingSlot] = useState<0 | 1>(0);
+  const [activeSlot, setActiveSlot] = useState<0 | 1>(0);
+  const [defaultCamera, setDefaultCamera] = useState<'first-person' | 'third-person' | 'arpg'>('arpg');
+
+  const meleeWeapons = WEAPONS.filter(w => w.type !== 'gun');
+  const gunWeapons = WEAPONS.filter(w => w.type === 'gun');
 
   return (
     <div style={{
       position: 'fixed', inset: 0,
-      background: 'radial-gradient(ellipse at 50% 30%, #0d1b2a 0%, #050c14 100%)',
+      background: 'radial-gradient(ellipse at 50% 0%, #0d1b2a 0%, #030810 100%)',
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
-      justifyContent: 'center',
+      justifyContent: 'flex-start',
+      overflowY: 'auto',
       zIndex: 300,
       fontFamily: 'monospace',
+      paddingBottom: '24px',
     }}>
-      {/* Animated background lines */}
-      <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', opacity: 0.08 }}>
-        {Array.from({ length: 20 }).map((_, i) => (
-          <div key={i} style={{
-            position: 'absolute',
-            left: `${i * 5}%`,
-            top: 0, bottom: 0,
-            width: '1px',
-            background: 'linear-gradient(to bottom, transparent, #4fc3f7, transparent)',
-          }} />
-        ))}
-      </div>
+      {/* Scanlines overlay */}
+      <div style={{
+        position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 1,
+        backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px)',
+      }} />
 
-      {/* Title */}
-      <div style={{ textAlign: 'center', marginBottom: '40px', position: 'relative' }}>
+      {/* Header */}
+      <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', padding: '32px 0 20px' }}>
         <div style={{
-          fontSize: '52px', fontWeight: '900',
-          color: '#ff6b35',
-          textShadow: '0 0 40px #ff6b3588, 0 0 80px #ff6b3522',
-          letterSpacing: '6px',
-          fontFamily: 'monospace',
+          fontSize: '11px', letterSpacing: '6px', color: '#4fc3f7',
+          textTransform: 'uppercase', marginBottom: '8px',
+        }}>
+          ◆ Action RPG ◆
+        </div>
+        <div style={{
+          fontSize: '56px', fontWeight: '900',
+          background: 'linear-gradient(135deg, #ff6b35, #ffaa44)',
+          WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+          letterSpacing: '6px', lineHeight: 1,
         }}>
           DUNGEON BLADE
         </div>
-        <div style={{
-          fontSize: '14px', color: '#4fc3f7', letterSpacing: '4px', marginTop: '8px',
-          textTransform: 'uppercase',
-        }}>
-          Action RPG
-        </div>
-        <div style={{
-          position: 'absolute', bottom: '-10px', left: '50%', transform: 'translateX(-50%)',
-          width: '200px', height: '2px',
-          background: 'linear-gradient(to right, transparent, #ff6b35, transparent)',
-        }} />
+        <div style={{ height: '2px', background: 'linear-gradient(90deg, transparent, #ff6b35, transparent)', margin: '12px auto 0', width: '300px' }} />
       </div>
 
-      {/* Character info */}
+      {/* Main content */}
       <div style={{
-        display: 'flex', gap: '40px', alignItems: 'flex-start',
-        marginBottom: '32px',
+        position: 'relative', zIndex: 2,
+        display: 'flex', gap: '24px', alignItems: 'flex-start',
+        padding: '0 24px', maxWidth: '1100px', width: '100%',
       }}>
-        {/* Character model preview (stylized) */}
+
+        {/* LEFT: Character */}
         <div style={{
-          width: '140px', height: '200px',
-          background: 'rgba(0,0,0,0.4)',
-          border: '1px solid rgba(255,255,255,0.1)',
-          borderRadius: '12px',
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          gap: '4px',
-          position: 'relative', overflow: 'hidden',
+          background: 'rgba(255,255,255,0.03)',
+          border: '1px solid rgba(255,255,255,0.08)',
+          borderRadius: '16px', padding: '20px',
+          minWidth: '180px',
         }}>
-          {/* Retro character silhouette */}
-          <div style={{ fontSize: '80px', lineHeight: 1 }}>🧟</div>
-          <div style={{ fontSize: '11px', color: '#4fc3f7' }}>Retro Survivor</div>
-          <div style={{ fontSize: '10px', color: '#888' }}>Level {stats.level}</div>
+          <div style={{ fontSize: '10px', color: '#666', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '14px' }}>
+            Character
+          </div>
+
+          {/* Character silhouette */}
+          <div style={{
+            width: '140px', height: '170px',
+            background: 'rgba(0,0,0,0.4)',
+            border: '1px solid rgba(79,195,247,0.15)',
+            borderRadius: '12px',
+            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+            marginBottom: '14px', position: 'relative', overflow: 'hidden',
+          }}>
+            <div style={{ fontSize: '72px', lineHeight: 1, filter: 'drop-shadow(0 0 20px #ff6b3566)' }}>🧟</div>
+            <div style={{ fontSize: '10px', color: '#4fc3f7', marginTop: '6px' }}>Retro Survivor</div>
+            <div style={{ fontSize: '9px', color: '#555' }}>Level {stats.level}</div>
+            {/* corner accents */}
+            {[['0','0'],['0','auto'],['auto','0'],['auto','auto']].map(([t,b], i) => (
+              <div key={i} style={{
+                position: 'absolute',
+                top: t === '0' ? '6px' : 'auto', bottom: b === 'auto' ? '6px' : 'auto',
+                left: i < 2 ? '6px' : 'auto', right: i >= 2 ? '6px' : 'auto',
+                width: '10px', height: '10px',
+                borderTop: t === '0' ? '1.5px solid #4fc3f7' : 'none',
+                borderBottom: b === 'auto' ? '1.5px solid #4fc3f7' : 'none',
+                borderLeft: i < 2 ? '1.5px solid #4fc3f7' : 'none',
+                borderRight: i >= 2 ? '1.5px solid #4fc3f7' : 'none',
+              }} />
+            ))}
+          </div>
 
           {/* Stats */}
+          <StatBar label="STR" value={stats.strength} max={50} color="#ff6b35" />
+          <StatBar label="AGI" value={stats.agility} max={50} color="#69f0ae" />
+          <StatBar label="INT" value={stats.intelligence} max={50} color="#4fc3f7" />
+          <StatBar label="END" value={stats.endurance} max={50} color="#fff176" />
+
+          <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#666', marginBottom: '3px' }}>
+              <span>HP</span><span style={{ color: '#ff6b35' }}>{stats.maxHealth}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#666', marginBottom: '3px' }}>
+              <span>MP</span><span style={{ color: '#4fc3f7' }}>{stats.maxMana}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#666' }}>
+              <span>SP</span><span style={{ color: '#fff176' }}>{stats.skillPoints} pts</span>
+            </div>
+          </div>
+        </div>
+
+        {/* CENTER: Weapon loadout */}
+        <div style={{ flex: 1 }}>
+          {/* Equipped slots */}
           <div style={{
-            position: 'absolute', bottom: '8px', left: '8px', right: '8px',
-            display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px',
+            background: 'rgba(255,255,255,0.03)',
+            border: '1px solid rgba(255,255,255,0.08)',
+            borderRadius: '16px', padding: '20px',
+            marginBottom: '16px',
           }}>
-            {[
-              { label: 'STR', value: stats.strength, color: '#ff6b35' },
-              { label: 'AGI', value: stats.agility, color: '#69f0ae' },
-              { label: 'INT', value: stats.intelligence, color: '#4fc3f7' },
-              { label: 'END', value: stats.endurance, color: '#fff176' },
-            ].map(s => (
-              <div key={s.label} style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '9px', color: '#666' }}>{s.label}</div>
-                <div style={{ fontSize: '12px', fontWeight: 'bold', color: s.color }}>{s.value}</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+              <div style={{ fontSize: '10px', color: '#666', letterSpacing: '2px', textTransform: 'uppercase' }}>
+                Weapon Loadout
               </div>
-            ))}
-          </div>
-        </div>
+              <div style={{ fontSize: '9px', color: '#555' }}>Press Q in-game to swap</div>
+            </div>
 
-        {/* Weapon loadout */}
-        <div>
-          <div style={{ fontSize: '12px', color: '#aaa', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '2px' }}>
-            Weapon Loadout
-          </div>
-          
-          {/* Slot selector */}
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
-            {([0, 1] as const).map(slot => (
-              <button
-                key={slot}
-                onClick={() => setSelectingSlot(slot)}
-                style={{
-                  padding: '6px 16px',
-                  background: selectingSlot === slot ? 'rgba(255,200,0,0.2)' : 'rgba(255,255,255,0.06)',
-                  border: `1px solid ${selectingSlot === slot ? '#fff176' : 'rgba(255,255,255,0.15)'}`,
-                  borderRadius: '6px', color: '#fff', cursor: 'pointer',
-                  fontFamily: 'monospace', fontSize: '12px',
-                }}
-              >
-                Slot {slot + 1} {slot === 0 ? '[Primary]' : '[Secondary]'}
-              </button>
-            ))}
+            {/* Slot tabs */}
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+              {([0, 1] as const).map(slot => (
+                <button
+                  key={slot}
+                  onClick={() => setActiveSlot(slot)}
+                  style={{
+                    padding: '7px 20px',
+                    background: activeSlot === slot
+                      ? 'linear-gradient(135deg, rgba(255,200,0,0.2), rgba(255,107,53,0.15))'
+                      : 'rgba(255,255,255,0.04)',
+                    border: `1.5px solid ${activeSlot === slot ? '#fff176' : 'rgba(255,255,255,0.1)'}`,
+                    borderRadius: '8px', color: activeSlot === slot ? '#fff176' : '#aaa',
+                    cursor: 'pointer', fontFamily: 'monospace', fontSize: '11px',
+                    transition: 'all 0.15s',
+                  }}
+                >
+                  {slot === 0 ? '⚔ Primary' : '🔄 Secondary'}
+                </button>
+              ))}
+            </div>
+
+            {/* Currently equipped preview */}
+            <div style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
+              {([0, 1] as const).map(slot => {
+                const w = equippedWeapons[slot];
+                return (
+                  <div
+                    key={slot}
+                    onClick={() => setActiveSlot(slot)}
+                    style={{
+                      flex: 1, display: 'flex', alignItems: 'center', gap: '12px',
+                      background: activeSlot === slot ? 'rgba(255,200,0,0.08)' : 'rgba(255,255,255,0.03)',
+                      border: `1.5px solid ${activeSlot === slot ? '#fff176' : 'rgba(255,255,255,0.08)'}`,
+                      borderRadius: '10px', padding: '10px 14px', cursor: 'pointer',
+                      transition: 'all 0.15s',
+                    }}
+                  >
+                    <WeaponPreview weapon={w} size={56} />
+                    <div>
+                      <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#fff' }}>{w.name}</div>
+                      <div style={{ fontSize: '9px', color: ELEM_COLOR[w.element || 'none'], marginTop: '2px' }}>
+                        {w.element !== 'none' ? `✦ ${w.element}` : w.type} · DMG {w.damage}
+                      </div>
+                      <div style={{ fontSize: '9px', color: '#555', marginTop: '2px' }}>{w.description}</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Selection header */}
+            <div style={{ fontSize: '9px', color: '#555', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '10px' }}>
+              Select for Slot {activeSlot + 1} ↓
+            </div>
+
+            {/* Melee */}
+            <div style={{ fontSize: '9px', color: '#888', marginBottom: '8px' }}>⚔ Melee</div>
+            <div style={{ display: 'flex', gap: '10px', marginBottom: '14px', flexWrap: 'wrap' }}>
+              {meleeWeapons.map(w => (
+                <WeaponCard
+                  key={w.id}
+                  weapon={w}
+                  selected={equippedWeapons[activeSlot].id === w.id}
+                  onSelect={() => onWeaponSelect(activeSlot, w)}
+                  badge={equippedWeapons[0].id === w.id && equippedWeapons[1].id === w.id ? undefined
+                    : equippedWeapons[0].id === w.id ? 'Slot 1'
+                    : equippedWeapons[1].id === w.id ? 'Slot 2'
+                    : undefined}
+                />
+              ))}
+            </div>
+
+            {/* Ranged */}
+            <div style={{ fontSize: '9px', color: '#888', marginBottom: '8px' }}>🔫 Ranged</div>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              {gunWeapons.map(w => (
+                <WeaponCard
+                  key={w.id}
+                  weapon={w}
+                  selected={equippedWeapons[activeSlot].id === w.id}
+                  onSelect={() => onWeaponSelect(activeSlot, w)}
+                  badge={equippedWeapons[0].id === w.id ? 'Slot 1'
+                    : equippedWeapons[1].id === w.id ? 'Slot 2'
+                    : undefined}
+                />
+              ))}
+            </div>
           </div>
 
-          {/* Currently equipped */}
-          <div style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
-            {([0, 1] as const).map(slot => (
-              <WeaponCard
-                key={slot}
-                weapon={equippedWeapons[slot]}
-                isSelected={true}
-                onSelect={() => setSelectingSlot(slot)}
-                slot={slot === 0 ? 'Primary (Q)' : 'Secondary (Q)'}
-              />
-            ))}
-          </div>
-
-          {/* Weapon selection grid */}
-          <div style={{ fontSize: '11px', color: '#888', marginBottom: '8px' }}>
-            Select for Slot {selectingSlot + 1}:
-          </div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', maxWidth: '500px' }}>
-            {WEAPONS.map(weapon => (
-              <WeaponCard
-                key={weapon.id}
-                weapon={weapon}
-                isSelected={equippedWeapons[selectingSlot].id === weapon.id}
-                onSelect={() => onWeaponSelect(selectingSlot, weapon)}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Controls reminder */}
-      <div style={{
-        display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px',
-        marginBottom: '32px',
-        background: 'rgba(0,0,0,0.3)',
-        border: '1px solid rgba(255,255,255,0.08)',
-        borderRadius: '10px', padding: '14px 24px',
-        maxWidth: '500px',
-      }}>
-        {[
-          ['WASD', 'Move'],
-          ['Mouse', 'Aim'],
-          ['LMB', 'Attack'],
-          ['RMB', 'Block / Parry'],
-          ['Shift', 'Roll'],
-          ['Space', 'Jump'],
-          ['Q', 'Swap Weapon'],
-          ['V', 'Camera Mode'],
-          ['1-5', 'Abilities'],
-          ['T', 'Skill Tree'],
-          ['Esc', 'Pause'],
-          ['', ''],
-        ].map(([key, desc], i) => (
-          <div key={i} style={{ fontSize: '11px', color: '#aaa', textAlign: 'center' }}>
-            {key && (
-              <>
-                <span style={{ color: '#fff176', fontWeight: 'bold' }}>{key}</span>
-                <span style={{ color: '#666' }}> {desc}</span>
-              </>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* Camera modes */}
-      <div style={{
-        display: 'flex', gap: '16px', marginBottom: '32px',
-      }}>
-        {['First Person', 'Third Person', 'ARPG View'].map(mode => (
-          <div key={mode} style={{
-            padding: '6px 14px',
-            background: 'rgba(255,255,255,0.06)',
-            border: '1px solid rgba(255,255,255,0.12)',
-            borderRadius: '6px',
-            fontSize: '11px', color: '#aaa', fontFamily: 'monospace',
+          {/* Camera Mode Selector */}
+          <div style={{
+            background: 'rgba(255,255,255,0.03)',
+            border: '1px solid rgba(255,255,255,0.08)',
+            borderRadius: '16px', padding: '20px',
           }}>
-            {mode}
+            <div style={{ fontSize: '10px', color: '#666', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '14px' }}>
+              Starting Camera Mode
+            </div>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <CameraCard
+                label="First Person" key2="F1"
+                desc="Immersive FPS view"
+                icon="👁"
+                active={defaultCamera === 'first-person'}
+                onClick={() => setDefaultCamera('first-person')}
+              />
+              <CameraCard
+                label="Third Person" key2="F2"
+                desc="Follow camera"
+                icon="🎥"
+                active={defaultCamera === 'third-person'}
+                onClick={() => setDefaultCamera('third-person')}
+              />
+              <CameraCard
+                label="ARPG View" key2="F3"
+                desc="Over-the-shoulder"
+                icon="⚔"
+                active={defaultCamera === 'arpg'}
+                onClick={() => setDefaultCamera('arpg')}
+              />
+            </div>
+            <div style={{ fontSize: '9px', color: '#555', marginTop: '10px' }}>
+              Change any time in-game with F1 / F2 / F3
+            </div>
           </div>
-        ))}
+        </div>
+
+        {/* RIGHT: Controls */}
+        <div style={{
+          background: 'rgba(255,255,255,0.03)',
+          border: '1px solid rgba(255,255,255,0.08)',
+          borderRadius: '16px', padding: '20px',
+          minWidth: '180px',
+        }}>
+          <div style={{ fontSize: '10px', color: '#666', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '14px' }}>
+            Controls
+          </div>
+
+          {[
+            { k: 'WASD', d: 'Move' },
+            { k: 'Mouse', d: 'Aim' },
+            { k: 'LMB', d: 'Attack / Shoot' },
+            { k: 'RMB', d: 'Block / Parry' },
+            { k: 'Shift', d: 'Dodge Roll' },
+            { k: 'Space', d: 'Jump' },
+            { k: 'Q', d: 'Swap Weapon' },
+            { k: 'F1–F3', d: 'Camera Mode' },
+            { k: '1–5', d: 'Abilities' },
+            { k: 'T', d: 'Skill Tree' },
+            { k: 'Esc', d: 'Pause' },
+          ].map(({ k, d }) => (
+            <div key={k} style={{
+              display: 'flex', alignItems: 'center', gap: '8px',
+              marginBottom: '7px',
+            }}>
+              <div style={{
+                background: 'rgba(255,255,255,0.08)',
+                border: '1px solid rgba(255,255,255,0.12)',
+                borderRadius: '4px', padding: '2px 6px',
+                fontSize: '9px', color: '#fff176',
+                fontFamily: 'monospace', whiteSpace: 'nowrap',
+                minWidth: '40px', textAlign: 'center',
+              }}>
+                {k}
+              </div>
+              <div style={{ fontSize: '10px', color: '#aaa', fontFamily: 'monospace' }}>{d}</div>
+            </div>
+          ))}
+
+          {/* Wave info */}
+          <div style={{
+            marginTop: '16px', paddingTop: '14px',
+            borderTop: '1px solid rgba(255,255,255,0.06)',
+          }}>
+            <div style={{ fontSize: '9px', color: '#666', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '1px' }}>Tips</div>
+            <div style={{ fontSize: '9px', color: '#555', lineHeight: 1.6 }}>
+              • Kill enemies to earn XP<br />
+              • Level up → Skill Points<br />
+              • Parry with RMB for full block<br />
+              • Guns deal ranged damage<br />
+              • Upgrade abilities in Skill Tree
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Start button */}
-      <button
-        onClick={onStartGame}
-        style={{
-          padding: '16px 60px',
-          background: 'linear-gradient(135deg, #ff6b35, #cc4400)',
-          border: 'none',
-          borderRadius: '10px',
-          color: '#fff',
-          fontSize: '18px', fontWeight: 'bold',
-          fontFamily: 'monospace', letterSpacing: '3px',
-          cursor: 'pointer',
-          boxShadow: '0 0 30px #ff6b3566',
-          transition: 'all 0.15s',
-          textTransform: 'uppercase',
-        }}
-        onMouseEnter={e => {
-          (e.currentTarget as HTMLElement).style.transform = 'scale(1.04)';
-          (e.currentTarget as HTMLElement).style.boxShadow = '0 0 50px #ff6b3599';
-        }}
-        onMouseLeave={e => {
-          (e.currentTarget as HTMLElement).style.transform = 'scale(1)';
-          (e.currentTarget as HTMLElement).style.boxShadow = '0 0 30px #ff6b3566';
-        }}
-      >
-        ⚔ Enter Dungeon
-      </button>
-
-      <div style={{ fontSize: '11px', color: '#555', marginTop: '16px', fontFamily: 'monospace' }}>
-        Click canvas to lock mouse for camera control
+      {/* Enter Dungeon */}
+      <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', marginTop: '28px' }}>
+        <button
+          onClick={onStartGame}
+          style={{
+            padding: '18px 80px',
+            background: 'linear-gradient(135deg, #ff6b35 0%, #cc3a00 100%)',
+            border: '2px solid rgba(255,150,80,0.5)',
+            borderRadius: '12px',
+            color: '#fff',
+            fontSize: '20px', fontWeight: 'bold',
+            fontFamily: 'monospace', letterSpacing: '4px',
+            cursor: 'pointer',
+            boxShadow: '0 0 40px rgba(255,107,53,0.4), inset 0 1px 0 rgba(255,200,150,0.3)',
+            transition: 'all 0.15s',
+            textTransform: 'uppercase',
+          }}
+          onMouseEnter={e => {
+            const el = e.currentTarget as HTMLElement;
+            el.style.transform = 'scale(1.04)';
+            el.style.boxShadow = '0 0 60px rgba(255,107,53,0.6), inset 0 1px 0 rgba(255,200,150,0.3)';
+          }}
+          onMouseLeave={e => {
+            const el = e.currentTarget as HTMLElement;
+            el.style.transform = 'scale(1)';
+            el.style.boxShadow = '0 0 40px rgba(255,107,53,0.4), inset 0 1px 0 rgba(255,200,150,0.3)';
+          }}
+        >
+          ⚔ Enter Dungeon
+        </button>
+        <div style={{ fontSize: '10px', color: '#444', marginTop: '10px', fontFamily: 'monospace' }}>
+          Click canvas to lock mouse • Esc to pause
+        </div>
       </div>
     </div>
   );

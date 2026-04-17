@@ -83,7 +83,17 @@ export const GameCanvas: React.FC = () => {
   }, []);
 
   const handleStartGame = useCallback(() => {
-    engineRef.current?.startGame();
+    // React owns the state transition — never depend on engine callback for this
+    setGameState(prev => ({
+      ...prev,
+      mainMenuOpen: false,
+      gameStarted: true,
+      paused: false,
+    }));
+    // Signal engine to begin gameplay (spawn waves, request pointer lock)
+    setTimeout(() => {
+      engineRef.current?.startGameplay();
+    }, 0);
   }, []);
 
   const handleWeaponSelect = useCallback((slot: 0 | 1, weapon: WeaponStats) => {

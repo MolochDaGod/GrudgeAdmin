@@ -349,6 +349,14 @@ export class PlayerController {
     }
   }
 
+  setCameraMode(mode: CameraMode) {
+    this.cameraMode = mode;
+    this.cameraModeIndex = this.cameraModes.indexOf(mode);
+    this.playerGroup.visible = mode !== 'first-person';
+    this.fpWeaponGroup.visible = mode === 'first-person';
+    this.buildWeaponMesh();
+  }
+
   setupInput() {
     document.addEventListener('keydown', (e) => {
       this.keys[e.code] = true;
@@ -356,6 +364,11 @@ export class PlayerController {
       if (e.code === KEYBINDS.CAMERA_CYCLE && !e.repeat) {
         this.cycleCameraMode();
       }
+      // F1/F2/F3 direct camera mode selection
+      if (e.code === 'F1' && !e.repeat) { e.preventDefault(); this.setCameraMode('first-person'); }
+      if (e.code === 'F2' && !e.repeat) { e.preventDefault(); this.setCameraMode('third-person'); }
+      if (e.code === 'F3' && !e.repeat) { e.preventDefault(); this.setCameraMode('arpg'); }
+
       if (e.code === KEYBINDS.SWAP_WEAPON && !e.repeat) {
         this.swapWeapon();
       }

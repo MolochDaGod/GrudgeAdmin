@@ -171,7 +171,9 @@ export const HUD: React.FC<HUDProps> = ({
         backdropFilter: 'blur(4px)',
       }}>
         <div style={{ fontSize: '11px', color: '#aaa', fontFamily: 'monospace', textTransform: 'uppercase' }}>
-          {cameraMode.replace('-', ' ')} [V]
+          {cameraMode === 'first-person' ? '👁 First Person [F1]'
+            : cameraMode === 'third-person' ? '🎥 Third Person [F2]'
+            : '⚔ ARPG View [F3]'}
         </div>
         <div style={{ fontSize: '13px', color: '#fff176', fontFamily: 'monospace' }}>
           LVL {stats.level} • {stats.skillPoints} SP

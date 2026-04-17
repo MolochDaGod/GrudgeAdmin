@@ -181,11 +181,12 @@ export class GameEngine {
     this.gameState.gameStarted = true;
     this.gameState.paused = false;
     this.onGameStateUpdate?.(this.gameState);
+    this.startGameplay();
+  }
 
-    // Spawn first wave
+  // Called by React directly — only starts gameplay mechanics, no state mutation
+  startGameplay() {
     this.enemyManager.spawnWave(1);
-
-    // Request pointer lock (may fail in some environments — non-blocking)
     try {
       const lockResult = this.renderer.domElement.requestPointerLock();
       if (lockResult instanceof Promise) lockResult.catch(() => {});
