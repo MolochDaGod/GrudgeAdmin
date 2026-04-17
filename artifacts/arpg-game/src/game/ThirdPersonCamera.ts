@@ -42,8 +42,22 @@ export class ThirdPersonCamera {
   yawOffset: number = 0;
   pitchOffset: number = 0;
 
+  /** World meshes the camera should not clip into (walls, pillars, terrain). */
+  occluders: THREE.Object3D[] = [];
+  /** How far in front of a wall hit to park the camera (avoids near-plane clipping). */
+  occlusionInset: number = 0.35;
+
+  private raycaster: THREE.Raycaster = new THREE.Raycaster();
+  private rayDir: THREE.Vector3 = new THREE.Vector3();
+  private rayOrigin: THREE.Vector3 = new THREE.Vector3();
+
   constructor(camera: THREE.PerspectiveCamera) {
     this.camera = camera;
+    this.raycaster.firstHitOnly = true; // BVH fast-path
+  }
+
+  setOccluders(meshes: THREE.Object3D[]) {
+    this.occluders = meshes;
   }
 
   /**
@@ -89,7 +103,28 @@ export class ThirdPersonCamera {
     this.currentPosition.lerp(idealOffset, tFollow);
     this.currentLookat.lerp(idealLookat, tLook);
 
-    this.camera.position.copy(this.currentPosition);
+    // Wall occlusion: cast a ray from the player's head toward the desired
+    // camera position. If anything blocks line-of-sight, dolly the camera in
+    // to the hit point (minus inset). Uses three-mesh-bvh under the hood when
+    // available, so this is essentially free even with thousands of triangles.
+    const finalPos = this.currentPosition.clone();
+    if (this.occluders.length > 0) {
+      this.rayOrigin.copy(playerPos).y += 1.5;
+      this.rayDir.copy(finalPos).sub(this.rayOrigin);
+      const targetDist = this.rayDir.length();
+      if (targetDist > 0.001) {
+        this.rayDir.divideScalar(targetDist);
+        this.raycaster.set(this.rayOrigin, this.rayDir);
+        this.raycaster.far = targetDist;
+        const hits = this.raycaster.intersectObjects(this.occluders, true);
+        if (hits.length > 0) {
+          const safeDist = Math.max(0.5, hits[0].distance - this.occlusionInset);
+          finalPos.copy(this.rayOrigin).addScaledVector(this.rayDir, safeDist);
+        }
+      }
+    }
+
+    this.camera.position.copy(finalPos);
     this.camera.lookAt(this.currentLookat);
   }
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AbilityDef, Projectile, ParticleEffect } from './types';
 import { ABILITIES } from './constants';
+import { ExplosionVFX } from './ExplosionVFX';
 
 export class AbilitySystem {
   scene: THREE.Scene;
@@ -8,14 +9,15 @@ export class AbilitySystem {
   cooldowns: Record<string, number> = {};
   projectiles: Projectile[] = [];
   particles: ParticleEffect[] = [];
+  explosions: ExplosionVFX;
 
   onAbilityUsed: ((id: string, remaining: number) => void) | null = null;
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
     this.abilities = ABILITIES.map(a => ({ ...a }));
-    // Initialize cooldowns
     this.abilities.forEach(a => { this.cooldowns[a.id] = 0; });
+    this.explosions = new ExplosionVFX(scene);
   }
 
   unlockAbility(abilityId: string) {
@@ -227,11 +229,21 @@ export class AbilitySystem {
       proj.velocity.y -= 2 * dt;
 
       if (proj.lifetime <= 0 || proj.mesh.position.y < 0) {
+        // Detonate fireball-style projectiles on expiry/ground impact
+        this.explosions.burst({
+          position: proj.mesh.position.clone(),
+          radius: 3.2,
+          color: 0xff6a22,
+          particles: 80,
+          lifetime: 1.4,
+        });
         this.scene.remove(proj.mesh);
         return false;
       }
       return true;
     });
+
+    this.explosions.update(dt);
 
     // Update particles
     this.particles = this.particles.filter(p => {
@@ -257,7 +269,13 @@ export class AbilitySystem {
         const dist = proj.mesh.position.distanceTo(enemyPositions[i]);
         if (dist < 1.5 && proj.owner === 'player') {
           onHit(i, proj.damage);
-          this.createImpactEffect(proj.mesh.position, 0xff6622);
+          this.explosions.burst({
+            position: proj.mesh.position.clone(),
+            radius: 3.5,
+            color: 0xff7a22,
+            particles: 100,
+            lifetime: 1.4,
+          });
           this.scene.remove(proj.mesh);
           this.projectiles.splice(pi, 1);
           break;
@@ -273,5 +291,6 @@ export class AbilitySystem {
   dispose() {
     for (const proj of this.projectiles) this.scene.remove(proj.mesh);
     for (const p of this.particles) this.scene.remove(p.particles);
+    this.explosions.dispose();
   }
 }

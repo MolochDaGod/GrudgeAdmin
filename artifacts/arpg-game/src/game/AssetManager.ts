@@ -87,7 +87,12 @@ export class AssetManager {
         this.onProgress?.(loaded / total, url);
       },
       (url) => {
-        console.warn(`[AssetManager] Load error: ${url}`);
+        // FBXLoader tries to resolve embedded texture references that no longer
+        // exist on disk (we ship renamed/optimized versions and override the
+        // material anyway). Silence those — log everything else.
+        if (!/Stylized Gun Models|Stylized Guns Models/.test(url)) {
+          console.warn(`[AssetManager] Load error: ${url}`);
+        }
         this.onError?.(url);
       }
     );
@@ -310,12 +315,20 @@ export class AssetManager {
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     mats.forEach((m, i) => {
       if (m instanceof THREE.MeshLambertMaterial || m instanceof THREE.MeshPhongMaterial) {
-        const std = new THREE.MeshStandardMaterial({
+        // MeshPhysicalMaterial gives us a `sheen` channel — perfect for cloth.
+        // The character is a survivor in fabric clothing, so a soft warm sheen
+        // catches grazing light convincingly without needing custom shaders.
+        const std = new THREE.MeshPhysicalMaterial({
           color: (m as THREE.MeshLambertMaterial).color,
           map: (m as THREE.MeshLambertMaterial).map,
-          roughness: 0.75,
-          metalness: 0.1,
-          envMapIntensity: 0.6,
+          roughness: 0.78,
+          metalness: 0.05,
+          envMapIntensity: 0.7,
+          sheen: 0.55,
+          sheenRoughness: 0.85,
+          sheenColor: new THREE.Color(0xffd9b0),
+          clearcoat: 0.05,
+          clearcoatRoughness: 0.8,
         });
         if ((m as THREE.MeshLambertMaterial).map) {
           (m as THREE.MeshLambertMaterial).map!.colorSpace = THREE.SRGBColorSpace;

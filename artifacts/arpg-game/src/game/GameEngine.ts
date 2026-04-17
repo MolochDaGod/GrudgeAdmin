@@ -4,6 +4,8 @@ import { PlayerController } from './PlayerController';
 import { EnemyManager } from './EnemyManager';
 import { AbilitySystem } from './AbilitySystem';
 import { AssetManager } from './AssetManager';
+import { installBVH, buildBVHsForScene } from './BVHRaycast';
+import { PerfMonitor } from './PerfMonitor';
 import { PlayerStats, GameState } from './types';
 import { INITIAL_PLAYER_STATS, KEYBINDS, ABILITIES } from './constants';
 import { Inventory } from './Inventory';
@@ -32,6 +34,7 @@ export class GameEngine {
   player!: PlayerController;
   enemyManager!: EnemyManager;
   abilitySystem: AbilitySystem;
+  perfMonitor!: PerfMonitor;
   inventory!: Inventory;
   lootManager!: LootManager;
 
@@ -77,10 +80,19 @@ export class GameEngine {
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // PCFSoftShadowMap was deprecated in three r178+. PCF + shadow.radius
+    // gives equivalent softness on most hardware without the deprecation warning.
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    // Lights/shadow casters are static once the scene is built; auto-update
+    // burns CPU re-rendering the depth map every frame. We force one update
+    // after scene build, then leave it off (huge frametime win).
+    this.renderer.shadowMap.autoUpdate = false;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
+
+    installBVH();
+    this.perfMonitor = new PerfMonitor();
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 1000);
@@ -106,10 +118,31 @@ export class GameEngine {
       this.sceneBuilder = new SceneBuilder(this.scene, this.assetManager);
       this.sceneBuilder.buildEnvironment();
 
+      // BVH-accelerate every static collider for cheap raycasts (camera
+      // occlusion, melee, click-to-move). Skinned/dynamic meshes are skipped.
+      buildBVHsForScene(this.scene);
+
+      // Force one shadow render now that lights + casters are in place,
+      // then leave shadowMap.autoUpdate = false (set on the renderer above).
+      this.renderer.shadowMap.needsUpdate = true;
+
       this.inventory = new Inventory();
       this.inventory.onPickup = (def) => this.onItemPickup?.(def);
 
       this.player = new PlayerController(this.scene, this.camera, this.playerStats, this.assetManager, this.inventory);
+
+      // Feed the third-person camera the world's static colliders so it can
+      // dolly inward when a wall, pillar, or hill blocks line-of-sight.
+      const occluders: THREE.Object3D[] = [];
+      this.scene.traverse((obj) => {
+        if (obj instanceof THREE.SkinnedMesh) return;
+        if (obj instanceof THREE.Mesh && (obj.geometry as { boundsTree?: unknown }).boundsTree) {
+          occluders.push(obj);
+        } else if (obj instanceof THREE.InstancedMesh) {
+          occluders.push(obj);
+        }
+      });
+      this.player.tpCamera.setOccluders(occluders);
       this.player.onStatChange = () => this.onStatsUpdate?.(this.playerStats);
 
       // wire inventory change → notify UI (after player is set so applyEquipmentStats fires first)
@@ -387,7 +420,9 @@ export class GameEngine {
   }
 
   render(_time: number) {
+    this.perfMonitor.begin();
     this.renderer.render(this.scene, this.camera);
+    this.perfMonitor.end();
   }
 
   start() {
@@ -407,6 +442,7 @@ export class GameEngine {
     if (this.enemyManager) this.enemyManager.dispose();
     if (this.lootManager) this.lootManager.dispose();
     this.assetManager.dispose();
+    this.perfMonitor.dispose();
     this.renderer.dispose();
     try { document.exitPointerLock(); } catch (_) {}
   }
