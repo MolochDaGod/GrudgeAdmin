@@ -123,7 +123,11 @@ export const GameCanvas: React.FC = () => {
       paused: false,
     }));
     setTimeout(() => {
-      engineRef.current?.startGameplay();
+      // Use startGame(), not startGameplay(): the former also flips
+      // engine.gameState.gameStarted = true, which is the gate the render
+      // loop checks before calling update() each frame. Without it, movement,
+      // camera updates, gravity etc. are all silently skipped.
+      engineRef.current?.startGame();
     }, 0);
   }, [assetsReady]);
 
