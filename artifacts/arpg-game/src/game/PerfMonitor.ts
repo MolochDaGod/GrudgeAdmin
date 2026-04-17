@@ -2,7 +2,8 @@ import Stats from 'stats.js';
 
 /**
  * Toggleable FPS / MS / MB overlay (stats.js).
- * Press F3 to cycle panels (FPS → MS → MB → hidden → FPS).
+ * Press F8 to cycle panels (FPS → MS → MB → hidden → FPS).
+ * (F1/F2/F3 are reserved for camera-mode switching.)
  */
 export class PerfMonitor {
   private stats: Stats;
@@ -28,7 +29,7 @@ export class PerfMonitor {
   }
 
   private onKey = (e: KeyboardEvent) => {
-    if (e.code !== 'F3') return;
+    if (e.code !== 'F8') return;
     e.preventDefault();
     this.mode = (this.mode + 1) % 4;
     if (this.mode === 3) {

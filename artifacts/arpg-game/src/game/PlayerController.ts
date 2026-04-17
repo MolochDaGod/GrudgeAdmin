@@ -10,6 +10,8 @@ export class PlayerController {
   camera: THREE.PerspectiveCamera;
 
   velocity: THREE.Vector3 = new THREE.Vector3();
+  /** Smoothed input vector — lerps toward the raw WASD direction for soft accel/decel. */
+  private smoothedMove: THREE.Vector3 = new THREE.Vector3();
   position: THREE.Vector3 = new THREE.Vector3(0, 1.8, 0);
   yaw: number = 0;
   pitch: number = 0;
@@ -574,12 +576,21 @@ export class PlayerController {
     if (this.isRolling) {
       moveVec.copy(this.rollDir).multiplyScalar(speed * 1.8);
       moving = true;
+      this.smoothedMove.copy(moveVec); // skip smoothing during dash for responsiveness
     } else {
-      if (this.keys[KEYBINDS.MOVE_FORWARD]) { moveVec.add(forward); moving = true; }
-      if (this.keys[KEYBINDS.MOVE_BACKWARD]) { moveVec.sub(forward); moving = true; }
-      if (this.keys[KEYBINDS.MOVE_LEFT]) { moveVec.sub(right); moving = true; }
-      if (this.keys[KEYBINDS.MOVE_RIGHT]) { moveVec.add(right); moving = true; }
-      if (moveVec.lengthSq() > 0) moveVec.normalize().multiplyScalar(speed);
+      const targetDir = new THREE.Vector3();
+      if (this.keys[KEYBINDS.MOVE_FORWARD]) { targetDir.add(forward); moving = true; }
+      if (this.keys[KEYBINDS.MOVE_BACKWARD]) { targetDir.sub(forward); moving = true; }
+      if (this.keys[KEYBINDS.MOVE_LEFT]) { targetDir.sub(right); moving = true; }
+      if (this.keys[KEYBINDS.MOVE_RIGHT]) { targetDir.add(right); moving = true; }
+      if (targetDir.lengthSq() > 0) targetDir.normalize().multiplyScalar(speed);
+
+      // Frame-rate independent exponential smoothing on the velocity vector.
+      // Higher k = snappier; ~14/s feels responsive without being twitchy.
+      const k = moving ? 16 : 12;
+      const t = 1 - Math.exp(-k * dt);
+      this.smoothedMove.lerp(targetDir, t);
+      moveVec.copy(this.smoothedMove);
     }
 
     this.position.x += moveVec.x * dt;
