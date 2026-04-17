@@ -123,7 +123,7 @@ export class AssetManager {
     this.onProgress = onProgress ? (f) => onProgress(f) : null;
 
     const tasks: Promise<unknown>[] = [
-      this.loadPlayerGLB('/models/characters/male_survivor_1.glb'),
+      this.loadPlayerLocomotion(),
       ...ENEMY_DEFS.map((def) => this.loadEnemyFBX(def)),
 
       // Horror floor pack
@@ -189,29 +189,104 @@ export class AssetManager {
     return this.texCache.get(key) ?? null;
   }
 
-  private loadPlayerGLB(path: string): Promise<void> {
-    return new Promise<void>((resolve) => {
-      this.gltfLoader.load(
-        path,
-        (gltf) => {
-          const group = gltf.scene;
-          group.traverse((child) => {
-            if (child instanceof THREE.Mesh || child instanceof THREE.SkinnedMesh) {
-              child.castShadow = true;
-              child.receiveShadow = true;
-              this.upgradeToStandard(child);
-            }
-          });
-          this.playerTemplate = { group, animations: gltf.animations };
-          resolve();
-        },
-        undefined,
-        (err) => {
-          console.warn('[AssetManager] Player GLB failed:', err);
-          resolve();
+  /**
+   * Load the player skeleton from idle.glb and merge animation clips from
+   * the other locomotion GLBs (walking, run, strafes, jump, turns). All
+   * clips use the same Mixamo bone hierarchy so they play on the same
+   * mixer with no retargeting.
+   *
+   * Root motion (Hips position track) is stripped from every clip — the
+   * controller drives world position itself, so a baked-in hip translate
+   * would make the model slide away from where it should be.
+   */
+  private loadPlayerLocomotion(): Promise<void> {
+    const base = '/models/animations/';
+    const clipMap: { name: string; path: string }[] = [
+      { name: 'Idle',             path: base + 'idle.glb' },
+      { name: 'Walk',             path: base + 'walking.glb' },
+      { name: 'Run',              path: base + 'run.glb' },
+      { name: 'Jump',             path: base + 'jump.glb' },
+      { name: 'StrafeLeft',       path: base + 'left_strafe.glb' },
+      { name: 'StrafeRight',      path: base + 'right_strafe.glb' },
+      { name: 'StrafeLeftWalk',   path: base + 'left_strafe_walk.glb' },
+      { name: 'StrafeRightWalk',  path: base + 'right_strafe_walk.glb' },
+      { name: 'TurnLeft',         path: base + 'left_turn.glb' },
+      { name: 'TurnRight',        path: base + 'right_turn.glb' },
+    ];
+
+    const loadOne = (path: string) =>
+      new Promise<{ scene: THREE.Group; animations: THREE.AnimationClip[] }>((res, rej) => {
+        this.gltfLoader.load(
+          path,
+          (gltf) => res({ scene: gltf.scene, animations: gltf.animations }),
+          undefined,
+          (err) => rej(err),
+        );
+      });
+
+    return (async () => {
+      try {
+        // First file is idle — it provides the skinned mesh.
+        const first = await loadOne(clipMap[0].path);
+        const group = first.scene;
+        group.traverse((child) => {
+          if (child instanceof THREE.Mesh || child instanceof THREE.SkinnedMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+            this.upgradeToStandard(child);
+          }
+        });
+
+        const merged: THREE.AnimationClip[] = [];
+        // Take the first clip from idle.glb, rename it Idle.
+        if (first.animations[0]) {
+          const c = first.animations[0].clone();
+          c.name = 'Idle';
+          merged.push(this.stripRootMotion(c));
         }
-      );
+
+        // Load the rest in parallel and pick clip[0] from each, rename.
+        const rest = await Promise.all(
+          clipMap.slice(1).map(async (entry) => {
+            try {
+              const g = await loadOne(entry.path);
+              const c = g.animations[0];
+              if (!c) return null;
+              const cloned = c.clone();
+              cloned.name = entry.name;
+              return this.stripRootMotion(cloned);
+            } catch (err) {
+              console.warn(`[AssetManager] Locomotion clip ${entry.name} failed:`, err);
+              return null;
+            }
+          }),
+        );
+        for (const c of rest) if (c) merged.push(c);
+
+        this.playerTemplate = { group, animations: merged };
+        console.log('[AssetManager] Player locomotion loaded:', merged.map((c) => c.name).join(', '));
+      } catch (err) {
+        console.warn('[AssetManager] Player locomotion failed (using procedural fallback):', err);
+      }
+    })();
+  }
+
+  /**
+   * Remove translation tracks on the root/hips bone so animation playback
+   * doesn't displace the model in world space. Rotation tracks on the same
+   * bone are preserved (they're how the spine bends/leans).
+   */
+  private stripRootMotion(clip: THREE.AnimationClip): THREE.AnimationClip {
+    // Track names look like 'mixamorigHips.position' or 'Armature.position'.
+    // Only strip translation on the actual root bone — not, e.g., a child
+    // 'LeftHipExtra' joint that happens to contain 'hip'. Anchoring on
+    // word-boundary 'Hips' or 'Root' (and the explicit 'Armature' root
+    // common in non-Mixamo rigs) is safer than a broad /hip|root/.
+    clip.tracks = clip.tracks.filter((t) => {
+      const isRootBone = /(^|[._:|])(mixamorigHips|Hips|Root|Armature)\.position$/i.test(t.name);
+      return !isRootBone;
     });
+    return clip;
   }
 
   private loadEnemyFBX(def: EnemyModelDef): Promise<void> {

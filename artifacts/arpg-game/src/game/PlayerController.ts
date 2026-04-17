@@ -5,6 +5,7 @@ import { AssetManager } from './AssetManager';
 import { Inventory } from './Inventory';
 import { ThirdPersonCamera, TUNING_THIRD_PERSON, TUNING_ARPG } from './ThirdPersonCamera';
 import { sampleTerrainHeight } from './TerrainBuilder';
+import { LocomotionAnimator } from './LocomotionAnimator';
 
 /** Player capsule height — `this.position.y` sits this far above the feet. */
 const EYE_HEIGHT = 1.65; // approx — head mesh sits at local y=1.7
@@ -82,6 +83,12 @@ export class PlayerController {
   private modelAnimations: THREE.AnimationClip[] = [];
   private currentAnimAction: THREE.AnimationAction | null = null;
   private useRealModel: boolean = false;
+  private locomotion: LocomotionAnimator | null = null;
+  // Most recent locomotion input — set every frame in handleMovement so
+  // updateLocomotion can blend without reading keys twice.
+  private lastLocoForward: number = 0;
+  private lastLocoStrafe: number = 0;
+  private lastLocoSpeed01: number = 0;
 
   fpWeaponGroup: THREE.Group;
   fpCamera: THREE.PerspectiveCamera;
@@ -128,7 +135,14 @@ export class PlayerController {
         this.modelGroup.position.y = 0;
         this.playerGroup.add(this.modelGroup);
 
-        this.playAnimation('Idle');
+        // Build the directional locomotion blender if we got a mixer +
+        // multiple clips. Falls back to the simple playAnimation() path
+        // for models that ship a single clip.
+        if (this.modelMixer && this.modelAnimations.length >= 2) {
+          this.locomotion = new LocomotionAnimator(this.modelMixer, this.modelAnimations);
+        } else {
+          this.playAnimation('Idle');
+        }
       }
     }
 
@@ -149,6 +163,22 @@ export class PlayerController {
   }
 
   private playAnimation(name: string) {
+    // Route Attack/Block/Jump through the locomotion blender's one-shot
+    // layer so they correctly mute the locomotion weights — but only if
+    // the corresponding clip actually exists. The locomotion-only Mixamo
+    // pack we ship doesn't include Attack/Block, so without this check
+    // those calls would be no-ops (no clip + no fallback).
+    if (this.locomotion && (name === 'Attack' || name === 'Block' || name === 'Jump')) {
+      const hasClip = !!THREE.AnimationClip.findByName(this.modelAnimations, name)
+        || !!THREE.AnimationClip.findByName(this.modelAnimations, name.toLowerCase());
+      if (hasClip) {
+        const dur = name === 'Jump' ? 0.6 : name === 'Block' ? 0.4 : 0.45;
+        this.locomotion.playOneShot(name, this.modelAnimations, dur);
+        return;
+      }
+      // Fall through to the legacy single-action path below — it will
+      // try the same lookup and bail out cleanly if the clip is missing.
+    }
     if (!this.modelMixer || this.modelAnimations.length === 0) return;
 
     const clip = THREE.AnimationClip.findByName(this.modelAnimations, name)
@@ -420,6 +450,7 @@ export class PlayerController {
     if (!this.isGrounded) return;
     this.jumpVelocity = 8;
     this.isGrounded = false;
+    this.playAnimation('Jump');
   }
 
   startRoll() {
@@ -589,6 +620,12 @@ export class PlayerController {
     this.updatePlayerBody(dt);
     this.updateCamera();
     this.regenStats(dt);
+    // Locomotion blender drives weights based on the input captured during
+    // handleMovement; mixer.update() then advances all weighted clips.
+    if (this.locomotion) {
+      this.locomotion.setMovement(this.lastLocoForward, this.lastLocoStrafe, this.lastLocoSpeed01);
+      this.locomotion.update(dt);
+    }
     if (this.modelMixer) this.modelMixer.update(dt);
   }
 
@@ -622,11 +659,23 @@ export class PlayerController {
       this.smoothedMove.copy(moveVec); // skip smoothing during dash for responsiveness
     } else {
       const targetDir = new THREE.Vector3();
-      if (this.keys[KEYBINDS.MOVE_FORWARD]) { targetDir.add(forward); moving = true; }
-      if (this.keys[KEYBINDS.MOVE_BACKWARD]) { targetDir.sub(forward); moving = true; }
-      if (this.keys[KEYBINDS.MOVE_LEFT]) { targetDir.sub(right); moving = true; }
-      if (this.keys[KEYBINDS.MOVE_RIGHT]) { targetDir.add(right); moving = true; }
+      // Capture per-axis input for the locomotion blender. fwdInput is +1
+      // for W and -1 for S; strafeInput is +1 for D, -1 for A. These
+      // values are independent of camera/yaw — they describe the player's
+      // intent in body-relative space.
+      const fwdInput = (this.keys[KEYBINDS.MOVE_FORWARD] ? 1 : 0) - (this.keys[KEYBINDS.MOVE_BACKWARD] ? 1 : 0);
+      const strafeInput = (this.keys[KEYBINDS.MOVE_RIGHT] ? 1 : 0) - (this.keys[KEYBINDS.MOVE_LEFT] ? 1 : 0);
+      if (fwdInput !== 0) { targetDir.addScaledVector(forward, fwdInput); moving = true; }
+      if (strafeInput !== 0) { targetDir.addScaledVector(right, strafeInput); moving = true; }
       if (targetDir.lengthSq() > 0) targetDir.normalize().multiplyScalar(speed);
+
+      // Speed envelope for run/walk blend: full input + berserker → run.
+      // Blocking caps the speed below the run threshold automatically via
+      // the speed multiplier above.
+      const inputMag = Math.min(1, Math.hypot(fwdInput, strafeInput));
+      this.lastLocoForward = fwdInput;
+      this.lastLocoStrafe = strafeInput;
+      this.lastLocoSpeed01 = inputMag * (this.berserkerActive ? 1.0 : 0.85);
 
       // Frame-rate independent exponential smoothing on the velocity vector.
       // Higher k = snappier; ~14/s feels responsive without being twitchy.
@@ -656,9 +705,17 @@ export class PlayerController {
     if (moving && this.isGrounded) {
       this.walkCycle += dt * 8 * (this.berserkerActive ? 1.5 : 1);
       this.bobTimer += dt * 8;
-      if (!this.isAttacking) this.playAnimation('Walk');
-    } else if (!moving && !this.isAttacking && !this.isBlocking) {
-      this.playAnimation('Idle');
+    }
+    // When the locomotion blender is active it owns Idle/Walk/Run/Strafe
+    // weights every frame — don't fight it with playAnimation('Walk'/'Idle')
+    // calls. The fallback path (no blender) keeps the legacy single-clip
+    // behaviour for backward compatibility with non-Mixamo player models.
+    if (!this.locomotion) {
+      if (moving && this.isGrounded && !this.isAttacking) {
+        this.playAnimation('Walk');
+      } else if (!moving && !this.isAttacking && !this.isBlocking) {
+        this.playAnimation('Idle');
+      }
     }
 
     if (moving) this.stats.stamina = Math.max(0, this.stats.stamina - dt * 5);
