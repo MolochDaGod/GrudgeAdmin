@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { WeaponStats, PlayerStats } from '../game/types';
 import { WEAPONS } from '../game/constants';
 import { WeaponPreview } from './WeaponPreview';
+import { CharacterPreview3D } from './CharacterPreview3D';
 
 interface MainPanelProps {
   onStartGame: () => void;
@@ -204,17 +205,17 @@ export const MainPanel: React.FC<MainPanelProps> = ({
             Character
           </div>
 
-          {/* Character silhouette */}
+          {/* Character preview — real 3D model on a turntable */}
           <div style={{
-            width: '140px', height: '170px',
-            background: 'rgba(0,0,0,0.4)',
+            width: '140px', height: '210px',
+            background: 'radial-gradient(ellipse at center, rgba(79,195,247,0.08), rgba(0,0,0,0.5))',
             border: '1px solid rgba(79,195,247,0.15)',
             borderRadius: '12px',
-            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start',
             marginBottom: '14px', position: 'relative', overflow: 'hidden',
           }}>
-            <div style={{ fontSize: '72px', lineHeight: 1, filter: 'drop-shadow(0 0 20px #ff6b3566)' }}>🧟</div>
-            <div style={{ fontSize: '10px', color: '#4fc3f7', marginTop: '6px' }}>Retro Survivor</div>
+            <CharacterPreview3D modelPath="/models/characters/male_survivor_1.glb" width={140} height={170} />
+            <div style={{ fontSize: '10px', color: '#4fc3f7', marginTop: '2px' }}>Retro Survivor</div>
             <div style={{ fontSize: '9px', color: '#555' }}>Level {stats.level}</div>
             {/* corner accents */}
             {[['0','0'],['0','auto'],['auto','0'],['auto','auto']].map(([t,b], i) => (
