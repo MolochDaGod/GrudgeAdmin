@@ -8,6 +8,7 @@ import { SkillTree } from './SkillTree';
 import { PauseMenu } from './PauseMenu';
 import { EquipmentPanel } from './EquipmentPanel';
 import { PickupToast } from './PickupToast';
+import { HotkeyHelp } from './HotkeyHelp';
 import { ItemDef, ItemStats, InventoryItem, EquipSlot } from '../game/Items';
 import { EquippedSet } from '../game/Inventory';
 
@@ -317,6 +318,9 @@ export const GameCanvas: React.FC = () => {
       {gameState.gameStarted && !gameState.mainMenuOpen && (
         <PickupToast pickups={pickups} />
       )}
+
+      {/* Always-mounted help overlay — listens for H key itself. */}
+      <HotkeyHelp />
 
       {gameState.inventoryOpen && (
         <EquipmentPanel

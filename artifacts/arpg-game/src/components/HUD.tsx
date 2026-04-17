@@ -183,7 +183,7 @@ export const HUD: React.FC<HUDProps> = ({
           LVL {stats.level} • {stats.skillPoints} SP
         </div>
         <div style={{ fontSize: '10px', color: '#69f0ae', fontFamily: 'monospace' }}>
-          [T] Skill Tree • [V] Cycle Cam • [F8] Perf
+          [H] Help • [T] Skill • [V] Cam • [F8] Perf • [`] Debug
         </div>
       </div>
 

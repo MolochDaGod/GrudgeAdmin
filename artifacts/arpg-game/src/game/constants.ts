@@ -203,4 +203,7 @@ export const KEYBINDS = {
   ABILITY_3: 'Digit3',
   ABILITY_4: 'Digit4',
   ABILITY_5: 'Digit5',
+  HELP: 'KeyH',
+  DEBUG_PANEL: 'Backquote',
+  PERF_TOGGLE: 'F8',
 };

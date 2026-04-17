@@ -11,6 +11,10 @@ import { INITIAL_PLAYER_STATS, KEYBINDS, ABILITIES } from './constants';
 import { Inventory } from './Inventory';
 import { LootManager } from './LootManager';
 import { ItemDef } from './Items';
+import { AudioManager } from './AudioManager';
+import { DamageNumbers } from './DamageNumbers';
+import { GamepadInput } from './GamepadInput';
+import { DebugPanel } from './DebugPanel';
 
 interface Bullet {
   mesh: THREE.Mesh;
@@ -37,6 +41,10 @@ export class GameEngine {
   perfMonitor!: PerfMonitor;
   inventory!: Inventory;
   lootManager!: LootManager;
+  audio: AudioManager;
+  damageNumbers!: DamageNumbers;
+  gamepad!: GamepadInput;
+  debugPanel!: DebugPanel;
 
   playerStats: PlayerStats;
   gameState: GameState;
@@ -93,6 +101,8 @@ export class GameEngine {
 
     installBVH();
     this.perfMonitor = new PerfMonitor();
+    this.audio = new AudioManager();
+    this.gamepad = new GamepadInput(canvas);
 
     this.scene = new THREE.Scene();
     // Far plane = 240m. Together with FogExp2 set to fade by ~200m, this
@@ -120,6 +130,16 @@ export class GameEngine {
 
       this.sceneBuilder = new SceneBuilder(this.scene, this.assetManager);
       this.sceneBuilder.buildEnvironment();
+
+      // Floating damage numbers + runtime debug GUI live alongside the scene.
+      this.damageNumbers = new DamageNumbers(this.scene);
+      this.debugPanel = new DebugPanel({
+        scene: this.scene,
+        camera: this.camera,
+        renderer: this.renderer,
+        forceShadowUpdate: () => { this.renderer.shadowMap.needsUpdate = true; },
+        resetPlayer: () => { if (this.player) this.player.position.set(0, 0, 0); },
+      });
 
       // BVH-accelerate every static collider for cheap raycasts (camera
       // occlusion, melee, click-to-move). Skinned/dynamic meshes are skipped.
@@ -163,7 +183,20 @@ export class GameEngine {
         this.gameState.score += 100 + this.wave * 25;
         this.player.gainExperience(exp);
         this.lootManager.dropFromEnemy(position, tier);
+        this.audio.play('kill');
+        this.damageNumbers.spawn(position, exp, { color: 0x69f0ae });
         this.onGameStateUpdate?.(this.gameState);
+      };
+      // Hook every damage event for floating numbers + impact SFX.
+      this.enemyManager.onEnemyDamaged = (pos, dmg) => {
+        this.damageNumbers.spawn(pos, dmg);
+        this.audio.play('hit');
+      };
+      // Loot pickup audio.
+      const prevPickup = this.onItemPickup;
+      this.onItemPickup = (def) => {
+        this.audio.play('pickup');
+        prevPickup?.(def);
       };
 
       this.onAssetsLoaded?.();
@@ -183,6 +216,8 @@ export class GameEngine {
     if (!abilityId) return;
 
     const fwd = this.player.getForwardDir().negate();
+
+    this.audio.play('cast');
 
     this.abilitySystem.use(
       abilityId,
@@ -310,6 +345,9 @@ export class GameEngine {
           enemy.health -= b.damage;
           if (enemy.health <= 0) this.enemyManager.killEnemy(enemy);
 
+          this.damageNumbers?.spawn(enemy.mesh.position, b.damage);
+          this.audio.play('hit');
+
           this.scene.remove(b.mesh);
           (b.mesh.material as THREE.Material).dispose();
           this.bullets.splice(i, 1);
@@ -355,9 +393,12 @@ export class GameEngine {
   };
 
   update(dt: number) {
+    // Poll gamepad first so synthesized key events arrive before player.update.
+    this.gamepad.poll();
     this.player.update(dt);
     this.abilitySystem.update(dt);
     this.sceneBuilder?.animateFlames(Date.now() * 0.001);
+    this.damageNumbers?.update(dt, this.camera);
     // Stream terrain chunks around the player. The manager early-outs when
     // the player hasn't crossed a chunk boundary, so this is essentially
     // free most frames.
@@ -396,6 +437,7 @@ export class GameEngine {
     const enemyDamage = this.enemyManager.checkEnemyAttack(this.player.position);
     if (enemyDamage > 0) {
       this.player.takeDamage(enemyDamage);
+      this.audio.play('damage');
       this.onStatsUpdate?.(this.playerStats);
     }
 
@@ -405,6 +447,8 @@ export class GameEngine {
       const enemy = activeEnemies[index];
       if (enemy) {
         enemy.health -= damage;
+        this.damageNumbers?.spawn(enemy.mesh.position, damage, { crit: true });
+        this.audio.play('hit');
         if (enemy.health <= 0) this.enemyManager.killEnemy(enemy);
       }
     });
@@ -448,6 +492,10 @@ export class GameEngine {
     this.abilitySystem.dispose();
     if (this.enemyManager) this.enemyManager.dispose();
     if (this.lootManager) this.lootManager.dispose();
+    if (this.damageNumbers) this.damageNumbers.dispose();
+    if (this.debugPanel) this.debugPanel.dispose();
+    this.gamepad.dispose();
+    this.audio.dispose();
     this.assetManager.dispose();
     this.perfMonitor.dispose();
     this.renderer.dispose();

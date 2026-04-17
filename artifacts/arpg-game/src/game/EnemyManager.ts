@@ -272,11 +272,15 @@ export class EnemyManager {
         enemy.health -= damage;
         hits++;
         this.createHitFlash(enemy);
+        this.onEnemyDamaged?.(enemy.mesh.position, damage);
         if (enemy.health <= 0) this.killEnemy(enemy);
       }
     }
     return hits;
   }
+
+  /** Fires whenever any damage is dealt — used by GameEngine for VFX/audio. */
+  onEnemyDamaged: ((position: THREE.Vector3, amount: number) => void) | null = null;
 
   private createHitFlash(enemy: Enemy) {
     const origMats = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
