@@ -13,6 +13,9 @@ interface HUDProps {
   weaponName: string;
   secondWeaponName: string;
   isBlocking: boolean;
+  playerPos?: { x: number; y: number; z: number };
+  worldSize?: number;
+  arenaRadius?: number;
 }
 
 const StatBar: React.FC<{
@@ -128,7 +131,8 @@ const AbilitySlot: React.FC<{
 
 export const HUD: React.FC<HUDProps> = ({
   stats, abilities, cooldowns, cameraMode, wave, killCount, score,
-  weaponName, secondWeaponName, isBlocking
+  weaponName, secondWeaponName, isBlocking,
+  playerPos, worldSize, arenaRadius,
 }) => {
   const xpPercent = (stats.experience / (stats.level * 100)) * 100;
 
@@ -272,6 +276,28 @@ export const HUD: React.FC<HUDProps> = ({
           </svg>
         )}
       </div>
+
+      {/* Position / dimension readout */}
+      {playerPos && (
+        <div style={{
+          position: 'fixed', top: '16px', left: '180px',
+          background: 'rgba(0,0,0,0.55)',
+          border: '1px solid rgba(255,255,255,0.12)',
+          borderRadius: '8px', padding: '6px 12px',
+          fontSize: '11px', color: '#cfd8dc',
+          fontFamily: 'monospace', lineHeight: '1.5',
+          zIndex: 100,
+        }}>
+          <div style={{ color: '#69f0ae' }}>
+            POS X:{playerPos.x.toFixed(1).padStart(7, ' ')} Y:{playerPos.y.toFixed(1).padStart(5, ' ')} Z:{playerPos.z.toFixed(1).padStart(7, ' ')}
+          </div>
+          {worldSize !== undefined && arenaRadius !== undefined && (
+            <div style={{ color: '#888', fontSize: '10px' }}>
+              World {worldSize * 2}×{worldSize * 2} • Arena r={arenaRadius} • {Math.sqrt(playerPos.x ** 2 + playerPos.z ** 2) <= arenaRadius ? <span style={{ color: '#fff176' }}>IN ARENA</span> : <span style={{ color: '#ff8a65' }}>HILLS</span>}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Controls hint */}
       <div style={{

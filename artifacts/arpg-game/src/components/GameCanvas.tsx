@@ -48,6 +48,7 @@ export const GameCanvas: React.FC = () => {
   const [bagCap, setBagCap] = useState(24);
   const [totalStats, setTotalStats] = useState<ItemStats>({});
   const [pickups, setPickups] = useState<ItemDef[]>([]);
+  const [playerPos, setPlayerPos] = useState<{ x: number; y: number; z: number }>({ x: 0, y: 0, z: 0 });
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -97,7 +98,11 @@ export const GameCanvas: React.FC = () => {
         });
         setCooldowns(cds);
       }
-    }, 100);
+      if (engine.player) {
+        const p = engine.player.position;
+        setPlayerPos({ x: p.x, y: p.y, z: p.z });
+      }
+    }, 150);
 
     engine.start();
 
@@ -295,6 +300,9 @@ export const GameCanvas: React.FC = () => {
           weaponName={equippedWeapons[0].name}
           secondWeaponName={equippedWeapons[1].name}
           isBlocking={isBlocking}
+          playerPos={playerPos}
+          worldSize={200}
+          arenaRadius={28}
         />
       )}
 

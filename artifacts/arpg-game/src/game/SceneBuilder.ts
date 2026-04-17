@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TerrainBuilder, ArenaMarkers, sampleTerrainHeight, WORLD } from './TerrainBuilder';
 
 export class SceneBuilder {
   scene: THREE.Scene;
@@ -7,23 +8,58 @@ export class SceneBuilder {
   private sharedPillarMat: THREE.MeshStandardMaterial;
   private sharedRockMat: THREE.MeshStandardMaterial;
 
+  private terrain: TerrainBuilder;
+  private markers: ArenaMarkers;
+  private textureLoader = new THREE.TextureLoader();
+
   constructor(scene: THREE.Scene) {
     this.scene = scene;
 
     this.sharedPillarGeo = new THREE.CylinderGeometry(0.7, 0.9, 8, 8);
-    this.sharedPillarMat = new THREE.MeshStandardMaterial({ color: 0x44455a, roughness: 0.88, metalness: 0.05 });
+    this.sharedPillarMat = new THREE.MeshStandardMaterial({
+      map: this.loadTiled('/textures/horror/wall_albedo.jpg', 1, 2),
+      normalMap: this.loadLinear('/textures/horror/wall_normal.png', 1, 2),
+      roughnessMap: this.loadLinear('/textures/horror/wall_roughness.jpg', 1, 2),
+      color: 0x6a6a78,
+      roughness: 0.9,
+      metalness: 0.05,
+    });
     this.sharedRockMat = new THREE.MeshStandardMaterial({ color: 0x555566, roughness: 0.9, metalness: 0.02 });
+
+    this.terrain = new TerrainBuilder(scene);
+    this.markers = new ArenaMarkers(scene);
+  }
+
+  private loadTiled(url: string, rx: number, ry: number): THREE.Texture {
+    const t = this.textureLoader.load(url);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx, ry);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  private loadLinear(url: string, rx: number, ry: number): THREE.Texture {
+    const t = this.textureLoader.load(url);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx, ry);
+    return t;
   }
 
   buildEnvironment() {
     this.addLights();
-    this.addGround();
+    this.terrain.build();
+    this.markers.build();
     this.addFog();
     this.addSkyDome();
     this.addDungeonElements();
     this.addTrees();
     this.addRocks();
     this.addTorches();
+  }
+
+  /** Public terrain sampler for other systems (player Y-snap, prop placement). */
+  getTerrainHeight(x: number, z: number): number {
+    return sampleTerrainHeight(x, z);
   }
 
   private addLights() {
@@ -58,7 +94,7 @@ export class SceneBuilder {
   }
 
   private addSkyDome() {
-    const skyGeo = new THREE.SphereGeometry(400, 32, 16);
+    const skyGeo = new THREE.SphereGeometry(WORLD.SIZE * 2, 32, 16);
     const skyMat = new THREE.MeshBasicMaterial({ color: 0x0a0a2e, side: THREE.BackSide });
     this.scene.add(new THREE.Mesh(skyGeo, skyMat));
 
@@ -69,7 +105,7 @@ export class SceneBuilder {
     for (let i = 0; i < starCount; i++) {
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.random() * Math.PI;
-      const r = 380;
+      const r = WORLD.SIZE * 1.9;
       positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       positions[i * 3 + 1] = Math.abs(r * Math.cos(phi));
       positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -84,58 +120,13 @@ export class SceneBuilder {
     this.scene.add(new THREE.Points(starGeo, starMat));
   }
 
-  private addGround() {
-    const groundGeo = new THREE.PlaneGeometry(400, 400, 80, 80);
-    const positions = groundGeo.attributes.position;
-    for (let i = 0; i < positions.count; i++) {
-      const x = positions.getX(i);
-      const z = positions.getZ(i);
-      const dist = Math.sqrt(x * x + z * z);
-      if (dist > 15) {
-        positions.setY(i,
-          Math.sin(x * 0.08) * Math.cos(z * 0.06) * 2 +
-          Math.sin(x * 0.02 + z * 0.03) * 3
-        );
-      }
-    }
-    groundGeo.computeVertexNormals();
-
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x1a3320, roughness: 0.95, metalness: 0.0 });
-    const ground = new THREE.Mesh(groundGeo, groundMat);
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    this.scene.add(ground);
-
-    const arenaGeo = new THREE.CircleGeometry(30, 64);
-    const arenaMat = new THREE.MeshStandardMaterial({ color: 0x2a4a30, roughness: 0.9 });
-    const arena = new THREE.Mesh(arenaGeo, arenaMat);
-    arena.rotation.x = -Math.PI / 2;
-    arena.position.y = 0.01;
-    arena.receiveShadow = true;
-    this.scene.add(arena);
-
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x3a3a4a, roughness: 0.85, metalness: 0.05 });
-    const stoneGeo = new THREE.BoxGeometry(2, 0.1, 2);
-    for (let i = 0; i < 24; i++) {
-      const angle = (i / 24) * Math.PI * 2;
-      const stone = new THREE.Mesh(stoneGeo, stoneMat);
-      stone.position.set(Math.cos(angle) * 20, 0.05, Math.sin(angle) * 20);
-      stone.rotation.y = angle;
-      stone.receiveShadow = true;
-      this.scene.add(stone);
-    }
-
-    const gridHelper = new THREE.GridHelper(60, 30, 0x1a2a1a, 0x1a2a1a);
-    gridHelper.position.y = 0.02;
-    this.scene.add(gridHelper);
-  }
-
   private addDungeonElements() {
+    // Pillars at the inner ring of the arena
     const pillarPositions = [
-      { x: 25, z: 0 }, { x: -25, z: 0 },
-      { x: 0, z: 25 }, { x: 0, z: -25 },
-      { x: 18, z: 18 }, { x: -18, z: 18 },
-      { x: 18, z: -18 }, { x: -18, z: -18 },
+      { x: 22, z: 0 }, { x: -22, z: 0 },
+      { x: 0, z: 22 }, { x: 0, z: -22 },
+      { x: 16, z: 16 }, { x: -16, z: 16 },
+      { x: 16, z: -16 }, { x: -16, z: -16 },
     ];
 
     const capGeo = new THREE.BoxGeometry(1.6, 0.5, 1.6);
@@ -152,42 +143,23 @@ export class SceneBuilder {
       cap.castShadow = true;
       this.scene.add(cap);
     });
-
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x333344, roughness: 0.9, metalness: 0.04 });
-    const wallSegments = [
-      { x: 35, z: 35, ry: Math.PI / 4 },
-      { x: -35, z: 35, ry: -Math.PI / 4 },
-      { x: 35, z: -35, ry: -Math.PI / 4 + Math.PI },
-      { x: -35, z: -35, ry: Math.PI / 4 + Math.PI },
-    ];
-    wallSegments.forEach(w => {
-      for (let i = 0; i < 3; i++) {
-        const h = 5 - i * 1.5;
-        const wallGeo = new THREE.BoxGeometry(8, h, 0.8);
-        const wall = new THREE.Mesh(wallGeo, wallMat);
-        wall.position.set(w.x + i * 0.3, h / 2, w.z);
-        wall.rotation.y = w.ry;
-        wall.castShadow = true;
-        wall.receiveShadow = true;
-        this.scene.add(wall);
-      }
-    });
   }
 
   private addTrees() {
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 0.95 });
     const foliageMat = new THREE.MeshStandardMaterial({ color: 0x1a4d2e, roughness: 0.9 });
 
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 90; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const r = 40 + Math.random() * 100;
+      const r = WORLD.HILL_FALLOFF_START + 8 + Math.random() * (WORLD.SIZE * 0.85 - WORLD.HILL_FALLOFF_START);
       const x = Math.cos(angle) * r;
       const z = Math.sin(angle) * r;
+      const yBase = sampleTerrainHeight(x, z);
       const h = 8 + Math.random() * 12;
 
       const trunkGeo = new THREE.CylinderGeometry(0.3, 0.5, h, 6);
       const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-      trunk.position.set(x, h / 2, z);
+      trunk.position.set(x, yBase + h / 2, z);
       trunk.castShadow = true;
       this.scene.add(trunk);
 
@@ -195,7 +167,7 @@ export class SceneBuilder {
         const fr = (3 - j) * 2.5;
         const folGeo = new THREE.ConeGeometry(fr, 4, 7);
         const foliage = new THREE.Mesh(folGeo, foliageMat);
-        foliage.position.set(x, h - 2 + j * 2.5, z);
+        foliage.position.set(x, yBase + h - 2 + j * 2.5, z);
         foliage.castShadow = true;
         this.scene.add(foliage);
       }
@@ -203,13 +175,16 @@ export class SceneBuilder {
   }
 
   private addRocks() {
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 50; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const r = 25 + Math.random() * 80;
+      const r = WORLD.ARENA_RADIUS + 4 + Math.random() * (WORLD.SIZE * 0.7 - WORLD.ARENA_RADIUS);
+      const x = Math.cos(angle) * r;
+      const z = Math.sin(angle) * r;
+      const yBase = sampleTerrainHeight(x, z);
       const scale = 0.5 + Math.random() * 2;
       const rockGeo = new THREE.DodecahedronGeometry(scale, 0);
       const rock = new THREE.Mesh(rockGeo, this.sharedRockMat);
-      rock.position.set(Math.cos(angle) * r, scale * 0.4, Math.sin(angle) * r);
+      rock.position.set(x, yBase + scale * 0.4, z);
       rock.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
       rock.castShadow = true;
       rock.receiveShadow = true;
@@ -219,10 +194,10 @@ export class SceneBuilder {
 
   private addTorches() {
     const torchPositions = [
-      { x: 28, z: 0 }, { x: -28, z: 0 },
-      { x: 0, z: 28 }, { x: 0, z: -28 },
-      { x: 20, z: 20 }, { x: -20, z: 20 },
-      { x: 20, z: -20 }, { x: -20, z: -20 },
+      { x: 25, z: 0 }, { x: -25, z: 0 },
+      { x: 0, z: 25 }, { x: 0, z: -25 },
+      { x: 18, z: 18 }, { x: -18, z: 18 },
+      { x: 18, z: -18 }, { x: -18, z: -18 },
     ];
 
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 0.95 });
@@ -268,5 +243,7 @@ export class SceneBuilder {
     this.sharedPillarGeo.dispose();
     this.sharedPillarMat.dispose();
     this.sharedRockMat.dispose();
+    this.terrain.dispose();
+    this.markers.dispose();
   }
 }
