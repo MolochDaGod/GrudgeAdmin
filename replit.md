@@ -16,6 +16,22 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 
+## Artifacts
+
+### ARPG Game (`artifacts/arpg-game`)
+- Full 3D ARPG browser game using Three.js + React
+- Three camera modes: First Person, Third Person, ARPG over-the-shoulder
+- WASD movement, mouse aiming, LMB attack, RMB block/parry
+- Dual weapon system (Q to swap), 1-5 ability hotkeys
+- Skill tree (T key) with 4 stat branches + 5 unlockable abilities
+- Enemy wave system with AI
+- Retro Survivor character model (procedurally built from geometry)
+- Particle FX, torch lighting, dungeon environment
+
+### API Server (`artifacts/api-server`)
+- Express 5 backend
+- Serves health endpoint at `/api/healthz`
+
 ## Key Commands
 
 - `pnpm run typecheck` — full typecheck across all packages
