@@ -19,14 +19,29 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 ## Artifacts
 
 ### ARPG Game (`artifacts/arpg-game`)
-- Full 3D ARPG browser game using Three.js + React
-- Three camera modes: First Person, Third Person, ARPG over-the-shoulder
-- WASD movement, mouse aiming, LMB attack, RMB block/parry
-- Dual weapon system (Q to swap), 1-5 ability hotkeys
-- Skill tree (T key) with 4 stat branches + 5 unlockable abilities
-- Enemy wave system with AI
-- Retro Survivor character model (procedurally built from geometry)
-- Particle FX, torch lighting, dungeon environment
+- Full 3D ARPG browser game using Three.js 0.183 + React
+- Three camera modes: F1 First Person, F2 Third Person, F3 ARPG over-the-shoulder
+- WASD movement, mouse aiming, LMB attack, RMB block/parry, Shift roll, Space jump
+- Dual weapon system (Q to swap), 1-5 ability hotkeys, T for skill tree
+- Skill tree with 4 stat branches + 5 unlockable abilities
+- Enemy wave system with AI state machine
+- **Real 3D character models via GLTFLoader / FBXLoader:**
+  - Player: Retro Survivors GLB (male_survivor_1.glb) with AnimationMixer support
+  - Enemies: 6 Killers Pack FBX types (clown/doctor/masked/miner/scarecrow/seaexplorer) each with texture
+  - Procedural fallback if model fails to load
+- **Three.js Best Practices Applied:**
+  - AssetManager: LoadingManager, GLTFLoader, FBXLoader, model template caching & cloning
+  - MeshStandardMaterial (PBR) throughout, replacing MeshLambertMaterial
+  - outputColorSpace = SRGBColorSpace, ACESFilmicToneMapping
+  - PCFShadowMap, proper shadow.bias
+  - HemisphereLight + DirectionalLight + PointLights for atmospheric lighting
+  - Shared geometries/materials (BufferGeometry, instancing pattern for rocks/pillars)
+  - Proper dispose() for all geometries, materials, textures
+  - AnimationMixer per character instance (mixer.update(dt))
+  - Loading progress bar in GameCanvas with assetsReady gate on Enter Dungeon
+- Models location: `artifacts/arpg-game/public/models/`
+  - `characters/` - 4 Retro Survivor GLBs
+  - `enemies/clown|doctor|masked|miner|scarecrow|seaexplorer/` - FBX + texture.png
 
 ### API Server (`artifacts/api-server`)
 - Express 5 backend

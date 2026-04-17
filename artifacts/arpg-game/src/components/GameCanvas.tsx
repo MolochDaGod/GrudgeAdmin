@@ -21,6 +21,8 @@ export const GameCanvas: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
   const [webglError, setWebglError] = useState(false);
+  const [loadProgress, setLoadProgress] = useState(0);
+  const [assetsReady, setAssetsReady] = useState(false);
 
   const [stats, setStats] = useState<PlayerStats>({ ...INITIAL_PLAYER_STATS });
   const [gameState, setGameState] = useState<GameState>({
@@ -38,7 +40,6 @@ export const GameCanvas: React.FC = () => {
   const [cameraMode, setCameraMode] = useState('arpg');
   const [equippedWeapons, setEquippedWeapons] = useState<[WeaponStats, WeaponStats]>([WEAPONS[0], WEAPONS[2]]);
 
-  // Init engine
   useEffect(() => {
     if (!canvasRef.current) return;
     if (!checkWebGL()) {
@@ -61,8 +62,12 @@ export const GameCanvas: React.FC = () => {
       setCooldowns(prev => ({ ...prev, [id]: remaining }));
     };
     engine.onCameraModeChange = (mode) => setCameraMode(mode);
+    engine.onLoadProgress = (fraction) => setLoadProgress(Math.min(fraction, 1));
+    engine.onAssetsLoaded = () => {
+      setLoadProgress(1);
+      setAssetsReady(true);
+    };
 
-    // Cooldown polling
     const cdInterval = setInterval(() => {
       if (engine.abilitySystem) {
         const cds: Record<string, number> = {};
@@ -83,26 +88,26 @@ export const GameCanvas: React.FC = () => {
   }, []);
 
   const handleStartGame = useCallback(() => {
-    // React owns the state transition — never depend on engine callback for this
+    if (!assetsReady) return;
     setGameState(prev => ({
       ...prev,
       mainMenuOpen: false,
       gameStarted: true,
       paused: false,
     }));
-    // Signal engine to begin gameplay (spawn waves, request pointer lock)
     setTimeout(() => {
       engineRef.current?.startGameplay();
     }, 0);
-  }, []);
+  }, [assetsReady]);
 
   const handleWeaponSelect = useCallback((slot: 0 | 1, weapon: WeaponStats) => {
     setEquippedWeapons(prev => {
       const next: [WeaponStats, WeaponStats] = [...prev] as [WeaponStats, WeaponStats];
       next[slot] = weapon;
-      if (engineRef.current) {
-        engineRef.current.player.equippedWeapons = next;
-        engineRef.current.player.buildWeaponMesh();
+      const player = engineRef.current?.player;
+      if (player) {
+        player.equippedWeapons = next;
+        player.buildWeaponMesh();
       }
       return next;
     });
@@ -116,8 +121,6 @@ export const GameCanvas: React.FC = () => {
   }, []);
 
   const handleRestart = useCallback(() => {
-    if (!engineRef.current) return;
-    // Full reload for simplicity
     window.location.reload();
   }, []);
 
@@ -132,9 +135,9 @@ export const GameCanvas: React.FC = () => {
     const node = SKILL_TREE.find(n => n.id === nodeId);
     if (!node || !engineRef.current) return;
     const player = engineRef.current.player;
+    if (!player) return;
     const playerStats = player.stats;
 
-    // Apply stat bonus
     if (node.stat === 'strength') playerStats.strength += node.bonusPerLevel;
     if (node.stat === 'agility') {
       playerStats.agility += node.bonusPerLevel;
@@ -181,21 +184,19 @@ export const GameCanvas: React.FC = () => {
         width: '100vw', height: '100vh',
         display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center',
-        background: '#050c14',
-        color: '#fff', fontFamily: 'monospace',
-        textAlign: 'center', gap: '16px',
+        background: '#050c14', color: '#fff',
+        fontFamily: 'monospace', textAlign: 'center', gap: '16px',
       }}>
         <div style={{ fontSize: '48px' }}>⚔️</div>
         <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#ff6b35' }}>DUNGEON BLADE</div>
         <div style={{ fontSize: '14px', color: '#aaa', maxWidth: '400px', lineHeight: 1.6 }}>
           WebGL is required to run this 3D game. Please open this in a modern browser with hardware acceleration enabled.
         </div>
-        <div style={{ fontSize: '12px', color: '#666', marginTop: '8px' }}>
-          Try: Chrome, Firefox, Edge or Safari with GPU enabled
-        </div>
       </div>
     );
   }
+
+  const loadPct = Math.round(loadProgress * 100);
 
   return (
     <div style={{ width: '100vw', height: '100vh', overflow: 'hidden', background: '#000' }}>
@@ -205,17 +206,45 @@ export const GameCanvas: React.FC = () => {
         onClick={handleCanvasClick}
       />
 
-      {/* Main Menu / Character Setup */}
+      {!assetsReady && (
+        <div style={{
+          position: 'absolute', inset: 0,
+          display: 'flex', flexDirection: 'column',
+          alignItems: 'center', justifyContent: 'center',
+          background: 'rgba(5,12,20,0.88)',
+          zIndex: 100, gap: '20px', pointerEvents: 'none',
+        }}>
+          <div style={{ fontSize: '36px', fontFamily: 'monospace', fontWeight: 'bold', color: '#ff6b35', letterSpacing: '0.1em' }}>
+            DUNGEON BLADE
+          </div>
+          <div style={{ fontSize: '13px', color: '#8899aa', fontFamily: 'monospace' }}>
+            Loading characters & enemies...
+          </div>
+          <div style={{ width: '280px', height: '6px', background: '#1a2233', borderRadius: '3px', overflow: 'hidden' }}>
+            <div style={{
+              width: `${loadPct}%`,
+              height: '100%',
+              background: 'linear-gradient(90deg, #ff6b35, #ff9900)',
+              borderRadius: '3px',
+              transition: 'width 0.3s ease',
+            }} />
+          </div>
+          <div style={{ fontSize: '12px', color: '#556677', fontFamily: 'monospace' }}>
+            {loadPct}%
+          </div>
+        </div>
+      )}
+
       {gameState.mainMenuOpen && (
         <MainPanel
           onStartGame={handleStartGame}
           onWeaponSelect={handleWeaponSelect}
           equippedWeapons={equippedWeapons}
           stats={stats}
+          assetsReady={assetsReady}
         />
       )}
 
-      {/* HUD - shown when game is running */}
       {gameState.gameStarted && !gameState.mainMenuOpen && (
         <HUD
           stats={stats}
@@ -231,7 +260,6 @@ export const GameCanvas: React.FC = () => {
         />
       )}
 
-      {/* Skill Tree */}
       {gameState.skillTreeOpen && (
         <SkillTree
           stats={stats}
@@ -240,7 +268,6 @@ export const GameCanvas: React.FC = () => {
         />
       )}
 
-      {/* Pause Menu */}
       {gameState.paused && !gameState.skillTreeOpen && !gameState.mainMenuOpen && (
         <PauseMenu
           gameState={gameState}

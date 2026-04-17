@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { CameraMode, PlayerStats, WeaponStats } from './types';
 import { WEAPONS, KEYBINDS } from './constants';
+import { AssetManager } from './AssetManager';
 
 export class PlayerController {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
 
-  // Movement
   velocity: THREE.Vector3 = new THREE.Vector3();
   position: THREE.Vector3 = new THREE.Vector3(0, 1.8, 0);
   yaw: number = 0;
@@ -18,13 +18,11 @@ export class PlayerController {
   rollTimer: number = 0;
   rollDir: THREE.Vector3 = new THREE.Vector3();
 
-  // Input
   keys: Record<string, boolean> = {};
   mouseButtons: Record<number, boolean> = {};
   mouseDelta: { x: number; y: number } = { x: 0, y: 0 };
   mouseLocked: boolean = false;
 
-  // Combat
   isAttacking: boolean = false;
   attackTimer: number = 0;
   isBlocking: boolean = false;
@@ -37,38 +35,37 @@ export class PlayerController {
   gunFirePending: boolean = false;
   gunRecoilTimer: number = 0;
 
-  // Weapons
   equippedWeapons: [WeaponStats, WeaponStats] = [WEAPONS[0], WEAPONS[2]];
   activeWeaponIndex: 0 | 1 = 0;
   weaponSwapCooldown: number = 0;
 
-  // Camera
   cameraMode: CameraMode = 'arpg';
   cameraModes: CameraMode[] = ['first-person', 'third-person', 'arpg'];
   cameraModeIndex: number = 2;
 
-  // Third person/ARPG camera orbit
   cameraAngleH: number = 0;
   cameraAngleV: number = 0.3;
   cameraDistance: number = 6;
   cameraTarget: THREE.Vector3 = new THREE.Vector3();
 
-  // Player visuals (third person)
   playerGroup: THREE.Group;
-  bodyMesh: THREE.Mesh;
-  headMesh: THREE.Mesh;
-  leftArmGroup: THREE.Group;
-  rightArmGroup: THREE.Group;
-  leftLegGroup: THREE.Group;
-  rightLegGroup: THREE.Group;
+  bodyMesh: THREE.Mesh | null = null;
+  headMesh: THREE.Mesh | null = null;
+  leftArmGroup: THREE.Group | null = null;
+  rightArmGroup: THREE.Group | null = null;
+  leftLegGroup: THREE.Group | null = null;
+  rightLegGroup: THREE.Group | null = null;
   weaponMesh: THREE.Mesh | null = null;
-  secondWeaponMesh: THREE.Mesh | null = null;
 
-  // First person weapon
+  private modelGroup: THREE.Group | null = null;
+  private modelMixer: THREE.AnimationMixer | null = null;
+  private modelAnimations: THREE.AnimationClip[] = [];
+  private currentAnimAction: THREE.AnimationAction | null = null;
+  private useRealModel: boolean = false;
+
   fpWeaponGroup: THREE.Group;
   fpCamera: THREE.PerspectiveCamera;
 
-  // Animation
   walkCycle: number = 0;
   attackAnimTimer: number = 0;
   bobTimer: number = 0;
@@ -77,7 +74,7 @@ export class PlayerController {
   onStatChange: (() => void) | null = null;
   onAbilityUse: ((id: string) => void) | null = null;
 
-  constructor(scene: THREE.Scene, camera: THREE.PerspectiveCamera, stats: PlayerStats) {
+  constructor(scene: THREE.Scene, camera: THREE.PerspectiveCamera, stats: PlayerStats, assetManager?: AssetManager) {
     this.scene = scene;
     this.camera = camera;
     this.stats = stats;
@@ -85,23 +82,29 @@ export class PlayerController {
     this.playerGroup = new THREE.Group();
     this.scene.add(this.playerGroup);
 
-    // Build retro survivor character
-    this.bodyMesh = this.createBody();
-    this.headMesh = this.createHead();
-    this.leftArmGroup = this.createArm(true);
-    this.rightArmGroup = this.createArm(false);
-    this.leftLegGroup = this.createLeg(true);
-    this.rightLegGroup = this.createLeg(false);
+    if (assetManager) {
+      const loaded = assetManager.clonePlayerTemplate();
+      if (loaded) {
+        this.useRealModel = true;
+        this.modelGroup = loaded.group;
+        this.modelMixer = loaded.mixer;
+        this.modelAnimations = loaded.animations;
 
-    this.playerGroup.add(this.bodyMesh);
-    this.playerGroup.add(this.headMesh);
-    this.playerGroup.add(this.leftArmGroup);
-    this.playerGroup.add(this.rightArmGroup);
-    this.playerGroup.add(this.leftLegGroup);
-    this.playerGroup.add(this.rightLegGroup);
+        this.modelGroup.scale.setScalar(1.0);
+        this.modelGroup.position.y = 0;
+        this.playerGroup.add(this.modelGroup);
+
+        this.playAnimation('Idle');
+      }
+    }
+
+    if (!this.useRealModel) {
+      this.buildProceduralBody();
+    }
+
     this.playerGroup.position.copy(this.position);
+    this.playerGroup.position.y = 0;
 
-    // First person arm / weapon
     this.fpCamera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.01, 1000);
     this.fpWeaponGroup = new THREE.Group();
     this.fpCamera.add(this.fpWeaponGroup);
@@ -111,84 +114,101 @@ export class PlayerController {
     this.setupInput();
   }
 
-  private createBody(): THREE.Mesh {
-    const geo = new THREE.BoxGeometry(0.6, 0.9, 0.28);
-    const mat = new THREE.MeshLambertMaterial({ color: 0x2e4a1e });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.y = 1.05;
-    mesh.castShadow = true;
+  private playAnimation(name: string) {
+    if (!this.modelMixer || this.modelAnimations.length === 0) return;
 
-    // Add armor detail
-    const armorGeo = new THREE.BoxGeometry(0.65, 0.5, 0.3);
-    const armorMat = new THREE.MeshLambertMaterial({ color: 0x4a5568 });
-    const armor = new THREE.Mesh(armorGeo, armorMat);
-    armor.position.y = 0.15;
-    mesh.add(armor);
+    const clip = THREE.AnimationClip.findByName(this.modelAnimations, name)
+      || THREE.AnimationClip.findByName(this.modelAnimations, name.toLowerCase())
+      || null;
 
-    // Belt
-    const beltGeo = new THREE.BoxGeometry(0.65, 0.08, 0.31);
-    const beltMat = new THREE.MeshLambertMaterial({ color: 0x7b3f00 });
-    const belt = new THREE.Mesh(beltGeo, beltMat);
-    belt.position.y = -0.15;
-    mesh.add(belt);
+    if (this.currentAnimAction) {
+      this.currentAnimAction.fadeOut(0.2);
+    }
 
-    return mesh;
+    if (clip) {
+      const action = this.modelMixer.clipAction(clip);
+      action.reset().fadeIn(0.2).play();
+      this.currentAnimAction = action;
+    } else if (this.modelAnimations.length > 0) {
+      const action = this.modelMixer.clipAction(this.modelAnimations[0]);
+      action.reset().fadeIn(0.2).play();
+      this.currentAnimAction = action;
+    }
   }
 
-  private createHead(): THREE.Mesh {
-    const geo = new THREE.BoxGeometry(0.4, 0.4, 0.35);
-    const mat = new THREE.MeshLambertMaterial({ color: 0xc68642 });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.y = 1.7;
-    mesh.castShadow = true;
+  private buildProceduralBody() {
+    const torsoGeo = new THREE.BoxGeometry(0.6, 0.9, 0.28);
+    const torsoMat = new THREE.MeshStandardMaterial({ color: 0x2e4a1e, roughness: 0.85, metalness: 0.05 });
+    const torso = new THREE.Mesh(torsoGeo, torsoMat);
+    torso.position.y = 1.05;
+    torso.castShadow = true;
 
-    // Helmet
+    const armorGeo = new THREE.BoxGeometry(0.65, 0.5, 0.3);
+    const armorMat = new THREE.MeshStandardMaterial({ color: 0x4a5568, roughness: 0.6, metalness: 0.3 });
+    const armor = new THREE.Mesh(armorGeo, armorMat);
+    armor.position.y = 0.15;
+    torso.add(armor);
+
+    const beltGeo = new THREE.BoxGeometry(0.65, 0.08, 0.31);
+    const beltMat = new THREE.MeshStandardMaterial({ color: 0x7b3f00, roughness: 0.9 });
+    const belt = new THREE.Mesh(beltGeo, beltMat);
+    belt.position.y = -0.15;
+    torso.add(belt);
+    this.bodyMesh = torso;
+    this.playerGroup.add(torso);
+
+    const headGeo = new THREE.BoxGeometry(0.4, 0.4, 0.35);
+    const headMat = new THREE.MeshStandardMaterial({ color: 0xc68642, roughness: 0.9 });
+    const head = new THREE.Mesh(headGeo, headMat);
+    head.position.y = 1.7;
+    head.castShadow = true;
+
     const helmetGeo = new THREE.BoxGeometry(0.44, 0.22, 0.38);
-    const helmetMat = new THREE.MeshLambertMaterial({ color: 0x4a5568 });
+    const helmetMat = new THREE.MeshStandardMaterial({ color: 0x4a5568, roughness: 0.5, metalness: 0.4 });
     const helmet = new THREE.Mesh(helmetGeo, helmetMat);
     helmet.position.y = 0.12;
-    mesh.add(helmet);
+    head.add(helmet);
 
-    // Visor
     const visorGeo = new THREE.BoxGeometry(0.3, 0.07, 0.39);
-    const visorMat = new THREE.MeshLambertMaterial({ color: 0xff9900 });
+    const visorMat = new THREE.MeshStandardMaterial({ color: 0xff9900, roughness: 0.3, metalness: 0.1, emissive: 0xff6600, emissiveIntensity: 0.3 });
     const visor = new THREE.Mesh(visorGeo, visorMat);
     visor.position.set(0, 0.02, 0.02);
-    mesh.add(visor);
+    head.add(visor);
+    this.headMesh = head;
+    this.playerGroup.add(head);
 
-    return mesh;
+    this.leftArmGroup = this.createArm(true);
+    this.rightArmGroup = this.createArm(false);
+    this.leftLegGroup = this.createLeg(true);
+    this.rightLegGroup = this.createLeg(false);
+
+    this.playerGroup.add(this.leftArmGroup);
+    this.playerGroup.add(this.rightArmGroup);
+    this.playerGroup.add(this.leftLegGroup);
+    this.playerGroup.add(this.rightLegGroup);
   }
 
   private createArm(isLeft: boolean): THREE.Group {
     const group = new THREE.Group();
     const side = isLeft ? -1 : 1;
 
-    // Upper arm
-    const upperGeo = new THREE.BoxGeometry(0.18, 0.45, 0.18);
-    const upperMat = new THREE.MeshLambertMaterial({ color: 0x2e4a1e });
-    const upper = new THREE.Mesh(upperGeo, upperMat);
+    const upperMat = new THREE.MeshStandardMaterial({ color: 0x2e4a1e, roughness: 0.85 });
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.45, 0.18), upperMat);
     upper.position.y = -0.22;
     upper.castShadow = true;
 
-    // Forearm
-    const foreGeo = new THREE.BoxGeometry(0.15, 0.4, 0.15);
-    const foreMat = new THREE.MeshLambertMaterial({ color: 0xc68642 });
-    const fore = new THREE.Mesh(foreGeo, foreMat);
+    const foreMat = new THREE.MeshStandardMaterial({ color: 0xc68642, roughness: 0.9 });
+    const fore = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.4, 0.15), foreMat);
     fore.position.y = -0.6;
 
-    // Gauntlet
-    const gaunGeo = new THREE.BoxGeometry(0.17, 0.2, 0.17);
-    const gaunMat = new THREE.MeshLambertMaterial({ color: 0x4a5568 });
-    const gaunt = new THREE.Mesh(gaunGeo, gaunMat);
+    const gaunMat = new THREE.MeshStandardMaterial({ color: 0x4a5568, roughness: 0.5, metalness: 0.4 });
+    const gaunt = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.2, 0.17), gaunMat);
     gaunt.position.y = -0.75;
 
-    group.add(upper);
-    group.add(fore);
-    group.add(gaunt);
+    group.add(upper, fore, gaunt);
     group.position.set(side * 0.42, 1.35, 0);
     group.userData.isArm = true;
     group.userData.isLeft = isLeft;
-    group.userData.baseRotX = isLeft ? 0 : 0;
     return group;
   }
 
@@ -196,34 +216,22 @@ export class PlayerController {
     const group = new THREE.Group();
     const side = isLeft ? -1 : 1;
 
-    // Thigh
-    const thighGeo = new THREE.BoxGeometry(0.22, 0.45, 0.22);
-    const thighMat = new THREE.MeshLambertMaterial({ color: 0x1a3a0f });
-    const thigh = new THREE.Mesh(thighGeo, thighMat);
+    const thighMat = new THREE.MeshStandardMaterial({ color: 0x1a3a0f, roughness: 0.85 });
+    const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.45, 0.22), thighMat);
     thigh.position.y = -0.22;
 
-    // Shin
-    const shinGeo = new THREE.BoxGeometry(0.18, 0.4, 0.18);
-    const shinMat = new THREE.MeshLambertMaterial({ color: 0x1a3a0f });
-    const shin = new THREE.Mesh(shinGeo, shinMat);
+    const shin = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.4, 0.18), thighMat.clone());
     shin.position.y = -0.6;
 
-    // Boot
-    const bootGeo = new THREE.BoxGeometry(0.2, 0.15, 0.28);
-    const bootMat = new THREE.MeshLambertMaterial({ color: 0x3d2b1f });
-    const boot = new THREE.Mesh(bootGeo, bootMat);
+    const bootMat = new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 0.9 });
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.15, 0.28), bootMat);
     boot.position.set(0, -0.8, 0.05);
 
-    // Greave
-    const greaveGeo = new THREE.BoxGeometry(0.2, 0.25, 0.2);
-    const greaveMat = new THREE.MeshLambertMaterial({ color: 0x4a5568 });
-    const greave = new THREE.Mesh(greaveGeo, greaveMat);
+    const greaveMat = new THREE.MeshStandardMaterial({ color: 0x4a5568, roughness: 0.5, metalness: 0.4 });
+    const greave = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.25, 0.2), greaveMat);
     greave.position.y = -0.55;
 
-    group.add(thigh);
-    group.add(shin);
-    group.add(boot);
-    group.add(greave);
+    group.add(thigh, shin, boot, greave);
     group.position.set(side * 0.17, 0.62, 0);
     group.userData.isLeg = true;
     group.userData.isLeft = isLeft;
@@ -231,121 +239,87 @@ export class PlayerController {
   }
 
   buildWeaponMesh() {
-    // Remove old weapon meshes
-    if (this.weaponMesh) {
+    if (this.weaponMesh && this.rightArmGroup) {
       this.rightArmGroup.remove(this.weaponMesh);
       this.weaponMesh = null;
     }
 
-    // Remove FP weapon
     while (this.fpWeaponGroup.children.length > 0) {
       this.fpWeaponGroup.remove(this.fpWeaponGroup.children[0]);
     }
 
     const weapon = this.equippedWeapons[this.activeWeaponIndex];
-    const secondWeapon = this.equippedWeapons[this.activeWeaponIndex === 0 ? 1 : 0];
 
-    // 3rd person weapon
-    this.weaponMesh = this.buildWeaponModel(weapon, false);
-    this.weaponMesh.position.set(0.05, -0.9, 0.12);
-    this.weaponMesh.rotation.set(Math.PI / 2, 0, 0);
-    this.rightArmGroup.add(this.weaponMesh);
+    if (this.rightArmGroup) {
+      this.weaponMesh = this.buildWeaponModel(weapon, false);
+      this.weaponMesh.position.set(0.05, -0.9, 0.12);
+      this.weaponMesh.rotation.set(Math.PI / 2, 0, 0);
+      this.rightArmGroup.add(this.weaponMesh);
+    }
 
-    // FP weapon
     const fpWeapon = this.buildWeaponModel(weapon, true);
     fpWeapon.position.set(0.3, -0.25, -0.5);
     this.fpWeaponGroup.add(fpWeapon);
 
-    // FP arm
-    const armGeo = new THREE.BoxGeometry(0.12, 0.35, 0.12);
-    const armMat = new THREE.MeshLambertMaterial({ color: 0x2e4a1e });
-    const fpArm = new THREE.Mesh(armGeo, armMat);
+    const armMat = new THREE.MeshStandardMaterial({ color: 0x2e4a1e, roughness: 0.85 });
+    const fpArm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.35, 0.12), armMat);
     fpArm.position.set(0.22, -0.35, -0.4);
     this.fpWeaponGroup.add(fpArm);
 
-    const foreGeo = new THREE.BoxGeometry(0.1, 0.3, 0.1);
-    const foreMat = new THREE.MeshLambertMaterial({ color: 0xc68642 });
-    const fpFore = new THREE.Mesh(foreGeo, foreMat);
+    const foreMat = new THREE.MeshStandardMaterial({ color: 0xc68642, roughness: 0.9 });
+    const fpFore = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.3, 0.1), foreMat);
     fpFore.position.set(0.22, -0.52, -0.38);
     this.fpWeaponGroup.add(fpFore);
   }
 
   private buildWeaponModel(weapon: WeaponStats, fp: boolean): THREE.Mesh {
-    const scale = fp ? 1.2 : 1;
-    let geo: THREE.BufferGeometry;
+    const s = fp ? 1.2 : 1;
+    const metalMat = new THREE.MeshStandardMaterial({ color: weapon.color, roughness: 0.3, metalness: 0.8 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x7b3f00, roughness: 0.9, metalness: 0.0 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.6, metalness: 0.5 });
 
     switch (weapon.type) {
       case 'sword': {
-        geo = new THREE.BoxGeometry(0.06 * scale, 0.9 * scale, 0.06 * scale);
-        const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: weapon.color }));
-        // Guard
-        const guardGeo = new THREE.BoxGeometry(0.3 * scale, 0.06 * scale, 0.08 * scale);
-        const guard = new THREE.Mesh(guardGeo, new THREE.MeshLambertMaterial({ color: 0x7b3f00 }));
-        guard.position.y = -0.35 * scale;
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.06 * s, 0.9 * s, 0.06 * s), metalMat);
+        const guard = new THREE.Mesh(new THREE.BoxGeometry(0.3 * s, 0.06 * s, 0.08 * s), woodMat);
+        guard.position.y = -0.35 * s;
         mesh.add(guard);
         return mesh;
       }
       case 'axe': {
-        geo = new THREE.BoxGeometry(0.07 * scale, 0.8 * scale, 0.07 * scale);
-        const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x7b3f00 }));
-        // Axe head
-        const headGeo = new THREE.BoxGeometry(0.35 * scale, 0.3 * scale, 0.05 * scale);
-        const head = new THREE.Mesh(headGeo, new THREE.MeshLambertMaterial({ color: weapon.color }));
-        head.position.y = 0.35 * scale;
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.07 * s, 0.8 * s, 0.07 * s), woodMat);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.35 * s, 0.3 * s, 0.05 * s), metalMat);
+        head.position.y = 0.35 * s;
         mesh.add(head);
         return mesh;
       }
       case 'dagger': {
-        geo = new THREE.BoxGeometry(0.05 * scale, 0.5 * scale, 0.04 * scale);
-        const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: weapon.color }));
-        // Guard
-        const gGeo = new THREE.BoxGeometry(0.2 * scale, 0.05 * scale, 0.07 * scale);
-        const guard = new THREE.Mesh(gGeo, new THREE.MeshLambertMaterial({ color: 0x333333 }));
-        guard.position.y = -0.2 * scale;
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.05 * s, 0.5 * s, 0.04 * s), metalMat);
+        const guard = new THREE.Mesh(new THREE.BoxGeometry(0.2 * s, 0.05 * s, 0.07 * s), darkMat);
+        guard.position.y = -0.2 * s;
         mesh.add(guard);
         return mesh;
       }
       case 'mace': {
-        geo = new THREE.BoxGeometry(0.07 * scale, 0.7 * scale, 0.07 * scale);
-        const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x7b3f00 }));
-        // Head
-        const headGeo = new THREE.SphereGeometry(0.15 * scale, 8, 8);
-        const head = new THREE.Mesh(headGeo, new THREE.MeshLambertMaterial({ color: weapon.color }));
-        head.position.y = 0.4 * scale;
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.07 * s, 0.7 * s, 0.07 * s), woodMat);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.15 * s, 8, 8), metalMat);
+        head.position.y = 0.4 * s;
         mesh.add(head);
         return mesh;
       }
       case 'gun': {
-        // Body/frame
-        const group = new THREE.Group() as any;
-        const frameGeo = new THREE.BoxGeometry(0.1 * scale, 0.2 * scale, 0.45 * scale);
-        const frameMat = new THREE.MeshLambertMaterial({ color: weapon.color });
-        const frame = new THREE.Mesh(frameGeo, frameMat);
-        // Barrel
-        const barrelGeo = new THREE.BoxGeometry(0.06 * scale, 0.06 * scale, 0.5 * scale);
-        const barrelMat = new THREE.MeshLambertMaterial({ color: 0x333333 });
-        const barrel = new THREE.Mesh(barrelGeo, barrelMat);
-        barrel.position.set(0, 0.09 * scale, -0.2 * scale);
-        // Grip/handle
-        const gripGeo = new THREE.BoxGeometry(0.09 * scale, 0.22 * scale, 0.12 * scale);
-        const gripMat = new THREE.MeshLambertMaterial({ color: 0x4a3728 });
-        const grip = new THREE.Mesh(gripGeo, gripMat);
-        grip.position.set(0, -0.19 * scale, 0.1 * scale);
-        // Trigger guard
-        const tgGeo = new THREE.BoxGeometry(0.04 * scale, 0.06 * scale, 0.16 * scale);
-        const tgMat = new THREE.MeshLambertMaterial({ color: weapon.color });
-        const tg = new THREE.Mesh(tgGeo, tgMat);
-        tg.position.set(0, -0.1 * scale, 0.02 * scale);
-
-        const mesh = new THREE.Mesh(frameGeo, frameMat);
-        mesh.add(barrel);
-        mesh.add(grip);
-        mesh.add(tg);
-        return mesh;
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.1 * s, 0.2 * s, 0.45 * s), metalMat);
+        const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.06 * s, 0.06 * s, 0.5 * s), darkMat);
+        barrel.position.set(0, 0.09 * s, -0.2 * s);
+        const grip = new THREE.Mesh(new THREE.BoxGeometry(0.09 * s, 0.22 * s, 0.12 * s), woodMat);
+        grip.position.set(0, -0.19 * s, 0.1 * s);
+        const tg = new THREE.Mesh(new THREE.BoxGeometry(0.04 * s, 0.06 * s, 0.16 * s), metalMat);
+        tg.position.set(0, -0.1 * s, 0.02 * s);
+        frame.add(barrel, grip, tg);
+        return frame;
       }
       default:
-        geo = new THREE.BoxGeometry(0.06 * scale, 0.9 * scale, 0.06 * scale);
-        return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: weapon.color }));
+        return new THREE.Mesh(new THREE.BoxGeometry(0.06 * s, 0.9 * s, 0.06 * s), metalMat);
     }
   }
 
@@ -360,52 +334,34 @@ export class PlayerController {
   setupInput() {
     document.addEventListener('keydown', (e) => {
       this.keys[e.code] = true;
-
-      if (e.code === KEYBINDS.CAMERA_CYCLE && !e.repeat) {
-        this.cycleCameraMode();
-      }
-      // F1/F2/F3 direct camera mode selection
+      if (e.code === KEYBINDS.CAMERA_CYCLE && !e.repeat) this.cycleCameraMode();
       if (e.code === 'F1' && !e.repeat) { e.preventDefault(); this.setCameraMode('first-person'); }
       if (e.code === 'F2' && !e.repeat) { e.preventDefault(); this.setCameraMode('third-person'); }
       if (e.code === 'F3' && !e.repeat) { e.preventDefault(); this.setCameraMode('arpg'); }
-
-      if (e.code === KEYBINDS.SWAP_WEAPON && !e.repeat) {
-        this.swapWeapon();
-      }
-      if (e.code === KEYBINDS.JUMP && this.isGrounded) {
-        this.jump();
-      }
-      if (e.code === KEYBINDS.ROLL && !e.repeat && !this.isRolling) {
-        this.startRoll();
-      }
+      if (e.code === KEYBINDS.SWAP_WEAPON && !e.repeat) this.swapWeapon();
+      if (e.code === KEYBINDS.JUMP && this.isGrounded) this.jump();
+      if (e.code === KEYBINDS.ROLL && !e.repeat && !this.isRolling) this.startRoll();
     });
 
-    document.addEventListener('keyup', (e) => {
-      this.keys[e.code] = false;
-    });
-
+    document.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
     document.addEventListener('mousedown', (e) => {
       this.mouseButtons[e.button] = true;
       if (e.button === 0 && this.mouseLocked) this.startAttack();
       if (e.button === 2 && this.mouseLocked) this.startBlock();
     });
-
     document.addEventListener('mouseup', (e) => {
       this.mouseButtons[e.button] = false;
       if (e.button === 2) this.stopBlock();
     });
-
     document.addEventListener('mousemove', (e) => {
       if (this.mouseLocked) {
         this.mouseDelta.x += e.movementX;
         this.mouseDelta.y += e.movementY;
       }
     });
-
     document.addEventListener('pointerlockchange', () => {
       this.mouseLocked = document.pointerLockElement !== null;
     });
-
     document.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
@@ -414,7 +370,6 @@ export class PlayerController {
     this.cameraMode = this.cameraModes[this.cameraModeIndex];
     this.playerGroup.visible = this.cameraMode !== 'first-person';
     this.fpWeaponGroup.visible = this.cameraMode === 'first-person';
-    this.fpCamera.position.copy(this.position).add(new THREE.Vector3(0, 0.1, 0));
     this.buildWeaponMesh();
   }
 
@@ -450,7 +405,6 @@ export class PlayerController {
     if (this.isAttacking) return;
     const weapon = this.equippedWeapons[this.activeWeaponIndex];
     if (weapon.type === 'gun') {
-      // Guns fire immediately with recoil animation
       const fireCooldown = 0.6 / weapon.speed;
       this.isAttacking = true;
       this.attackTimer = fireCooldown;
@@ -465,34 +419,67 @@ export class PlayerController {
     this.attackAnimTimer = attackDuration;
     this.comboTimer = attackDuration + 0.3;
     this.comboStep = (this.comboStep + 1) % 3;
+    this.playAnimation('Attack');
   }
 
   startBlock() {
     this.isBlocking = true;
     this.isParrying = true;
-    this.parryTimer = 0.25; // Parry window
+    this.parryTimer = 0.25;
+    this.playAnimation('Block');
   }
 
   stopBlock() {
     this.isBlocking = false;
     setTimeout(() => { this.isParrying = false; }, 250);
+    this.playAnimation('Idle');
+  }
+
+  activateBerserker() {
+    this.berserkerActive = true;
+    this.berserkerTimer = 8;
   }
 
   getForwardDir(): THREE.Vector3 {
-    const dir = new THREE.Vector3(
-      -Math.sin(this.yaw),
-      0,
-      -Math.cos(this.yaw)
-    );
-    return dir.normalize();
+    return new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).normalize();
   }
 
   getRightDir(): THREE.Vector3 {
-    return new THREE.Vector3(
-      -Math.sin(this.yaw - Math.PI / 2),
-      0,
-      -Math.cos(this.yaw - Math.PI / 2)
-    ).normalize();
+    return new THREE.Vector3(-Math.sin(this.yaw - Math.PI / 2), 0, -Math.cos(this.yaw - Math.PI / 2)).normalize();
+  }
+
+  getAttackRange(): number {
+    const weapon = this.equippedWeapons[this.activeWeaponIndex];
+    return weapon.range;
+  }
+
+  getAttackDamage(): number {
+    const weapon = this.equippedWeapons[this.activeWeaponIndex];
+    return weapon.damage * (1 + (this.stats.strength - 10) * 0.05) * (this.berserkerActive ? 1.5 : 1);
+  }
+
+  takeDamage(amount: number) {
+    if (this.isParrying) {
+      amount = 0;
+    } else if (this.isBlocking) {
+      amount *= 0.25;
+    }
+    this.stats.health = Math.max(0, this.stats.health - amount);
+    this.onStatChange?.();
+  }
+
+  gainExperience(exp: number) {
+    this.stats.experience += exp;
+    const xpNeeded = this.stats.level * 100;
+    if (this.stats.experience >= xpNeeded) {
+      this.stats.experience -= xpNeeded;
+      this.stats.level++;
+      this.stats.skillPoints++;
+      this.stats.maxHealth += 10;
+      this.stats.health = this.stats.maxHealth;
+      this.stats.maxMana += 5;
+    }
+    this.onStatChange?.();
   }
 
   update(dt: number) {
@@ -503,17 +490,17 @@ export class PlayerController {
     this.updatePlayerBody(dt);
     this.updateCamera();
     this.regenStats(dt);
+    if (this.modelMixer) this.modelMixer.update(dt);
   }
 
-  private handleMouse(dt: number) {
+  private handleMouse(_dt: number) {
     const sensitivity = 0.002;
     this.yaw -= this.mouseDelta.x * sensitivity;
-    
+
     if (this.cameraMode === 'first-person') {
       this.pitch -= this.mouseDelta.y * sensitivity;
       this.pitch = Math.max(-Math.PI / 2.5, Math.min(Math.PI / 2.5, this.pitch));
     } else {
-      // Orbit camera
       this.cameraAngleH -= this.mouseDelta.x * sensitivity;
       this.cameraAngleV -= this.mouseDelta.y * sensitivity;
       this.cameraAngleV = Math.max(0.05, Math.min(Math.PI / 2.2, this.cameraAngleV));
@@ -527,7 +514,6 @@ export class PlayerController {
     const speed = this.moveSpeed * (this.berserkerActive ? 1.3 : 1) * (this.isBlocking ? 0.5 : 1);
     const forward = this.getForwardDir();
     const right = this.getRightDir();
-
     let moving = false;
     const moveVec = new THREE.Vector3();
 
@@ -545,7 +531,6 @@ export class PlayerController {
     this.position.x += moveVec.x * dt;
     this.position.z += moveVec.z * dt;
 
-    // Clamp to arena
     const maxR = 180;
     const dist = Math.sqrt(this.position.x ** 2 + this.position.z ** 2);
     if (dist > maxR) {
@@ -553,19 +538,18 @@ export class PlayerController {
       this.position.z = (this.position.z / dist) * maxR;
     }
 
-    // Walk bob
     if (moving && this.isGrounded) {
       this.walkCycle += dt * 8 * (this.berserkerActive ? 1.5 : 1);
       this.bobTimer += dt * 8;
+      if (!this.isAttacking) this.playAnimation('Walk');
+    } else if (!moving && !this.isAttacking && !this.isBlocking) {
+      this.playAnimation('Idle');
     }
 
-    if (moving) {
-      this.stats.stamina = Math.max(0, this.stats.stamina - dt * 5);
-    }
+    if (moving) this.stats.stamina = Math.max(0, this.stats.stamina - dt * 5);
   }
 
   private handleGravity(dt: number) {
-    const groundY = 0;
     if (!this.isGrounded) {
       this.jumpVelocity -= 20 * dt;
       this.position.y += this.jumpVelocity * dt;
@@ -610,192 +594,106 @@ export class PlayerController {
     this.playerGroup.position.y = 0;
     this.playerGroup.rotation.y = this.yaw;
 
-    // Walk animation
+    if (this.useRealModel) return;
+
     const walkPhase = this.walkCycle;
-    const isMoving = this.keys[KEYBINDS.MOVE_FORWARD] || this.keys[KEYBINDS.MOVE_BACKWARD] ||
-      this.keys[KEYBINDS.MOVE_LEFT] || this.keys[KEYBINDS.MOVE_RIGHT];
+    const isMoving = this.keys[KEYBINDS.MOVE_FORWARD] || this.keys[KEYBINDS.MOVE_BACKWARD]
+      || this.keys[KEYBINDS.MOVE_LEFT] || this.keys[KEYBINDS.MOVE_RIGHT];
+
+    const la = this.leftArmGroup;
+    const ra = this.rightArmGroup;
+    const ll = this.leftLegGroup;
+    const rl = this.rightLegGroup;
 
     if (isMoving && this.isGrounded) {
-      this.leftLegGroup.rotation.x = Math.sin(walkPhase) * 0.5;
-      this.rightLegGroup.rotation.x = -Math.sin(walkPhase) * 0.5;
-      this.leftArmGroup.rotation.x = -Math.sin(walkPhase) * 0.4;
-      this.rightArmGroup.rotation.x = Math.sin(walkPhase) * 0.4;
-      this.bodyMesh.rotation.z = Math.sin(walkPhase) * 0.03;
+      if (ll) ll.rotation.x = Math.sin(walkPhase) * 0.5;
+      if (rl) rl.rotation.x = -Math.sin(walkPhase) * 0.5;
+      if (la) la.rotation.x = -Math.sin(walkPhase) * 0.4;
+      if (ra) ra.rotation.x = Math.sin(walkPhase) * 0.4;
+      if (this.bodyMesh) this.bodyMesh.rotation.z = Math.sin(walkPhase) * 0.03;
     } else {
-      this.leftLegGroup.rotation.x *= 0.8;
-      this.rightLegGroup.rotation.x *= 0.8;
+      if (ll) ll.rotation.x *= 0.8;
+      if (rl) rl.rotation.x *= 0.8;
       if (!this.isAttacking) {
-        this.leftArmGroup.rotation.x *= 0.8;
-        this.rightArmGroup.rotation.x *= 0.8;
+        if (la) la.rotation.x *= 0.8;
+        if (ra) ra.rotation.x *= 0.8;
       }
     }
 
-    // Attack animation
     if (this.isAttacking && this.attackAnimTimer > 0) {
       const weaponType = this.equippedWeapons[this.activeWeaponIndex].type;
       if (weaponType === 'gun') {
-        // Gun recoil: snap arm back then return
         const recoilT = this.gunRecoilTimer > 0 ? (this.gunRecoilTimer / 0.12) : 0;
-        this.rightArmGroup.rotation.x = -recoilT * 0.8;
-        this.rightArmGroup.position.z = recoilT * 0.08;
+        if (ra) { ra.rotation.x = -recoilT * 0.8; ra.position.z = recoilT * 0.08; }
       } else {
         const t = 1 - (this.attackTimer / this.attackAnimTimer);
         const swing = Math.sin(t * Math.PI);
         if (weaponType === 'dagger') {
-          this.rightArmGroup.rotation.x = -swing * 1.5;
-          this.leftArmGroup.rotation.x = -swing * 1.2;
+          if (ra) ra.rotation.x = -swing * 1.5;
+          if (la) la.rotation.x = -swing * 1.2;
         } else {
           const comboDir = this.comboStep % 2 === 0 ? 1 : -1;
-          this.rightArmGroup.rotation.x = -swing * 1.8;
-          this.rightArmGroup.rotation.z = -swing * comboDir * 0.5;
+          if (ra) ra.rotation.x = -swing * 1.8;
+          if (ra) ra.rotation.z = comboDir * swing * 0.6;
         }
       }
-    } else {
-      this.rightArmGroup.position.z = 0;
+    } else if (ra) {
+      ra.position.z *= 0.8;
     }
 
-    // Block animation
     if (this.isBlocking) {
-      this.leftArmGroup.rotation.x = -1.2;
-      this.leftArmGroup.rotation.z = 0.4;
-    } else if (!this.isAttacking) {
-      this.leftArmGroup.rotation.z *= 0.8;
-    }
-
-    // Jump
-    if (!this.isGrounded) {
-      this.leftLegGroup.rotation.x = -0.4;
-      this.rightLegGroup.rotation.x = -0.4;
-    }
-
-    // Berserker glow effect
-    if (this.berserkerActive) {
-      const pulse = 0.5 + 0.5 * Math.sin(Date.now() * 0.01);
-      this.bodyMesh.traverse(obj => {
-        if (obj instanceof THREE.Mesh) {
-          (obj.material as THREE.MeshLambertMaterial).emissive = new THREE.Color(0.3 * pulse, 0, 0);
-        }
-      });
-    }
-
-    // Roll animation
-    if (this.isRolling) {
-      this.playerGroup.rotation.x = Math.sin(this.rollTimer * Math.PI / 0.4) * 0.6;
-    } else {
-      this.playerGroup.rotation.x = 0;
+      if (la) { la.rotation.x = -0.8; la.rotation.z = 0.6; }
+      if (ra) ra.rotation.x = -0.4;
     }
   }
 
-  updateCamera() {
-    switch (this.cameraMode) {
-      case 'first-person':
-        this.fpCamera.position.copy(this.position).add(new THREE.Vector3(0, 0.1, 0));
-        this.fpCamera.rotation.set(0, 0, 0);
-        this.fpCamera.rotation.order = 'YXZ';
-        this.fpCamera.rotation.y = this.yaw;
-        this.fpCamera.rotation.x = this.pitch;
+  private updateCamera() {
+    if (this.cameraMode === 'first-person') {
+      this.fpCamera.position.copy(this.position).add(new THREE.Vector3(0, 0.1, 0));
+      this.fpCamera.rotation.order = 'YXZ';
+      this.fpCamera.rotation.y = this.yaw;
+      this.fpCamera.rotation.x = this.pitch;
 
-        // Bob
-        const bobAmount = this.isGrounded ? Math.sin(this.bobTimer) * 0.03 : 0;
-        this.fpCamera.position.y += bobAmount;
+      this.camera.position.copy(this.fpCamera.position);
+      this.camera.rotation.copy(this.fpCamera.rotation);
 
-        // Ensure fpWeaponGroup is visible
-        this.fpWeaponGroup.visible = true;
-        this.playerGroup.visible = false;
+      const bob = Math.sin(this.bobTimer) * 0.015;
+      this.camera.position.y += bob;
 
-        // Copy FP camera orientation to main camera (for rendering)
-        this.camera.position.copy(this.fpCamera.position);
-        this.camera.rotation.copy(this.fpCamera.rotation);
-        this.camera.quaternion.copy(this.fpCamera.quaternion);
-        break;
-
-      case 'third-person': {
-        const tpDist = 5;
-        const tpHeight = 2;
-        const camX = this.position.x + Math.sin(this.yaw + this.cameraAngleH) * tpDist;
-        const camZ = this.position.z + Math.cos(this.yaw + this.cameraAngleH) * tpDist;
-        const camY = this.position.y + tpHeight + Math.sin(this.cameraAngleV) * tpDist * 0.5;
-        this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.1);
-        this.cameraTarget.copy(this.position).add(new THREE.Vector3(0, 1.2, 0));
-        this.camera.lookAt(this.cameraTarget);
-        this.playerGroup.visible = true;
-        this.fpWeaponGroup.visible = false;
-        break;
-      }
-
-      case 'arpg': {
-        // Over-the-shoulder ARPG camera
-        const dist = this.cameraDistance;
-        const h = this.cameraAngleH + this.yaw;
-        const v = this.cameraAngleV;
-        const camX = this.position.x + Math.sin(h) * dist * Math.cos(v);
-        const camZ = this.position.z + Math.cos(h) * dist * Math.cos(v);
-        const camY = this.position.y + dist * Math.sin(v) + 0.5;
-        this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.08);
-        this.cameraTarget.lerp(
-          this.position.clone().add(new THREE.Vector3(0, 1.4, 0)),
-          0.1
-        );
-        this.camera.lookAt(this.cameraTarget);
-        this.playerGroup.visible = true;
-        this.fpWeaponGroup.visible = false;
-        break;
-      }
+      this.fpWeaponGroup.position.y = bob * 0.5;
+      this.fpWeaponGroup.rotation.z = Math.sin(this.bobTimer * 0.5) * 0.02;
+    } else if (this.cameraMode === 'third-person') {
+      const target = this.position.clone().add(new THREE.Vector3(0, 0.5, 0));
+      const camX = target.x + Math.sin(this.cameraAngleH) * Math.cos(this.cameraAngleV) * this.cameraDistance;
+      const camY = target.y + Math.sin(this.cameraAngleV) * this.cameraDistance;
+      const camZ = target.z + Math.cos(this.cameraAngleH) * Math.cos(this.cameraAngleV) * this.cameraDistance;
+      this.camera.position.set(camX, camY, camZ);
+      this.camera.lookAt(target);
+    } else {
+      const arpgDist = 5;
+      const arpgAngle = this.yaw + Math.PI;
+      const target = this.position.clone().add(new THREE.Vector3(0, 0.5, 0));
+      const camX = target.x + Math.sin(arpgAngle) * Math.cos(0.35) * arpgDist;
+      const camY = target.y + Math.sin(0.35) * arpgDist;
+      const camZ = target.z + Math.cos(arpgAngle) * Math.cos(0.35) * arpgDist;
+      this.camera.position.set(camX, camY, camZ);
+      this.camera.lookAt(target);
     }
   }
 
   private regenStats(dt: number) {
-    // Stamina regen
-    if (!this.keys[KEYBINDS.MOVE_FORWARD] && !this.keys[KEYBINDS.MOVE_BACKWARD] &&
-      !this.keys[KEYBINDS.MOVE_LEFT] && !this.keys[KEYBINDS.MOVE_RIGHT]) {
-      this.stats.stamina = Math.min(this.stats.maxStamina, this.stats.stamina + dt * 15);
+    const maxSt = this.stats.maxStamina ?? 100;
+    const maxMn = this.stats.maxMana;
+    if (!this.isRolling && !this.isAttacking) {
+      this.stats.stamina = Math.min(maxSt, this.stats.stamina + dt * 12);
     }
-
-    // Mana regen
-    this.stats.mana = Math.min(this.stats.maxMana, this.stats.mana + dt * 3);
-  }
-
-  takeDamage(amount: number) {
-    if (this.isBlocking) amount *= this.isParrying ? 0 : 0.3;
-    this.stats.health = Math.max(0, this.stats.health - amount);
-    this.onStatChange?.();
-  }
-
-  activateBerserker() {
-    this.berserkerActive = true;
-    this.berserkerTimer = 5;
-  }
-
-  getAttackDamage(): number {
-    const weapon = this.equippedWeapons[this.activeWeaponIndex];
-    const baseStr = this.stats.strength;
-    const damage = weapon.damage + baseStr * 0.5;
-    return damage * (this.berserkerActive ? 1.5 : 1);
-  }
-
-  getAttackRange(): number {
-    return this.equippedWeapons[this.activeWeaponIndex].range;
-  }
-
-  gainExperience(amount: number) {
-    this.stats.experience += amount;
-    const needed = this.stats.level * 100;
-    if (this.stats.experience >= needed) {
-      this.stats.experience -= needed;
-      this.stats.level++;
-      this.stats.skillPoints += 2;
-      this.stats.maxHealth += 10;
-      this.stats.health = Math.min(this.stats.maxHealth, this.stats.health + 10);
-      this.stats.maxMana += 5;
-    }
+    this.stats.mana = Math.min(maxMn, this.stats.mana + dt * 4);
     this.onStatChange?.();
   }
 
   dispose() {
-    document.removeEventListener('keydown', () => { });
-    document.removeEventListener('keyup', () => { });
-    document.removeEventListener('mousedown', () => { });
-    document.removeEventListener('mouseup', () => { });
-    document.removeEventListener('mousemove', () => { });
+    this.scene.remove(this.playerGroup);
+    this.scene.remove(this.fpCamera);
+    if (this.modelMixer) this.modelMixer.stopAllAction();
   }
 }

@@ -1,19 +1,34 @@
 import * as THREE from 'three';
 import { Enemy } from './types';
+import { AssetManager, ENEMY_DEFS } from './AssetManager';
+
+const ENEMY_TYPE_KEYS = ENEMY_DEFS.map(d => d.key);
 
 export class EnemyManager {
   scene: THREE.Scene;
   enemies: Enemy[] = [];
+  private assetManager: AssetManager | null = null;
   private spawnTimer: number = 2;
   private spawnInterval: number = 3;
   private maxEnemies: number = 12;
   private wave: number = 1;
   private enemiesKilled: number = 0;
 
+  private mixers: Map<Enemy, THREE.AnimationMixer> = new Map();
+
   onEnemyKilled: ((exp: number) => void) | null = null;
 
-  constructor(scene: THREE.Scene) {
+  private sharedHpBgGeo: THREE.PlaneGeometry;
+  private sharedHpBgMat: THREE.MeshBasicMaterial;
+  private sharedHpMat: THREE.MeshBasicMaterial;
+
+  constructor(scene: THREE.Scene, assetManager?: AssetManager) {
     this.scene = scene;
+    this.assetManager = assetManager ?? null;
+
+    this.sharedHpBgGeo = new THREE.PlaneGeometry(0.8, 0.08);
+    this.sharedHpBgMat = new THREE.MeshBasicMaterial({ color: 0x333333, side: THREE.DoubleSide });
+    this.sharedHpMat = new THREE.MeshBasicMaterial({ color: 0xff2244, side: THREE.DoubleSide, depthTest: false });
   }
 
   spawnWave(wave: number) {
@@ -32,86 +47,40 @@ export class EnemyManager {
     const x = Math.cos(angle) * dist;
     const z = Math.sin(angle) * dist;
 
+    const enemyTypeKey = ENEMY_TYPE_KEYS[Math.floor(Math.random() * ENEMY_TYPE_KEYS.length)];
     const group = new THREE.Group();
     group.position.set(x, 0, z);
 
-    // Zombie/skeleton body
-    const enemyType = Math.random() < 0.6 ? 'zombie' : 'skeleton';
-    const colors = enemyType === 'zombie'
-      ? { body: 0x2d5a1b, skin: 0x4a7c3f, bone: 0x666633 }
-      : { body: 0x555566, skin: 0xccccaa, bone: 0xeeeecc };
+    const loaded = this.assetManager?.cloneEnemyTemplate(enemyTypeKey);
 
-    // Body
-    const bodyGeo = new THREE.BoxGeometry(0.55, 0.8, 0.25);
-    const bodyMesh = new THREE.Mesh(bodyGeo, new THREE.MeshLambertMaterial({ color: colors.body }));
-    bodyMesh.position.y = 1.0;
-    bodyMesh.castShadow = true;
-    group.add(bodyMesh);
+    if (loaded) {
+      const { group: modelGroup, mixer, animations } = loaded;
 
-    // Head
-    const headGeo = new THREE.BoxGeometry(0.38, 0.38, 0.32);
-    const headMesh = new THREE.Mesh(headGeo, new THREE.MeshLambertMaterial({ color: colors.skin }));
-    headMesh.position.y = 1.65;
-    headMesh.castShadow = true;
-    group.add(headMesh);
+      modelGroup.position.y = 0;
+      group.add(modelGroup);
 
-    // Eyes
-    const eyeGeo = new THREE.BoxGeometry(0.08, 0.06, 0.33);
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
-    const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
-    leftEye.position.set(-0.1, 1.68, 0);
-    group.add(leftEye);
-    const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
-    rightEye.position.set(0.1, 1.68, 0);
-    group.add(rightEye);
+      if (mixer && animations.length > 0) {
+        const walkClip = THREE.AnimationClip.findByName(animations, 'Walk')
+          || THREE.AnimationClip.findByName(animations, 'walk')
+          || THREE.AnimationClip.findByName(animations, 'Run')
+          || animations[0];
+        if (walkClip) {
+          const action = mixer.clipAction(walkClip);
+          action.play();
+        }
+      }
 
-    // Arms
-    const armGeo = new THREE.BoxGeometry(0.16, 0.55, 0.16);
-    const armMat = new THREE.MeshLambertMaterial({ color: colors.skin });
-    const leftArm = new THREE.Mesh(armGeo, armMat);
-    leftArm.position.set(-0.38, 0.95, 0);
-    leftArm.userData.isArm = true;
-    group.add(leftArm);
-    const rightArm = new THREE.Mesh(armGeo, armMat);
-    rightArm.position.set(0.38, 0.95, 0);
-    rightArm.userData.isArm = true;
-    group.add(rightArm);
+      group.userData.enemyTypeKey = enemyTypeKey;
+      group.userData.modelGroup = modelGroup;
+      group.userData.mixer = mixer;
+      group.userData.animations = animations;
+      group.userData.hasRealModel = true;
+    } else {
+      this.buildProceduralEnemy(group, enemyTypeKey);
+      group.userData.hasRealModel = false;
+    }
 
-    // Legs
-    const legGeo = new THREE.BoxGeometry(0.2, 0.5, 0.2);
-    const legMat = new THREE.MeshLambertMaterial({ color: colors.body });
-    const leftLeg = new THREE.Mesh(legGeo, legMat);
-    leftLeg.position.set(-0.16, 0.35, 0);
-    leftLeg.userData.isLeg = true;
-    leftLeg.userData.isLeft = true;
-    group.add(leftLeg);
-    const rightLeg = new THREE.Mesh(legGeo, legMat);
-    rightLeg.position.set(0.16, 0.35, 0);
-    rightLeg.userData.isLeg = true;
-    group.add(rightLeg);
-
-    // Enemy weapon (club / blade)
-    const wepGeo = new THREE.BoxGeometry(0.08, 0.6, 0.08);
-    const wepMat = new THREE.MeshLambertMaterial({ color: 0x7b3f00 });
-    const wep = new THREE.Mesh(wepGeo, wepMat);
-    wep.position.set(0.45, 0.72, 0.1);
-    group.add(wep);
-
-    // Health bar (above head)
-    const hbarBgGeo = new THREE.PlaneGeometry(0.8, 0.08);
-    const hbarBgMat = new THREE.MeshBasicMaterial({ color: 0x333333, side: THREE.DoubleSide });
-    const hbarBg = new THREE.Mesh(hbarBgGeo, hbarBgMat);
-    hbarBg.position.y = 2.2;
-    hbarBg.userData.isHpBg = true;
-    group.add(hbarBg);
-
-    const hbarGeo = new THREE.PlaneGeometry(0.78, 0.06);
-    const hbarMat = new THREE.MeshBasicMaterial({ color: 0xff2244, side: THREE.DoubleSide });
-    const hbar = new THREE.Mesh(hbarGeo, hbarMat);
-    hbar.position.set(0, 2.2, 0.01);
-    hbar.userData.isHpBar = true;
-    group.add(hbar);
-
+    this.addHealthBar(group);
     this.scene.add(group);
 
     const health = 50 + this.wave * 20;
@@ -127,13 +96,75 @@ export class EnemyManager {
       distanceToPlayer: 999,
     };
 
+    if (loaded?.mixer) {
+      this.mixers.set(enemy, loaded.mixer);
+    }
+
     this.enemies.push(enemy);
+  }
+
+  private buildProceduralEnemy(group: THREE.Group, typeKey: string) {
+    const def = ENEMY_DEFS.find(d => d.key === typeKey);
+    const bodyColor = def?.color ?? 0x2d5a1b;
+
+    const bodyGeo = new THREE.BoxGeometry(0.55, 0.8, 0.25);
+    const bodyMesh = new THREE.Mesh(bodyGeo, new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.8, metalness: 0.1 }));
+    bodyMesh.position.y = 1.0;
+    bodyMesh.castShadow = true;
+    group.add(bodyMesh);
+
+    const headGeo = new THREE.BoxGeometry(0.38, 0.38, 0.32);
+    const headMesh = new THREE.Mesh(headGeo, new THREE.MeshStandardMaterial({ color: 0xc8a882, roughness: 0.9 }));
+    headMesh.position.y = 1.65;
+    headMesh.castShadow = true;
+    group.add(headMesh);
+
+    const eyeGeo = new THREE.BoxGeometry(0.08, 0.06, 0.33);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+    [-0.1, 0.1].forEach(ox => {
+      const eye = new THREE.Mesh(eyeGeo, eyeMat);
+      eye.position.set(ox, 1.68, 0);
+      group.add(eye);
+    });
+
+    const armGeo = new THREE.BoxGeometry(0.16, 0.55, 0.16);
+    const armMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.8 });
+    [-0.38, 0.38].forEach((ox, i) => {
+      const arm = new THREE.Mesh(armGeo, armMat);
+      arm.position.set(ox, 0.95, 0);
+      arm.userData.isArm = true;
+      arm.userData.isLeft = i === 0;
+      group.add(arm);
+    });
+
+    const legGeo = new THREE.BoxGeometry(0.2, 0.5, 0.2);
+    const legMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.8 });
+    [-0.16, 0.16].forEach((ox, i) => {
+      const leg = new THREE.Mesh(legGeo, legMat);
+      leg.position.set(ox, 0.35, 0);
+      leg.userData.isLeg = true;
+      leg.userData.isLeft = i === 0;
+      group.add(leg);
+    });
+  }
+
+  private addHealthBar(group: THREE.Group) {
+    const hbarBg = new THREE.Mesh(this.sharedHpBgGeo, this.sharedHpBgMat);
+    hbarBg.position.y = 2.6;
+    hbarBg.userData.isHpBg = true;
+    group.add(hbarBg);
+
+    const hbarGeo = new THREE.PlaneGeometry(0.78, 0.06);
+    const hbarMat = this.sharedHpMat.clone();
+    const hbar = new THREE.Mesh(hbarGeo, hbarMat);
+    hbar.position.set(0, 2.6, 0.01);
+    hbar.userData.isHpBar = true;
+    group.add(hbar);
   }
 
   update(dt: number, playerPos: THREE.Vector3, wave: number) {
     this.wave = wave;
 
-    // Spawn timer
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
       this.spawnTimer = this.spawnInterval;
@@ -147,12 +178,14 @@ export class EnemyManager {
     for (const enemy of this.enemies) {
       if (enemy.state === 'dead') continue;
 
+      const mixer = this.mixers.get(enemy);
+      if (mixer) mixer.update(dt);
+
       const pos = enemy.mesh.position;
       const toPlayer = playerPos.clone().sub(pos);
       toPlayer.y = 0;
       enemy.distanceToPlayer = toPlayer.length();
 
-      // State machine
       if (enemy.distanceToPlayer < 30) {
         enemy.state = 'chase';
       } else {
@@ -163,15 +196,13 @@ export class EnemyManager {
         enemy.state = 'attack';
       }
 
-      // Movement
       if (enemy.state === 'chase') {
         const dir = toPlayer.normalize();
         pos.x += dir.x * enemy.speed * dt;
         pos.z += dir.z * enemy.speed * dt;
-        enemy.mesh.lookAt(playerPos.clone().setY(0));
+        enemy.mesh.lookAt(new THREE.Vector3(playerPos.x, pos.y, playerPos.z));
       }
 
-      // Attack
       if (enemy.state === 'attack') {
         enemy.attackTimer -= dt;
         if (enemy.attackTimer <= 0) {
@@ -179,43 +210,44 @@ export class EnemyManager {
         }
       }
 
-      // Walk/attack animation
-      const walkPhase = time * enemy.speed * 1.5;
-      enemy.mesh.traverse(child => {
-        if (child.userData.isLeg) {
-          const sign = child.userData.isLeft ? 1 : -1;
-          child.rotation.x = enemy.state === 'chase' ? Math.sin(walkPhase * sign) * 0.5 : 0;
-        }
-        if (child.userData.isArm) {
-          if (enemy.state === 'attack') {
-            child.rotation.x = Math.sin(time * 6) * 0.6 - 1;
-          } else {
-            child.rotation.x = Math.sin(walkPhase) * 0.3;
-          }
-        }
-      });
+      if (!enemy.mesh.userData.hasRealModel) {
+        this.animateProceduralEnemy(enemy, time);
+      }
 
-      // Make health bars face camera
       enemy.mesh.traverse(child => {
         if (child.userData.isHpBg || child.userData.isHpBar) {
-          child.lookAt(playerPos.clone().setY(child.getWorldPosition(new THREE.Vector3()).y));
+          child.lookAt(new THREE.Vector3(playerPos.x, child.getWorldPosition(new THREE.Vector3()).y, playerPos.z));
         }
-        // Update HP bar width
         if (child.userData.isHpBar) {
           const ratio = enemy.health / enemy.maxHealth;
-          child.scale.x = ratio;
+          child.scale.x = Math.max(0, ratio);
           (child as THREE.Mesh).position.x = (ratio - 1) * 0.39;
         }
       });
     }
 
-    // Remove dead enemies
     this.enemies = this.enemies.filter(e => {
       if (e.state === 'dead' && e.mesh.userData.deathTimer <= 0) {
+        this.mixers.delete(e);
         this.scene.remove(e.mesh);
         return false;
       }
       return true;
+    });
+  }
+
+  private animateProceduralEnemy(enemy: Enemy, time: number) {
+    const walkPhase = time * enemy.speed * 1.5;
+    enemy.mesh.traverse(child => {
+      if (child.userData.isLeg) {
+        const sign = child.userData.isLeft ? 1 : -1;
+        child.rotation.x = enemy.state === 'chase' ? Math.sin(walkPhase * sign) * 0.5 : 0;
+      }
+      if (child.userData.isArm) {
+        child.rotation.x = enemy.state === 'attack'
+          ? Math.sin(time * 6) * 0.6 - 1
+          : Math.sin(walkPhase) * 0.3;
+      }
     });
   }
 
@@ -239,53 +271,52 @@ export class EnemyManager {
         enemy.health -= damage;
         hits++;
         this.createHitFlash(enemy);
-        if (enemy.health <= 0) {
-          this.killEnemy(enemy);
-        }
+        if (enemy.health <= 0) this.killEnemy(enemy);
       }
     }
     return hits;
   }
 
   private createHitFlash(enemy: Enemy) {
-    const originalColors: Map<THREE.Mesh, THREE.Color> = new Map();
+    const origMats = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
     enemy.mesh.traverse(child => {
-      if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshLambertMaterial) {
-        originalColors.set(child, (child.material as THREE.MeshLambertMaterial).color.clone());
-        (child.material as THREE.MeshLambertMaterial).color.set(0xffffff);
+      if (child instanceof THREE.Mesh && !child.userData.isHpBg && !child.userData.isHpBar) {
+        origMats.set(child, child.material);
+        const flash = Array.isArray(child.material)
+          ? child.material.map(() => new THREE.MeshBasicMaterial({ color: 0xffffff }))
+          : new THREE.MeshBasicMaterial({ color: 0xffffff });
+        child.material = flash as any;
       }
     });
     setTimeout(() => {
       enemy.mesh.traverse(child => {
-        if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshLambertMaterial) {
-          const orig = originalColors.get(child);
-          if (orig) (child.material as THREE.MeshLambertMaterial).color.copy(orig);
+        if (child instanceof THREE.Mesh) {
+          const orig = origMats.get(child);
+          if (orig !== undefined) child.material = orig as any;
         }
       });
-    }, 100);
+    }, 80);
   }
 
-  private killEnemy(enemy: Enemy) {
+  killEnemy(enemy: Enemy) {
     enemy.state = 'dead';
     enemy.mesh.userData.deathTimer = 0.5;
     this.enemiesKilled++;
 
-    // Death animation: fall
     const duration = 500;
     const start = Date.now();
-    const startRot = enemy.mesh.rotation.z;
-    const interval = setInterval(() => {
-      const t = (Date.now() - start) / duration;
-      enemy.mesh.rotation.z = startRot + t * Math.PI / 2;
-      enemy.mesh.position.y = Math.max(-0.5, -t * 1.5);
+    const startRotZ = enemy.mesh.rotation.z;
+    const iv = setInterval(() => {
+      const t = Math.min((Date.now() - start) / duration, 1);
+      enemy.mesh.rotation.z = startRotZ + t * Math.PI / 2;
+      enemy.mesh.position.y = -t * 1.5;
       enemy.mesh.userData.deathTimer = (1 - t) * 0.5;
       if (t >= 1) {
-        clearInterval(interval);
+        clearInterval(iv);
         enemy.mesh.userData.deathTimer = 0;
       }
     }, 16);
 
-    // Notify for XP
     const exp = 20 + this.wave * 10;
     this.onEnemyKilled?.(exp);
   }
@@ -295,19 +326,23 @@ export class EnemyManager {
   }
 
   checkEnemyAttack(playerPos: THREE.Vector3): number {
-    let totalDamage = 0;
+    let total = 0;
     for (const enemy of this.enemies) {
       if (enemy.state === 'attack' && enemy.attackTimer <= 0.05) {
-        totalDamage += enemy.damage;
+        total += enemy.damage;
       }
     }
-    return totalDamage;
+    return total;
   }
 
   dispose() {
     for (const enemy of this.enemies) {
       this.scene.remove(enemy.mesh);
     }
+    this.mixers.clear();
     this.enemies = [];
+    this.sharedHpBgGeo.dispose();
+    this.sharedHpBgMat.dispose();
+    this.sharedHpMat.dispose();
   }
 }

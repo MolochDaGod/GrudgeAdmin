@@ -8,6 +8,7 @@ interface MainPanelProps {
   onWeaponSelect: (slot: 0 | 1, weapon: WeaponStats) => void;
   equippedWeapons: [WeaponStats, WeaponStats];
   stats: PlayerStats;
+  assetsReady?: boolean;
 }
 
 const ELEM_COLOR: Record<string, string> = {
@@ -139,7 +140,7 @@ const CameraCard: React.FC<{
 );
 
 export const MainPanel: React.FC<MainPanelProps> = ({
-  onStartGame, onWeaponSelect, equippedWeapons, stats
+  onStartGame, onWeaponSelect, equippedWeapons, stats, assetsReady = true
 }) => {
   const [activeSlot, setActiveSlot] = useState<0 | 1>(0);
   const [defaultCamera, setDefaultCamera] = useState<'first-person' | 'third-person' | 'arpg'>('arpg');
@@ -455,32 +456,39 @@ export const MainPanel: React.FC<MainPanelProps> = ({
       {/* Enter Dungeon */}
       <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', marginTop: '28px' }}>
         <button
-          onClick={onStartGame}
+          onClick={assetsReady ? onStartGame : undefined}
+          disabled={!assetsReady}
           style={{
             padding: '18px 80px',
-            background: 'linear-gradient(135deg, #ff6b35 0%, #cc3a00 100%)',
-            border: '2px solid rgba(255,150,80,0.5)',
+            background: assetsReady
+              ? 'linear-gradient(135deg, #ff6b35 0%, #cc3a00 100%)'
+              : 'linear-gradient(135deg, #4a4a4a 0%, #2a2a2a 100%)',
+            border: `2px solid ${assetsReady ? 'rgba(255,150,80,0.5)' : 'rgba(100,100,100,0.3)'}`,
             borderRadius: '12px',
-            color: '#fff',
+            color: assetsReady ? '#fff' : '#666',
             fontSize: '20px', fontWeight: 'bold',
             fontFamily: 'monospace', letterSpacing: '4px',
-            cursor: 'pointer',
-            boxShadow: '0 0 40px rgba(255,107,53,0.4), inset 0 1px 0 rgba(255,200,150,0.3)',
+            cursor: assetsReady ? 'pointer' : 'not-allowed',
+            boxShadow: assetsReady
+              ? '0 0 40px rgba(255,107,53,0.4), inset 0 1px 0 rgba(255,200,150,0.3)'
+              : 'none',
             transition: 'all 0.15s',
             textTransform: 'uppercase',
           }}
           onMouseEnter={e => {
+            if (!assetsReady) return;
             const el = e.currentTarget as HTMLElement;
             el.style.transform = 'scale(1.04)';
             el.style.boxShadow = '0 0 60px rgba(255,107,53,0.6), inset 0 1px 0 rgba(255,200,150,0.3)';
           }}
           onMouseLeave={e => {
+            if (!assetsReady) return;
             const el = e.currentTarget as HTMLElement;
             el.style.transform = 'scale(1)';
             el.style.boxShadow = '0 0 40px rgba(255,107,53,0.4), inset 0 1px 0 rgba(255,200,150,0.3)';
           }}
         >
-          ⚔ Enter Dungeon
+          {assetsReady ? '⚔ Enter Dungeon' : '⟳ Loading Models...'}
         </button>
         <div style={{ fontSize: '10px', color: '#444', marginTop: '10px', fontFamily: 'monospace' }}>
           Click canvas to lock mouse • Esc to pause
