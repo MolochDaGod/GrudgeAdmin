@@ -129,7 +129,7 @@ export class PlayerController {
     this.playerGroup.position.copy(this.position);
     this.playerGroup.position.y = 0;
 
-    this.fpCamera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.01, 1000);
+    this.fpCamera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.01, 240);
     this.fpWeaponGroup = new THREE.Group();
     this.fpCamera.add(this.fpWeaponGroup);
     scene.add(this.fpCamera);

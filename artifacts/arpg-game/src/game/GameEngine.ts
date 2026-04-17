@@ -95,7 +95,10 @@ export class GameEngine {
     this.perfMonitor = new PerfMonitor();
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 1000);
+    // Far plane = 240m. Together with FogExp2 set to fade by ~200m, this
+    // gives a hard cap on what the GPU rasterises and pairs with the
+    // chunked terrain (5×5 chunks ≈ 640m radius, plenty of headroom).
+    this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 240);
 
     this.assetManager = new AssetManager(this.renderer);
     this.assetManager.buildEnvironment();
@@ -355,6 +358,10 @@ export class GameEngine {
     this.player.update(dt);
     this.abilitySystem.update(dt);
     this.sceneBuilder?.animateFlames(Date.now() * 0.001);
+    // Stream terrain chunks around the player. The manager early-outs when
+    // the player hasn't crossed a chunk boundary, so this is essentially
+    // free most frames.
+    this.sceneBuilder?.updateStreaming(this.player.position.x, this.player.position.z);
     this.enemyManager.update(dt, this.player.position, this.wave);
 
     const activeWeapon = this.player.equippedWeapons[this.player.activeWeaponIndex];

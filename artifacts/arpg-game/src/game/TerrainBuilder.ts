@@ -5,18 +5,25 @@ import { LAYERS } from './Layers';
 /**
  * Authoritative world dimensions. All other systems should reference these.
  * The world is a square centered on origin (0, 0, 0).
+ *
+ * The world is huge (16 km × 16 km), but terrain is *streamed* in chunks
+ * by `TerrainChunkManager` — only ~25 chunks exist at any moment, covering
+ * roughly 640 m around the player. Anything beyond `DRAW_DISTANCE` is
+ * frustum-clipped and hidden by exponential fog.
  */
 export const WORLD = {
-  /** Half-extent of the entire terrain plane (full size = 2 * SIZE). */
-  SIZE: 200,
+  /** Half-extent of the addressable world (full size = 2 * SIZE = 16 km). */
+  SIZE: 8000,
   /** Radius of the flat playable arena (kept walkable, no hills inside). */
   ARENA_RADIUS: 28,
   /** Radius where hills start at zero and ramp up smoothly (>= ARENA_RADIUS). */
   HILL_FALLOFF_START: 32,
   /** Maximum hill height in world units. */
   HILL_HEIGHT: 6,
-  /** Subdivisions across the whole terrain (resolution of the heightmap). */
-  SEGMENTS: 200,
+  /** Radius of the densely-decorated starter zone (props clustered here). */
+  STARTER_RADIUS: 200,
+  /** How far the player can see; matches camera.far and fog full-fade range. */
+  DRAW_DISTANCE: 200,
   /** Y-coordinate of the floor inside the arena (always 0). */
   FLOOR_Y: 0,
 } as const;
@@ -45,7 +52,6 @@ export function sampleTerrainHeight(x: number, z: number): number {
 export class TerrainBuilder {
   scene: THREE.Scene;
   assets: AssetManager;
-  groundMesh: THREE.Mesh | null = null;
   arenaMesh: THREE.Mesh | null = null;
 
   constructor(scene: THREE.Scene, assets: AssetManager) {
@@ -53,41 +59,10 @@ export class TerrainBuilder {
     this.assets = assets;
   }
 
+  /** Hills are now streamed by TerrainChunkManager — this only builds the arena + rim. */
   build() {
-    this.buildHills();
     this.buildArena();
     this.buildArenaRim();
-  }
-
-  private buildHills() {
-    const size = WORLD.SIZE * 2;
-    const geo = new THREE.PlaneGeometry(size, size, WORLD.SEGMENTS, WORLD.SEGMENTS);
-
-    const positions = geo.attributes.position;
-    for (let i = 0; i < positions.count; i++) {
-      const x = positions.getX(i);
-      const z = positions.getY(i);
-      positions.setZ(i, sampleTerrainHeight(x, z));
-    }
-    positions.needsUpdate = true;
-    geo.computeVertexNormals();
-
-    const mat = new THREE.MeshStandardMaterial({
-      map: this.assets.getTexture('floor_albedo') ?? undefined,
-      normalMap: this.assets.getTexture('floor_normal') ?? undefined,
-      roughnessMap: this.assets.getTexture('floor_roughness') ?? undefined,
-      color: 0x6a7a55,
-      roughness: 1.0,
-      metalness: 0.0,
-      envMapIntensity: 0.4,
-    });
-
-    const ground = new THREE.Mesh(geo, mat);
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    ground.layers.enable(LAYERS.WORLD); // camera occlusion + bullet hits
-    this.scene.add(ground);
-    this.groundMesh = ground;
   }
 
   private buildArena() {
@@ -143,10 +118,6 @@ export class TerrainBuilder {
   }
 
   dispose() {
-    if (this.groundMesh) {
-      this.groundMesh.geometry.dispose();
-      (this.groundMesh.material as THREE.Material).dispose();
-    }
     if (this.arenaMesh) {
       this.arenaMesh.geometry.dispose();
       (this.arenaMesh.material as THREE.Material).dispose();

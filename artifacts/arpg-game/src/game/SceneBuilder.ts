@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TerrainBuilder, ArenaMarkers, sampleTerrainHeight, WORLD } from './TerrainBuilder';
+import { TerrainChunkManager } from './TerrainChunkManager';
 import type { AssetManager } from './AssetManager';
 import { LAYERS } from './Layers';
 
@@ -12,6 +13,7 @@ export class SceneBuilder {
   private sharedRockMat: THREE.MeshStandardMaterial;
 
   private terrain: TerrainBuilder;
+  private chunks: TerrainChunkManager;
   private markers: ArenaMarkers;
 
   constructor(scene: THREE.Scene, assets: AssetManager) {
@@ -36,12 +38,16 @@ export class SceneBuilder {
     });
 
     this.terrain = new TerrainBuilder(scene, assets);
+    this.chunks = new TerrainChunkManager(scene, assets);
     this.markers = new ArenaMarkers(scene);
   }
 
   buildEnvironment() {
     this.addLights();
     this.terrain.build();
+    // Seed the chunk grid around origin so the world isn't empty before the
+    // first frame; further chunks load in as the player moves.
+    this.chunks.update(0, 0);
     this.markers.build();
     this.addFog();
     this.addSkyDome();
@@ -49,6 +55,11 @@ export class SceneBuilder {
     this.addTrees();
     this.addRocks();
     this.addTorches();
+  }
+
+  /** Stream terrain chunks around the player every frame. */
+  updateStreaming(playerX: number, playerZ: number) {
+    this.chunks.update(playerX, playerZ);
   }
 
   /** Public terrain sampler for other systems (player Y-snap, prop placement). */
@@ -102,12 +113,18 @@ export class SceneBuilder {
   }
 
   private addFog() {
-    this.scene.fog = new THREE.FogExp2(0x0a0a1a, 0.008);
+    // FogExp2 falloff = exp(-density² · z²). To fade ~95% by DRAW_DISTANCE:
+    //   density = sqrt(-ln(0.05)) / DRAW_DISTANCE  ≈ 1.73 / DRAW_DISTANCE.
+    const density = 1.73 / WORLD.DRAW_DISTANCE;
+    this.scene.fog = new THREE.FogExp2(0x0a0a1a, density);
     this.scene.background = new THREE.Color(0x0a0a1a);
   }
 
   private addSkyDome() {
-    const skyGeo = new THREE.SphereGeometry(WORLD.SIZE * 2, 32, 16);
+    // Sky dome and stars sit just inside the camera far plane — anything
+    // past DRAW_DISTANCE is fogged out anyway, so a 600 m dome is plenty.
+    const SKY_R = 600;
+    const skyGeo = new THREE.SphereGeometry(SKY_R, 32, 16);
     const skyMat = new THREE.MeshBasicMaterial({ color: 0x0a0a2e, side: THREE.BackSide });
     this.scene.add(new THREE.Mesh(skyGeo, skyMat));
 
@@ -118,7 +135,7 @@ export class SceneBuilder {
     for (let i = 0; i < starCount; i++) {
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.random() * Math.PI;
-      const r = WORLD.SIZE * 1.9;
+      const r = SKY_R * 0.95;
       positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       positions[i * 3 + 1] = Math.abs(r * Math.cos(phi));
       positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -165,7 +182,8 @@ export class SceneBuilder {
 
     for (let i = 0; i < 90; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const r = WORLD.HILL_FALLOFF_START + 8 + Math.random() * (WORLD.SIZE * 0.85 - WORLD.HILL_FALLOFF_START);
+      // Densely scatter trees across the starter zone (visible draw range).
+      const r = WORLD.HILL_FALLOFF_START + 8 + Math.random() * (WORLD.STARTER_RADIUS - WORLD.HILL_FALLOFF_START - 8);
       const x = Math.cos(angle) * r;
       const z = Math.sin(angle) * r;
       const yBase = sampleTerrainHeight(x, z);
@@ -192,7 +210,7 @@ export class SceneBuilder {
   private addRocks() {
     for (let i = 0; i < 50; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const r = WORLD.ARENA_RADIUS + 4 + Math.random() * (WORLD.SIZE * 0.7 - WORLD.ARENA_RADIUS);
+      const r = WORLD.ARENA_RADIUS + 4 + Math.random() * (WORLD.STARTER_RADIUS - WORLD.ARENA_RADIUS - 4);
       const x = Math.cos(angle) * r;
       const z = Math.sin(angle) * r;
       const yBase = sampleTerrainHeight(x, z);
@@ -261,6 +279,7 @@ export class SceneBuilder {
     this.sharedPillarMat.dispose();
     this.sharedRockMat.dispose();
     this.terrain.dispose();
+    this.chunks.dispose();
     this.markers.dispose();
   }
 }
