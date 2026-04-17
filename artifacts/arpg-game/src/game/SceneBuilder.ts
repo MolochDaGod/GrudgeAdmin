@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TerrainBuilder, ArenaMarkers, sampleTerrainHeight, WORLD } from './TerrainBuilder';
 import type { AssetManager } from './AssetManager';
+import { LAYERS } from './Layers';
 
 export class SceneBuilder {
   scene: THREE.Scene;
@@ -147,11 +148,13 @@ export class SceneBuilder {
       pillar.position.set(pos.x, 4, pos.z);
       pillar.castShadow = true;
       pillar.receiveShadow = true;
+      pillar.layers.enable(LAYERS.WORLD);
       this.scene.add(pillar);
 
       const cap = new THREE.Mesh(capGeo, this.sharedPillarMat);
       cap.position.set(pos.x, 8.25, pos.z);
       cap.castShadow = true;
+      cap.layers.enable(LAYERS.WORLD);
       this.scene.add(cap);
     });
   }
@@ -172,6 +175,7 @@ export class SceneBuilder {
       const trunk = new THREE.Mesh(trunkGeo, trunkMat);
       trunk.position.set(x, yBase + h / 2, z);
       trunk.castShadow = true;
+      trunk.layers.enable(LAYERS.WORLD);
       this.scene.add(trunk);
 
       for (let j = 0; j < 3; j++) {
@@ -199,6 +203,7 @@ export class SceneBuilder {
       rock.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
       rock.castShadow = true;
       rock.receiveShadow = true;
+      rock.layers.enable(LAYERS.WORLD);
       this.scene.add(rock);
     }
   }

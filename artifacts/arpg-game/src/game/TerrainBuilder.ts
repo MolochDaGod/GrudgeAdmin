@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { AssetManager } from './AssetManager';
+import { LAYERS } from './Layers';
 
 /**
  * Authoritative world dimensions. All other systems should reference these.
@@ -84,6 +85,7 @@ export class TerrainBuilder {
     const ground = new THREE.Mesh(geo, mat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
+    ground.layers.enable(LAYERS.WORLD); // camera occlusion + bullet hits
     this.scene.add(ground);
     this.groundMesh = ground;
   }
@@ -103,6 +105,7 @@ export class TerrainBuilder {
     arena.rotation.x = -Math.PI / 2;
     arena.position.y = 0.02;
     arena.receiveShadow = true;
+    arena.layers.enable(LAYERS.WORLD);
     this.scene.add(arena);
     this.arenaMesh = arena;
   }
@@ -135,6 +138,7 @@ export class TerrainBuilder {
       inst.setMatrixAt(i, dummy.matrix);
     }
     inst.instanceMatrix.needsUpdate = true;
+    inst.layers.enable(LAYERS.WORLD);
     this.scene.add(inst);
   }
 

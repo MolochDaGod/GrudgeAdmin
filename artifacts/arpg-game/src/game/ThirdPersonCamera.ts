@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MASK_WORLD } from './Layers';
 
 /**
  * Cinematic third-person camera with damped follow.
@@ -54,6 +55,10 @@ export class ThirdPersonCamera {
   constructor(camera: THREE.PerspectiveCamera) {
     this.camera = camera;
     this.raycaster.firstHitOnly = true; // BVH fast-path
+    // Camera occlusion only cares about solid world geometry — never enemies,
+    // loot, VFX, or projectiles. Layer mask filtering happens before any
+    // triangle math, so this is essentially free.
+    this.raycaster.layers.mask = MASK_WORLD;
   }
 
   setOccluders(meshes: THREE.Object3D[]) {

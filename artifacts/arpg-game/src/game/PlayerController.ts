@@ -4,6 +4,12 @@ import { WEAPONS, KEYBINDS } from './constants';
 import { AssetManager } from './AssetManager';
 import { Inventory } from './Inventory';
 import { ThirdPersonCamera, TUNING_THIRD_PERSON, TUNING_ARPG } from './ThirdPersonCamera';
+import { sampleTerrainHeight } from './TerrainBuilder';
+
+/** Player capsule height — origin sits this far above the ground. */
+const PLAYER_HEIGHT = 1.8;
+/** Gravity in m/s². */
+const GRAVITY = 22;
 
 export class PlayerController {
   scene: THREE.Scene;
@@ -614,13 +620,28 @@ export class PlayerController {
     if (moving) this.stats.stamina = Math.max(0, this.stats.stamina - dt * 5);
   }
 
+  /**
+   * Terrain-following gravity. The "ground" is the terrain heightmap value at
+   * the player's current (x, z), offset by the player's standing height. This
+   * lets the player walk smoothly up hills outside the arena while still
+   * supporting jumps and arc'd falls.
+   */
   private handleGravity(dt: number) {
+    const groundY = sampleTerrainHeight(this.position.x, this.position.z) + PLAYER_HEIGHT;
+
     if (!this.isGrounded) {
-      this.jumpVelocity -= 20 * dt;
+      this.jumpVelocity -= GRAVITY * dt;
       this.position.y += this.jumpVelocity * dt;
+    } else {
+      // While grounded, smoothly snap to terrain (handles slope traversal
+      // without making jumps feel sticky). Lerp factor is per-second.
+      const t = 1 - Math.exp(-18 * dt);
+      this.position.y = THREE.MathUtils.lerp(this.position.y, groundY, t);
     }
-    if (this.position.y <= 1.8) {
-      this.position.y = 1.8;
+
+    // Land/clamp on terrain.
+    if (this.position.y <= groundY) {
+      this.position.y = groundY;
       this.jumpVelocity = 0;
       this.isGrounded = true;
     }
