@@ -28,7 +28,7 @@ export class GameEngine {
   camera: THREE.PerspectiveCamera;
 
   assetManager: AssetManager;
-  sceneBuilder: SceneBuilder;
+  sceneBuilder!: SceneBuilder;
   player!: PlayerController;
   enemyManager!: EnemyManager;
   abilitySystem: AbilitySystem;
@@ -77,7 +77,7 @@ export class GameEngine {
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
@@ -85,15 +85,14 @@ export class GameEngine {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 1000);
 
-    this.sceneBuilder = new SceneBuilder(this.scene);
-    this.sceneBuilder.buildEnvironment();
+    this.assetManager = new AssetManager(this.renderer);
+    this.assetManager.buildEnvironment();
+    this.scene.environment = this.assetManager.envMap;
 
     this.abilitySystem = new AbilitySystem(this.scene);
     this.abilitySystem.onAbilityUsed = (id, remaining) => {
       this.onAbilityCooldown?.(id, remaining);
     };
-
-    this.assetManager = new AssetManager();
 
     window.addEventListener('resize', this.onResize);
     document.addEventListener('keydown', this.handleAbilityKey);
@@ -103,6 +102,9 @@ export class GameEngine {
       this.onLoadProgress?.(fraction);
     }).then(() => {
       this.assetsLoaded = true;
+
+      this.sceneBuilder = new SceneBuilder(this.scene, this.assetManager);
+      this.sceneBuilder.buildEnvironment();
 
       this.inventory = new Inventory();
       this.inventory.onPickup = (def) => this.onItemPickup?.(def);
@@ -319,7 +321,7 @@ export class GameEngine {
   update(dt: number) {
     this.player.update(dt);
     this.abilitySystem.update(dt);
-    this.sceneBuilder.animateFlames(Date.now() * 0.001);
+    this.sceneBuilder?.animateFlames(Date.now() * 0.001);
     this.enemyManager.update(dt, this.player.position, this.wave);
 
     const activeWeapon = this.player.equippedWeapons[this.player.activeWeaponIndex];

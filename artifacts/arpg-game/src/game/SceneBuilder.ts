@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { TerrainBuilder, ArenaMarkers, sampleTerrainHeight, WORLD } from './TerrainBuilder';
+import type { AssetManager } from './AssetManager';
 
 export class SceneBuilder {
   scene: THREE.Scene;
+  assets: AssetManager;
 
   private sharedPillarGeo: THREE.CylinderGeometry;
   private sharedPillarMat: THREE.MeshStandardMaterial;
@@ -10,39 +12,30 @@ export class SceneBuilder {
 
   private terrain: TerrainBuilder;
   private markers: ArenaMarkers;
-  private textureLoader = new THREE.TextureLoader();
 
-  constructor(scene: THREE.Scene) {
+  constructor(scene: THREE.Scene, assets: AssetManager) {
     this.scene = scene;
+    this.assets = assets;
 
-    this.sharedPillarGeo = new THREE.CylinderGeometry(0.7, 0.9, 8, 8);
+    this.sharedPillarGeo = new THREE.CylinderGeometry(0.7, 0.9, 8, 12);
     this.sharedPillarMat = new THREE.MeshStandardMaterial({
-      map: this.loadTiled('/textures/horror/wall_albedo.jpg', 1, 2),
-      normalMap: this.loadLinear('/textures/horror/wall_normal.png', 1, 2),
-      roughnessMap: this.loadLinear('/textures/horror/wall_roughness.jpg', 1, 2),
+      map: assets.getTexture('wall_albedo') ?? undefined,
+      normalMap: assets.getTexture('wall_normal') ?? undefined,
+      roughnessMap: assets.getTexture('wall_roughness') ?? undefined,
       color: 0x6a6a78,
       roughness: 0.9,
       metalness: 0.05,
+      envMapIntensity: 0.7,
     });
-    this.sharedRockMat = new THREE.MeshStandardMaterial({ color: 0x555566, roughness: 0.9, metalness: 0.02 });
+    this.sharedRockMat = new THREE.MeshStandardMaterial({
+      color: 0x555566,
+      roughness: 0.9,
+      metalness: 0.02,
+      envMapIntensity: 0.5,
+    });
 
-    this.terrain = new TerrainBuilder(scene);
+    this.terrain = new TerrainBuilder(scene, assets);
     this.markers = new ArenaMarkers(scene);
-  }
-
-  private loadTiled(url: string, rx: number, ry: number): THREE.Texture {
-    const t = this.textureLoader.load(url);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(rx, ry);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  }
-
-  private loadLinear(url: string, rx: number, ry: number): THREE.Texture {
-    const t = this.textureLoader.load(url);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(rx, ry);
-    return t;
   }
 
   buildEnvironment() {
@@ -62,30 +55,49 @@ export class SceneBuilder {
     return sampleTerrainHeight(x, z);
   }
 
+  /**
+   * Cinematic three-point dungeon lighting:
+   *  - KEY (warm sun): high-angle directional, casts shadows
+   *  - FILL (cool moonlight): low-angle directional, no shadows, softens shadow side
+   *  - RIM (violet backlight): catches silhouettes from behind
+   *  - HEMI: subtle sky/ground tint
+   *  - AMBIENT: minimal floor for total darkness prevention
+   */
   private addLights() {
-    const ambient = new THREE.AmbientLight(0x1a1a2e, 0.6);
+    const ambient = new THREE.AmbientLight(0x1a1a2e, 0.35);
     this.scene.add(ambient);
 
-    const hemi = new THREE.HemisphereLight(0x1a2244, 0x0a1a0a, 0.5);
+    const hemi = new THREE.HemisphereLight(0x4477aa, 0x1a1208, 0.45);
+    hemi.position.set(0, 50, 0);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xffa95c, 1.2);
+    // KEY: warm sun
+    const sun = new THREE.DirectionalLight(0xffb070, 1.6);
     sun.position.set(50, 80, 50);
     sun.castShadow = true;
     sun.shadow.mapSize.width = 2048;
     sun.shadow.mapSize.height = 2048;
     sun.shadow.camera.near = 0.5;
-    sun.shadow.camera.far = 300;
-    sun.shadow.camera.left = -80;
-    sun.shadow.camera.right = 80;
-    sun.shadow.camera.top = 80;
-    sun.shadow.camera.bottom = -80;
-    sun.shadow.bias = -0.0003;
+    sun.shadow.camera.far = 220;
+    sun.shadow.camera.left = -70;
+    sun.shadow.camera.right = 70;
+    sun.shadow.camera.top = 70;
+    sun.shadow.camera.bottom = -70;
+    sun.shadow.bias = -0.0002;
+    sun.shadow.normalBias = 0.04;
+    sun.shadow.radius = 4;
     this.scene.add(sun);
+    this.scene.add(sun.target);
 
-    const backLight = new THREE.DirectionalLight(0x3344aa, 0.4);
-    backLight.position.set(-30, 40, -50);
-    this.scene.add(backLight);
+    // FILL: cool moon, opposite side, no shadows (cheap)
+    const fill = new THREE.DirectionalLight(0x6688cc, 0.55);
+    fill.position.set(-40, 50, -30);
+    this.scene.add(fill);
+
+    // RIM: violet backlight from behind for silhouette pop
+    const rim = new THREE.DirectionalLight(0x7744aa, 0.6);
+    rim.position.set(0, 30, -80);
+    this.scene.add(rim);
   }
 
   private addFog() {
@@ -121,7 +133,6 @@ export class SceneBuilder {
   }
 
   private addDungeonElements() {
-    // Pillars at the inner ring of the arena
     const pillarPositions = [
       { x: 22, z: 0 }, { x: -22, z: 0 },
       { x: 0, z: 22 }, { x: 0, z: -22 },
@@ -146,8 +157,8 @@ export class SceneBuilder {
   }
 
   private addTrees() {
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 0.95 });
-    const foliageMat = new THREE.MeshStandardMaterial({ color: 0x1a4d2e, roughness: 0.9 });
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 0.95, envMapIntensity: 0.4 });
+    const foliageMat = new THREE.MeshStandardMaterial({ color: 0x1a4d2e, roughness: 0.9, envMapIntensity: 0.5 });
 
     for (let i = 0; i < 90; i++) {
       const angle = Math.random() * Math.PI * 2;
@@ -216,7 +227,8 @@ export class SceneBuilder {
       head.position.set(pos.x, 2.65, pos.z);
       this.scene.add(head);
 
-      const light = new THREE.PointLight(0xff6620, 3, 14, 2);
+      // Higher intensity, physically-correct decay=2 already, longer reach
+      const light = new THREE.PointLight(0xff7733, 4.5, 18, 2);
       light.position.set(pos.x, 3, pos.z);
       light.castShadow = false;
       this.scene.add(light);

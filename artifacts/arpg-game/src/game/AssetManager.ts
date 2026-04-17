@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 export interface EnemyModelDef {
   key: string;
@@ -23,24 +24,52 @@ export interface LoadedPlayerTemplate {
   animations: THREE.AnimationClip[];
 }
 
+export interface TextureLoadOpts {
+  /** Treat as color (sRGB) vs data (linear). Defaults to false (linear). */
+  srgb?: boolean;
+  /** UV repeat factor — applied to both s and t. */
+  repeat?: number;
+  /** Use max anisotropic filtering. Defaults to true. */
+  anisotropy?: boolean;
+  /** Wrap mode. Defaults to RepeatWrapping when repeat is set, else ClampToEdge. */
+  wrap?: THREE.Wrapping;
+}
+
 export const ENEMY_DEFS: EnemyModelDef[] = [
-  { key: 'clown',      fbxPath: '/models/enemies/clown/clown.fbx',           texturePath: '/models/enemies/clown/texture.png',       scale: 0.014, yOffset: 0,    color: 0xe84060 },
-  { key: 'doctor',     fbxPath: '/models/enemies/doctor/doctor.fbx',         texturePath: '/models/enemies/doctor/texture.png',      scale: 0.014, yOffset: 0,    color: 0x80c0ff },
-  { key: 'masked',     fbxPath: '/models/enemies/masked/masked.fbx',         texturePath: '/models/enemies/masked/texture.png',      scale: 0.014, yOffset: 0,    color: 0x222222 },
-  { key: 'miner',      fbxPath: '/models/enemies/miner/miner.fbx',           texturePath: '/models/enemies/miner/texture.png',       scale: 0.014, yOffset: 0,    color: 0xaa8855 },
-  { key: 'scarecrow',  fbxPath: '/models/enemies/scarecrow/scarecrow.fbx',   texturePath: '/models/enemies/scarecrow/texture.png',   scale: 0.014, yOffset: 0,    color: 0xccaa44 },
-  { key: 'seaexplorer',fbxPath: '/models/enemies/seaexplorer/seaexplorer.fbx', texturePath: '/models/enemies/seaexplorer/texture.png', scale: 0.014, yOffset: 0, color: 0x3377cc },
+  { key: 'clown',       fbxPath: '/models/enemies/clown/clown.fbx',             texturePath: '/models/enemies/clown/texture.png',       scale: 0.014, yOffset: 0, color: 0xe84060 },
+  { key: 'doctor',      fbxPath: '/models/enemies/doctor/doctor.fbx',           texturePath: '/models/enemies/doctor/texture.png',      scale: 0.014, yOffset: 0, color: 0x80c0ff },
+  { key: 'masked',      fbxPath: '/models/enemies/masked/masked.fbx',           texturePath: '/models/enemies/masked/texture.png',      scale: 0.014, yOffset: 0, color: 0x222222 },
+  { key: 'miner',       fbxPath: '/models/enemies/miner/miner.fbx',             texturePath: '/models/enemies/miner/texture.png',       scale: 0.014, yOffset: 0, color: 0xaa8855 },
+  { key: 'scarecrow',   fbxPath: '/models/enemies/scarecrow/scarecrow.fbx',     texturePath: '/models/enemies/scarecrow/texture.png',   scale: 0.014, yOffset: 0, color: 0xccaa44 },
+  { key: 'seaexplorer', fbxPath: '/models/enemies/seaexplorer/seaexplorer.fbx', texturePath: '/models/enemies/seaexplorer/texture.png', scale: 0.014, yOffset: 0, color: 0x3377cc },
 ];
 
+/**
+ * Centralized asset hub. Owns the only LoadingManager in the app.
+ *
+ * Every loader in the codebase (GLTF, FBX, Texture) routes through this
+ * class so that:
+ *   - load progress is unified for the boot screen
+ *   - textures are de-duplicated (cache by key)
+ *   - all textures get the renderer's max anisotropy automatically
+ *   - colorSpace is set explicitly (sRGB for color maps, linear for data)
+ */
 export class AssetManager {
+  private renderer: THREE.WebGLRenderer;
   private loadingManager: THREE.LoadingManager;
   private gltfLoader: GLTFLoader;
   private fbxLoader: FBXLoader;
   private textureLoader: THREE.TextureLoader;
+  private maxAnisotropy: number;
 
   enemyTemplates: Map<string, LoadedEnemyTemplate> = new Map();
   playerTemplate: LoadedPlayerTemplate | null = null;
+  stylizedGunsTemplate: THREE.Group | null = null;
 
+  /** Generated IBL environment map (RoomEnvironment via PMREM). */
+  envMap: THREE.Texture | null = null;
+
+  private texCache: Map<string, THREE.Texture> = new Map();
   private allTextures: THREE.Texture[] = [];
   private allGeometries: THREE.BufferGeometry[] = [];
   private allMaterials: THREE.Material[] = [];
@@ -48,7 +77,10 @@ export class AssetManager {
   onProgress: ((fraction: number, url: string) => void) | null = null;
   onError: ((url: string) => void) | null = null;
 
-  constructor() {
+  constructor(renderer: THREE.WebGLRenderer) {
+    this.renderer = renderer;
+    this.maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+
     this.loadingManager = new THREE.LoadingManager(
       () => {},
       (url, loaded, total) => {
@@ -63,17 +95,93 @@ export class AssetManager {
     this.gltfLoader = new GLTFLoader(this.loadingManager);
     this.fbxLoader = new FBXLoader(this.loadingManager);
     this.textureLoader = new THREE.TextureLoader(this.loadingManager);
+
+    THREE.Cache.enabled = true;
   }
 
+  /**
+   * Generate a synthetic IBL from RoomEnvironment. Done at construction
+   * because it doesn't need any disk I/O — pure render-target work.
+   */
+  buildEnvironment() {
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    pmrem.compileEquirectangularShader();
+    this.envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+  }
+
+  /**
+   * Load every asset the game needs. Resolves once all are settled.
+   * Failed loads warn but don't reject (graceful degradation to fallbacks).
+   */
   async loadAll(onProgress?: (fraction: number) => void): Promise<void> {
     this.onProgress = onProgress ? (f) => onProgress(f) : null;
 
-    const tasks: Promise<void>[] = [
+    const tasks: Promise<unknown>[] = [
       this.loadPlayerGLB('/models/characters/male_survivor_1.glb'),
-      ...ENEMY_DEFS.map(def => this.loadEnemyFBX(def)),
+      ...ENEMY_DEFS.map((def) => this.loadEnemyFBX(def)),
+
+      // Horror floor pack
+      this.loadTexture('floor_albedo',     '/textures/horror/floor_albedo.jpg',    { srgb: true,  repeat: 60 }),
+      this.loadTexture('floor_normal',     '/textures/horror/floor_normal.png',    { srgb: false, repeat: 60 }),
+      this.loadTexture('floor_roughness',  '/textures/horror/floor_roughness.jpg', { srgb: false, repeat: 60 }),
+      this.loadTexture('arena_albedo',     '/textures/horror/floor_albedo.jpg',    { srgb: true,  repeat: 12 }),
+      this.loadTexture('arena_normal',     '/textures/horror/floor_normal.png',    { srgb: false, repeat: 12 }),
+      this.loadTexture('arena_roughness',  '/textures/horror/floor_roughness.jpg', { srgb: false, repeat: 12 }),
+      this.loadTexture('wall_albedo',      '/textures/horror/wall_albedo.jpg',     { srgb: true,  repeat: 1 }),
+      this.loadTexture('wall_normal',      '/textures/horror/wall_normal.png',     { srgb: false, repeat: 1 }),
+      this.loadTexture('wall_roughness',   '/textures/horror/wall_roughness.jpg',  { srgb: false, repeat: 1 }),
+
+      // Stylized guns FBX (single mesh, all guns staggered on shared atlas)
+      this.loadStylizedGunsFBX(),
     ];
 
     await Promise.allSettled(tasks);
+  }
+
+  /**
+   * Promise-based texture loader. Caches by key; subsequent calls with the
+   * same key return the cached texture even if `url`/`opts` differ.
+   *
+   * Color maps must pass `srgb: true`. Data maps (normal/roughness/metallic)
+   * must omit it (or set false) so values aren't gamma-corrected.
+   */
+  loadTexture(key: string, url: string, opts: TextureLoadOpts = {}): Promise<THREE.Texture> {
+    const cached = this.texCache.get(key);
+    if (cached) return Promise.resolve(cached);
+
+    return new Promise<THREE.Texture>((resolve, reject) => {
+      this.textureLoader.load(
+        url,
+        (tex) => {
+          tex.colorSpace = opts.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+          if (opts.repeat !== undefined) {
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(opts.repeat, opts.repeat);
+          } else if (opts.wrap !== undefined) {
+            tex.wrapS = tex.wrapT = opts.wrap;
+          }
+          if (opts.anisotropy !== false) {
+            tex.anisotropy = this.maxAnisotropy;
+          }
+          tex.needsUpdate = true;
+
+          this.texCache.set(key, tex);
+          this.allTextures.push(tex);
+          resolve(tex);
+        },
+        undefined,
+        (err) => {
+          console.warn(`[AssetManager] Texture failed (${key} <- ${url}):`, err);
+          reject(err);
+        }
+      );
+    });
+  }
+
+  getTexture(key: string): THREE.Texture | null {
+    return this.texCache.get(key) ?? null;
   }
 
   private loadPlayerGLB(path: string): Promise<void> {
@@ -82,7 +190,6 @@ export class AssetManager {
         path,
         (gltf) => {
           const group = gltf.scene;
-
           group.traverse((child) => {
             if (child instanceof THREE.Mesh || child instanceof THREE.SkinnedMesh) {
               child.castShadow = true;
@@ -90,11 +197,7 @@ export class AssetManager {
               this.upgradeToStandard(child);
             }
           });
-
-          this.playerTemplate = {
-            group,
-            animations: gltf.animations,
-          };
+          this.playerTemplate = { group, animations: gltf.animations };
           resolve();
         },
         undefined,
@@ -111,6 +214,7 @@ export class AssetManager {
       const texture = this.textureLoader.load(def.texturePath);
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.flipY = false;
+      texture.anisotropy = this.maxAnisotropy;
       this.allTextures.push(texture);
 
       this.fbxLoader.load(
@@ -122,6 +226,7 @@ export class AssetManager {
             map: texture,
             roughness: 0.82,
             metalness: 0.05,
+            envMapIntensity: 0.5,
           });
           this.allMaterials.push(mat);
 
@@ -144,7 +249,6 @@ export class AssetManager {
             scale: def.scale,
             yOffset: def.yOffset,
           });
-
           resolve();
         },
         undefined,
@@ -156,18 +260,65 @@ export class AssetManager {
     });
   }
 
+  /**
+   * Stylized Guns FBX is a single mesh with all guns on a shared atlas.
+   * We load it as a template; weapon code can clone + sub-mesh-extract later.
+   */
+  private loadStylizedGunsFBX(): Promise<void> {
+    return new Promise<void>((resolve) => {
+      Promise.allSettled([
+        this.loadTexture('guns_albedo',    '/models/Stylized_Guns_BaseColor.png', { srgb: true }),
+        this.loadTexture('guns_normal',    '/models/Stylized_Guns_Normal.png',    { srgb: false }),
+        this.loadTexture('guns_roughness', '/models/Stylized_Guns_Roughness.png', { srgb: false }),
+      ]).then(() => {
+        this.fbxLoader.load(
+          '/models/Stylized_Guns.fbx',
+          (fbx) => {
+            const mat = new THREE.MeshStandardMaterial({
+              map: this.getTexture('guns_albedo') ?? undefined,
+              normalMap: this.getTexture('guns_normal') ?? undefined,
+              roughnessMap: this.getTexture('guns_roughness') ?? undefined,
+              roughness: 0.85,
+              metalness: 0.45,
+              envMapIntensity: 1.0,
+            });
+            this.allMaterials.push(mat);
+
+            fbx.traverse((child) => {
+              if (child instanceof THREE.Mesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+                child.material = mat;
+                if (child.geometry) this.allGeometries.push(child.geometry);
+              }
+            });
+
+            this.stylizedGunsTemplate = fbx;
+            resolve();
+          },
+          undefined,
+          (err) => {
+            console.warn('[AssetManager] Stylized Guns FBX failed:', err);
+            resolve();
+          }
+        );
+      });
+    });
+  }
+
   private upgradeToStandard(mesh: THREE.Mesh | THREE.SkinnedMesh) {
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     mats.forEach((m, i) => {
       if (m instanceof THREE.MeshLambertMaterial || m instanceof THREE.MeshPhongMaterial) {
         const std = new THREE.MeshStandardMaterial({
-          color: (m as any).color,
-          map: (m as any).map,
+          color: (m as THREE.MeshLambertMaterial).color,
+          map: (m as THREE.MeshLambertMaterial).map,
           roughness: 0.75,
           metalness: 0.1,
+          envMapIntensity: 0.6,
         });
-        if ((m as any).map) {
-          (m as any).map.colorSpace = THREE.SRGBColorSpace;
+        if ((m as THREE.MeshLambertMaterial).map) {
+          (m as THREE.MeshLambertMaterial).map!.colorSpace = THREE.SRGBColorSpace;
         }
         if (Array.isArray(mesh.material)) {
           (mesh.material as THREE.Material[])[i] = std;
@@ -182,31 +333,23 @@ export class AssetManager {
 
   clonePlayerTemplate(): { group: THREE.Group; mixer: THREE.AnimationMixer | null; animations: THREE.AnimationClip[] } | null {
     if (!this.playerTemplate) return null;
-
     const cloned = this.playerTemplate.group.clone(true);
     const mixer = this.playerTemplate.animations.length > 0
       ? new THREE.AnimationMixer(cloned)
       : null;
-
     return { group: cloned, mixer, animations: this.playerTemplate.animations };
   }
 
   cloneEnemyTemplate(key: string): { group: THREE.Group; mixer: THREE.AnimationMixer | null; animations: THREE.AnimationClip[] } | null {
     const template = this.enemyTemplates.get(key);
     if (!template) return null;
-
     const cloned = template.group.clone(true);
-
     cloned.traverse((child) => {
       if (child instanceof THREE.SkinnedMesh) {
         child.bind(child.skeleton, child.bindMatrix);
       }
     });
-
-    const mixer = template.animations.length > 0
-      ? new THREE.AnimationMixer(cloned)
-      : null;
-
+    const mixer = template.animations.length > 0 ? new THREE.AnimationMixer(cloned) : null;
     return { group: cloned, mixer, animations: template.animations };
   }
 
@@ -215,13 +358,17 @@ export class AssetManager {
   }
 
   dispose() {
-    this.allTextures.forEach(t => t.dispose());
-    this.allGeometries.forEach(g => g.dispose());
-    this.allMaterials.forEach(m => m.dispose());
+    this.allTextures.forEach((t) => t.dispose());
+    this.allGeometries.forEach((g) => g.dispose());
+    this.allMaterials.forEach((m) => m.dispose());
+    this.envMap?.dispose();
     this.allTextures = [];
     this.allGeometries = [];
     this.allMaterials = [];
+    this.texCache.clear();
     this.enemyTemplates.clear();
     this.playerTemplate = null;
+    this.stylizedGunsTemplate = null;
+    this.envMap = null;
   }
 }
