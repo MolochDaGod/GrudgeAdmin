@@ -1,0 +1,61 @@
+uploads = []
+
+[[generated]]
+id = "u8syjBRyYYIuOCI-iZCc4"
+uri = "file://attached_assets/generated_images/enemy_cravel.png"
+type = "image"
+title = "cravel bestiary card"
+
+[[generated]]
+id = "8R8g_hH37ge-odwgKrP5p"
+uri = "file://attached_assets/generated_images/enemy_crocodile.png"
+type = "image"
+title = "crocodile bestiary card"
+
+[[generated]]
+id = "1NR55B7UeekIZxt6AFlOS"
+uri = "file://attached_assets/generated_images/enemy_bear.png"
+type = "image"
+title = "bear bestiary card"
+
+[[generated]]
+id = "RjhD85Y3PMZnVN1qPI-qv"
+uri = "file://attached_assets/generated_images/enemy_sleeve.png"
+type = "image"
+title = "sleeve bestiary card"
+
+[[generated]]
+id = "LS5FodqLtRHJZ2H0H9epj"
+uri = "file://attached_assets/generated_images/enemy_stoneform.png"
+type = "image"
+title = "stoneform sleeve bestiary card"
+
+[[outputs]]
+id = "mTSIgUP8jjqivbIW59zOi"
+uri = "file://attached_assets/generated_images/enemy_cravel.png"
+type = "image"
+title = "Cravel — quadruped predator (concept)"
+
+[[outputs]]
+id = "JsQmrJ5F72eOoLa9vGGXM"
+uri = "file://attached_assets/generated_images/enemy_crocodile.png"
+type = "image"
+title = "Crocodile — water ambush (concept)"
+
+[[outputs]]
+id = "PKkIiTBCLYgjdHDUiOwPn"
+uri = "file://attached_assets/generated_images/enemy_bear.png"
+type = "image"
+title = "Bear — heavy melee (concept)"
+
+[[outputs]]
+id = "LlwNHDnLFZqzcImkhgYuB"
+uri = "file://attached_assets/generated_images/enemy_sleeve.png"
+type = "image"
+title = "Sleeve — fleshy biped brute (concept)"
+
+[[outputs]]
+id = "0sI--o2bT-LMuuZZagc0L"
+uri = "file://attached_assets/generated_images/enemy_stoneform.png"
+type = "image"
+title = "Stoneform Sleeve — biped tank (concept)"
