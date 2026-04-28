@@ -23,6 +23,8 @@ export class SceneBuilder {
   private roads: RoadSystem;
   private markers: ArenaMarkers;
   private glbLocations?: GLBLocationSystem;
+  /** Resolves when all 4 GLBs have finished loading (or failed). */
+  private glbLocationsReady?: Promise<void>;
 
   /** The shadow-casting key light. Repositioned each frame. */
   private sun!: THREE.DirectionalLight;
@@ -71,21 +73,34 @@ export class SceneBuilder {
     this.features.buildAll();
     // Spline roads between settlements (A* + CatmullRom, runs once)
     this.roads.buildAll();
-    // Load GLB world locations in the background (fire-and-forget).
-    // They appear a few seconds after the game starts; BVH collision is
-    // registered on each mesh as soon as its GLB finishes loading.
+    // Load GLB world locations asynchronously. Downstream systems (doors,
+    // breakable walls) should await whenGLBsReady() before querying proxies.
+    // Progress is reported as 0.02 increments (~10 % of total load budget).
     this.glbLocations = new GLBLocationSystem(this.scene);
-    this.glbLocations.loadAll(import.meta.env.BASE_URL).catch(err => {
-      console.warn('[SceneBuilder] GLB location load failed:', err);
-    });
+    this.glbLocationsReady = this.glbLocations.loadAll(
+      import.meta.env.BASE_URL,
+      (loaded, total) => {
+        // ~0.10 total budget spread evenly across all GLBs
+        const fraction = (loaded / total) * 0.10;
+        console.debug(`[SceneBuilder] GLB locations progress: ${fraction.toFixed(2)}`);
+      },
+    );
   }
 
-  /** For InteriorPortalSystem — available after GLBs finish loading. */
+  /**
+   * Resolves when all GLB location assets have finished loading (or failed).
+   * Door and breakable-wall proxies are valid after this resolves.
+   */
+  whenGLBsReady(): Promise<void> {
+    return this.glbLocationsReady ?? Promise.resolve();
+  }
+
+  /** For InteriorPortalSystem — valid after whenGLBsReady() resolves. */
   getDoorProxies(): DoorProxy[] {
     return this.glbLocations?.getDoorProxies() ?? [];
   }
 
-  /** For BreakableWallSystem — available after GLBs finish loading. */
+  /** For BreakableWallSystem — valid after whenGLBsReady() resolves. */
   getBreakableMeshes(): THREE.Mesh[] {
     return this.glbLocations?.getBreakableMeshes() ?? [];
   }
@@ -107,6 +122,8 @@ export class SceneBuilder {
 
   updateStreaming(playerX: number, playerZ: number) {
     this.chunks.update(playerX, playerZ);
+    // Distance-based visibility toggle for large world-location GLBs
+    this.glbLocations?.update(playerX, playerZ);
   }
 
   /** Public terrain sampler for other systems (player Y-snap, prop placement). */

@@ -3,15 +3,13 @@
  * their designated WorldGen settlement anchors.
  *
  * Responsibilities:
- *   • Scale each scene to a target world-space footprint.
+ *   • Scale each scene to a target world-space footprint (X-extent formula).
  *   • Terrain-snap the root (median of a 5×5 ground sample grid).
  *   • Build BVH on every static mesh for collision.
  *   • Fix materials (IBL intensity, clamp emissive).
+ *   • Distance-based visibility streaming (update() per frame).
  *   • Collect door proxies (by name) for InteriorPortalSystem.
  *   • Collect breakable wall/ceiling meshes for BreakableWallSystem.
- *
- * Downstream systems query getDoorProxies() and getBreakableMeshes()
- * after loadAll() resolves.
  */
 
 import * as THREE from 'three';
@@ -34,10 +32,10 @@ export interface DoorProxy {
 
 interface LocationCfg {
   id: string;
-  file: string;                          // filename under public/locations/
+  file: string;                    // filename under public/locations/
   settlementType: 'town' | 'camp';
-  settlementIndex: number;               // 0-based index within that type list
-  targetRadius: number;                  // desired world-space half-extent (m)
+  settlementIndex: number;         // 0-based index within that type list
+  targetRadius: number;            // desired world-space half-extent (m)
 }
 
 const CONFIGS: LocationCfg[] = [
@@ -47,18 +45,33 @@ const CONFIGS: LocationCfg[] = [
   { id: 'encampment',      file: 'encampment.glb',      settlementType: 'camp', settlementIndex: 0, targetRadius:  40 },
 ];
 
+// A location becomes visible when the player is within this multiplier of its radius.
+const STREAM_IN_MULT  = 4.0;
+// A location becomes hidden when farther than this multiplier (hysteresis).
+const STREAM_OUT_MULT = 5.0;
+
 // Name-pattern sets for mesh classification (case-insensitive substring match).
-const DOOR_KW     = ['door', 'gate', 'entrance', 'doorway', 'portal', 'enter'];
-const WALL_KW     = ['wall', 'ceiling', 'ceil', 'roof', 'partition', 'plank', 'board', 'beam', 'panel'];
-const FLOOR_KW    = ['floor', 'ground', 'pavement', 'street', 'road', 'path', 'terrain', 'tile'];
+const DOOR_KW  = ['door', 'gate', 'entrance', 'doorway', 'portal', 'enter'];
+const WALL_KW  = ['wall', 'ceiling', 'ceil', 'roof', 'partition', 'plank', 'board', 'beam', 'panel'];
+const FLOOR_KW = ['floor', 'ground', 'pavement', 'street', 'road', 'path', 'terrain', 'tile'];
+
+// ── Loaded location entry ─────────────────────────────────────────────────────
+
+interface LocationEntry {
+  group:        THREE.Group;
+  anchorX:      number;
+  anchorZ:      number;
+  streamRadius: number; // targetRadius — used for proximity streaming
+  visible:      boolean;
+}
 
 // ── System class ──────────────────────────────────────────────────────────────
 
 export class GLBLocationSystem {
   private loader: GLTFLoader;
-  private doorProxies: DoorProxy[] = [];
-  private breakableMeshes: THREE.Mesh[] = [];
-  private rootGroups: THREE.Group[] = [];
+  private doorProxies:     DoorProxy[]    = [];
+  private breakableMeshes: THREE.Mesh[]   = [];
+  private locations:       LocationEntry[] = [];
 
   constructor(private scene: THREE.Scene) {
     const dracoLoader = new DRACOLoader();
@@ -73,14 +86,20 @@ export class GLBLocationSystem {
 
   /**
    * Load and place all configured GLB locations.
-   * Resolves when all loads are settled (failed loads are skipped gracefully).
+   * @param basePath   Vite BASE_URL (e.g. '/').
+   * @param onProgress Optional progress callback; called with (loaded, total).
    */
-  async loadAll(basePath = '/'): Promise<void> {
+  async loadAll(
+    basePath = '/',
+    onProgress?: (loaded: number, total: number) => void,
+  ): Promise<void> {
     const settlements = getSettlements();
     const towns = settlements.filter(s => s.type === 'town');
     const camps = settlements.filter(s => s.type === 'camp');
 
-    const base = basePath.endsWith('/') ? basePath : basePath + '/';
+    const base  = basePath.endsWith('/') ? basePath : basePath + '/';
+    const total = CONFIGS.length;
+    let loaded  = 0;
 
     await Promise.allSettled(
       CONFIGS.map(cfg => {
@@ -89,28 +108,54 @@ export class GLBLocationSystem {
         if (!anchor) {
           console.warn(
             `[GLBLocationSystem] No ${cfg.settlementType}[${cfg.settlementIndex}]` +
-            ` settlement found — skipping "${cfg.id}".`,
+            ` settlement — skipping "${cfg.id}".`,
           );
+          loaded++;
+          onProgress?.(loaded, total);
           return Promise.resolve();
         }
         const url = `${base}locations/${cfg.file}`;
-        return this.loadOne(cfg, url, anchor.x, anchor.z);
+        return this.loadOne(cfg, url, anchor.x, anchor.z).then(() => {
+          loaded++;
+          onProgress?.(loaded, total);
+        });
       }),
     );
 
     console.info(
-      `[GLBLocationSystem] Loaded ${this.rootGroups.length}/${CONFIGS.length} locations.` +
+      `[GLBLocationSystem] Loaded ${this.locations.length}/${total} locations.` +
       ` Doors: ${this.doorProxies.length}  Breakables: ${this.breakableMeshes.length}`,
     );
+  }
+
+  /**
+   * Distance-based visibility streaming. Call once per frame with player position.
+   * Locations within STREAM_IN_MULT × their radius become visible;
+   * farther than STREAM_OUT_MULT × their radius are hidden.
+   */
+  update(playerX: number, playerZ: number): void {
+    for (const entry of this.locations) {
+      const dx   = playerX - entry.anchorX;
+      const dz   = playerZ - entry.anchorZ;
+      const dist = Math.sqrt(dx * dx + dz * dz);
+
+      if (!entry.visible && dist < entry.streamRadius * STREAM_IN_MULT) {
+        entry.group.visible = true;
+        entry.visible       = true;
+      } else if (entry.visible && dist > entry.streamRadius * STREAM_OUT_MULT) {
+        entry.group.visible = false;
+        entry.visible       = false;
+      }
+    }
   }
 
   getDoorProxies():    DoorProxy[]    { return this.doorProxies; }
   getBreakableMeshes(): THREE.Mesh[] { return this.breakableMeshes; }
 
   dispose(): void {
-    for (const grp of this.rootGroups) {
-      this.scene.remove(grp);
-      grp.traverse(obj => {
+    for (const { group } of this.locations) {
+      this.scene.remove(group);
+      group.traverse(obj => {
         if (obj instanceof THREE.Mesh) {
           obj.geometry.dispose();
           const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
@@ -118,7 +163,7 @@ export class GLBLocationSystem {
         }
       });
     }
-    this.rootGroups      = [];
+    this.locations       = [];
     this.doorProxies     = [];
     this.breakableMeshes = [];
   }
@@ -157,19 +202,15 @@ export class GLBLocationSystem {
     anchorX: number,
     anchorZ: number,
   ): void {
-    // ── 1. Compute pre-scale bounding box ─────────────────────────────────
+    // ── 1. Scale normalisation — spec formula: targetRadius / (xMax - xMin) * 2 ──
     const preBbox = new THREE.Box3().setFromObject(group);
-    const preSize = new THREE.Vector3();
-    preBbox.getSize(preSize);
-    const preRadius = Math.max(preSize.x, preSize.z) * 0.5;
-
-    // ── 2. Scale to target footprint ──────────────────────────────────────
-    const scaleFactor = preRadius > 0.001 ? cfg.targetRadius / preRadius : 1;
+    const xWidth  = preBbox.max.x - preBbox.min.x;
+    const scaleFactor = xWidth > 0.001 ? (cfg.targetRadius / xWidth) * 2 : 1;
     group.scale.setScalar(scaleFactor);
     group.updateMatrixWorld(true);
 
-    // ── 3. Terrain-snap: 5×5 ground sample grid → median Y ────────────────
-    const step     = cfg.targetRadius * 0.35;
+    // ── 2. Terrain-snap: 5×5 ground sample grid → median Y ────────────────
+    const step    = cfg.targetRadius * 0.35;
     const samples: number[] = [];
     for (let gi = -2; gi <= 2; gi++) {
       for (let gj = -2; gj <= 2; gj++) {
@@ -179,7 +220,7 @@ export class GLBLocationSystem {
     samples.sort((a, b) => a - b);
     const medianY = samples[Math.floor(samples.length / 2)];
 
-    // ── 4. Compute post-scale bbox and position group ─────────────────────
+    // ── 3. Compute post-scale bbox and position group ──────────────────────
     const bbox   = new THREE.Box3().setFromObject(group);
     const centerX = (bbox.min.x + bbox.max.x) * 0.5;
     const centerZ = (bbox.min.z + bbox.max.z) * 0.5;
@@ -190,7 +231,7 @@ export class GLBLocationSystem {
       anchorZ - centerZ,
     );
 
-    // ── 5. Per-mesh processing ────────────────────────────────────────────
+    // ── 4. Per-mesh processing ────────────────────────────────────────────
     group.updateMatrixWorld(true);
 
     group.traverse(obj => {
@@ -200,21 +241,17 @@ export class GLBLocationSystem {
       const geo = obj.geometry;
       if (!geo.attributes.position || geo.attributes.position.count < 3) return;
 
-      // Shadows
       obj.castShadow    = true;
       obj.receiveShadow = true;
-
-      // Layer membership
       obj.layers.enable(LAYERS.WORLD);
 
       const nameLow = (obj.name + ' ' + (obj.parent?.name ?? '')).toLowerCase();
 
-      // Floor meshes also join GROUND so the player's foot-raycast hits them.
       if (FLOOR_KW.some(k => nameLow.includes(k))) {
         obj.layers.enable(LAYERS.GROUND);
       }
 
-      // Material fixes — improve IBL reception and clamp emissive.
+      // Material fixes
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const mat of mats) {
         if (mat instanceof THREE.MeshStandardMaterial) {
@@ -224,30 +261,25 @@ export class GLBLocationSystem {
         }
       }
 
-      // BVH — build only if not already computed.
+      // BVH collision
       const extGeo = geo as THREE.BufferGeometry & { boundsTree?: unknown };
-      if (!extGeo.boundsTree) {
-        extGeo.computeBoundsTree?.();
-      }
+      if (!extGeo.boundsTree) extGeo.computeBoundsTree?.();
 
-      // ── Tag breakable walls / ceilings ─────────────────────────────────
+      // Breakable walls / ceilings
       if (WALL_KW.some(k => nameLow.includes(k))) {
-        const isCeiling = nameLow.includes('ceil') || nameLow.includes('roof');
-        obj.userData.hp              = isCeiling ? 80 : 60;
-        obj.userData.maxHp           = obj.userData.hp;
-        obj.userData.material        = this.guessMaterialType(obj);
-        obj.userData.breakableLocId  = cfg.id;
+        const isCeiling     = nameLow.includes('ceil') || nameLow.includes('roof');
+        obj.userData.hp     = isCeiling ? 80 : 60;
+        obj.userData.maxHp  = obj.userData.hp;
+        obj.userData.material       = this.guessMaterialType(obj);
+        obj.userData.breakableLocId = cfg.id;
         this.breakableMeshes.push(obj);
       }
 
-      // ── Tag door proxies ───────────────────────────────────────────────
+      // Door proxies
       if (DOOR_KW.some(k => nameLow.includes(k))) {
         const worldPos = new THREE.Vector3();
         obj.getWorldPosition(worldPos);
-
-        // Use mesh local +Z (outward door face) transformed to world space.
         const fwd = new THREE.Vector3(0, 0, 1).transformDirection(obj.matrixWorld);
-
         this.doorProxies.push({
           mesh:          obj,
           worldPosition: worldPos,
@@ -257,8 +289,17 @@ export class GLBLocationSystem {
       }
     });
 
+    // Start hidden, streaming update() will show it when close enough.
+    group.visible = false;
+
     this.scene.add(group);
-    this.rootGroups.push(group);
+    this.locations.push({
+      group,
+      anchorX,
+      anchorZ,
+      streamRadius: cfg.targetRadius,
+      visible:      false,
+    });
 
     console.info(
       `[GLBLocationSystem] "${cfg.id}" → anchor(${anchorX.toFixed(0)},${anchorZ.toFixed(0)})` +
@@ -266,17 +307,11 @@ export class GLBLocationSystem {
     );
   }
 
-  /**
-   * Guess whether a mesh is wood or metal from its primary material colour.
-   * Warm/brown → wood; cool/grey → metal.
-   */
   private guessMaterialType(mesh: THREE.Mesh): 'wood' | 'metal' {
     const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
     if (!(mat instanceof THREE.MeshStandardMaterial)) return 'wood';
-
     const hsl = { h: 0, s: 0, l: 0 };
     mat.color.getHSL(hsl);
-    // Low saturation + low lightness → metallic grey
     return hsl.s < 0.18 && hsl.l < 0.40 ? 'metal' : 'wood';
   }
 }
