@@ -5,6 +5,7 @@ import { WaterPlane } from './world/WaterPlane';
 import { FeaturePlacer } from './world/FeaturePlacer';
 import { RoadSystem } from './world/RoadSystem';
 import { GLBLocationSystem, DoorProxy } from './world/GLBLocationSystem';
+import { VolumetricSky } from './world/VolumetricSky';
 import type { AssetManager } from './AssetManager';
 import { LAYERS } from './Layers';
 
@@ -22,6 +23,7 @@ export class SceneBuilder {
   private features: FeaturePlacer;
   private roads: RoadSystem;
   private markers: ArenaMarkers;
+  private sky?: VolumetricSky;
   private glbLocations?: GLBLocationSystem;
   /** Resolves when all 4 GLBs have finished loading (or failed). */
   private glbLocationsReady?: Promise<void>;
@@ -194,32 +196,18 @@ export class SceneBuilder {
   }
 
   private addSkyDome() {
-    // Large sky dome to cover the 4-mile world
-    const SKY_R = 4000;
-    const skyGeo = new THREE.SphereGeometry(SKY_R, 32, 16);
-    const skyMat = new THREE.MeshBasicMaterial({ color: 0x0a0a2e, side: THREE.BackSide });
-    this.scene.add(new THREE.Mesh(skyGeo, skyMat));
+    // Raymarched volumetric fog/cloud sky — replaces the old static sphere+stars.
+    // Rendered as a full-screen background quad (renderOrder -1000, no depth
+    // write/test) so it sits cleanly behind all scene geometry.
+    this.sky = new VolumetricSky(this.scene);
+  }
 
-    const starCount = 1200;
-    const starGeo = new THREE.BufferGeometry();
-    const positions = new Float32Array(starCount * 3);
-    const colors = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount; i++) {
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.random() * Math.PI;
-      const r = SKY_R * 0.95;
-      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      positions[i * 3 + 1] = Math.abs(r * Math.cos(phi));
-      positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-      const brightness = 0.5 + Math.random() * 0.5;
-      colors[i * 3] = brightness;
-      colors[i * 3 + 1] = brightness;
-      colors[i * 3 + 2] = brightness * (0.8 + Math.random() * 0.2);
-    }
-    starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    starGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    const starMat = new THREE.PointsMaterial({ size: 0.6, vertexColors: true, sizeAttenuation: true });
-    this.scene.add(new THREE.Points(starGeo, starMat));
+  /**
+   * Advance the sky shader time and aspect ratio.
+   * Call once per frame from GameEngine.update().
+   */
+  updateSky(time: number, aspect: number): void {
+    this.sky?.update(time, aspect);
   }
 
   private addDungeonElements() {

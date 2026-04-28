@@ -36,6 +36,13 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
   - Player: Retro Survivors GLB (male_survivor_1.glb) with AnimationMixer support
   - Enemies: 6 Killers Pack FBX types (clown/doctor/masked/miner/scarecrow/seaexplorer) each with texture
   - Procedural fallback if model fails to load
+- **Volumetric Sky — `src/game/world/VolumetricSky.ts`:**
+  - Raymarched ground + volumetric-cloud sky from Shadertoy flyover fog shader
+  - `iChannel0` texture replaced with GLSL procedural value noise (no asset dependency)
+  - Full-screen background quad: renderOrder -1000, depthTest/depthWrite false
+  - 25 march steps (was 50), no iMouse, slowly drifts/orbits on its own
+  - Replaces old static `MeshBasicMaterial` sky sphere + star Points system
+  - `SceneBuilder.updateSky(time, aspect)` called from GameEngine each frame
 - **GPU Shader VFX — `src/game/NoiseSphereVFX.ts`:**
   - Raymarched noise-sphere shader (adapted from Shadertoy fire-ball, optimised: 6 noise octaves / 12 march steps)
   - Billboard PlaneGeometry that always faces camera; additive blending

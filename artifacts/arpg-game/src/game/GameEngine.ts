@@ -427,6 +427,7 @@ export class GameEngine {
     const nowSec = Date.now() * 0.001;
     this.sceneBuilder?.animateFlames(nowSec);
     this.sceneBuilder?.updateWater(nowSec, this.camera.position);
+    this.sceneBuilder?.updateSky(nowSec, this.camera.aspect);
     this.damageNumbers?.update(dt, this.camera);
     // Stream terrain chunks around the player. The manager early-outs when
     // the player hasn't crossed a chunk boundary, so this is essentially
