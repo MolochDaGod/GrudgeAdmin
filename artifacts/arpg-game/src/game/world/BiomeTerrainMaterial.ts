@@ -43,10 +43,12 @@ const FRAG = /* glsl */`
 uniform float  uTime;
 uniform vec3   uSunDir;      // normalised sun direction (world space)
 uniform vec3   uSunColor;    // e.g. vec3(1.0, 0.85, 0.55) for warm noon
-uniform vec3   uCameraPos;   // for specular & fog
+uniform vec3   uCameraPos;   // for specular
+uniform vec3   uPlayerPos;   // for player-centric radial fog dome
 uniform vec3   uFogColor;    // sky/horizon colour
 uniform float  uFogNear;
 uniform float  uFogFar;
+uniform float  uFogGloom;    // 0–1 global gloom intensity (night / storm)
 
 varying vec3  vColor;
 varying vec3  vNormal;
@@ -158,16 +160,20 @@ void main() {
            + vec3(1.0) * (iceSpec + shimmer)
            + vec3(1.0, 0.88, 0.55) * rockSpec;
 
-  // ── Atmospheric fog  (Desert shader idea: sun-direction warmth bleed) ─────
-  float dist     = length(uCameraPos - vWorldPos);
-  float fogFactor = 1.0 - exp(-pow(dist / uFogFar, 2.0) * 0.85);
-  fogFactor       = clamp(fogFactor, 0.0, 1.0);
+  // ── Player-centric radial fog dome ──────────────────────────────────────────
+  // Distance on the XZ plane from the player — creates a fog "aura" bubble.
+  // Starts at uFogNear (≈80 m) and fully opaque at uFogFar (≈100 m).
+  float horzDist  = length(vWorldPos.xz - uPlayerPos.xz);
+  float fogT      = smoothstep(uFogNear, uFogFar, horzDist);
+  float fogFactor = fogT;
 
-  // Sun-direction warm bleed into fog (Desert's sky function used this idea)
-  float sunBleed = pow(max(dot(normalize(vWorldPos - uCameraPos), L), 0.0), 6.0) * 0.35;
+  // Sun-direction warm bleed into fog
+  float sunBleed  = pow(max(dot(normalize(vWorldPos - uCameraPos), L), 0.0), 6.0) * 0.35;
   vec3  fogTinted = mix(uFogColor, uFogColor * vec3(1.4, 1.1, 0.65), sunBleed);
+  // Gloom: darken the fog color toward midnight blue for atmosphere
+  fogTinted = mix(fogTinted, fogTinted * vec3(0.25, 0.28, 0.45) + vec3(0.02, 0.02, 0.06), uFogGloom);
 
-  col = mix(col, fogTinted, fogFactor * 0.75);
+  col = mix(col, fogTinted, fogFactor);
 
   // ── Ocean below sea level — darken + tint to not fight WaterPlane ─────────
   float oceanT   = isOcean(h);
@@ -196,13 +202,15 @@ const DEFAULT_SUN_COL  = new THREE.Color(1.0, 0.88, 0.62);
 const DEFAULT_FOG_COL  = new THREE.Color(0.52, 0.60, 0.72);
 
 export interface TerrainUniforms {
-  uTime:      { value: number };
-  uSunDir:    { value: THREE.Vector3 };
-  uSunColor:  { value: THREE.Color };
-  uCameraPos: { value: THREE.Vector3 };
-  uFogColor:  { value: THREE.Color };
-  uFogNear:   { value: number };
-  uFogFar:    { value: number };
+  uTime:       { value: number };
+  uSunDir:     { value: THREE.Vector3 };
+  uSunColor:   { value: THREE.Color };
+  uCameraPos:  { value: THREE.Vector3 };
+  uPlayerPos:  { value: THREE.Vector3 };
+  uFogColor:   { value: THREE.Color };
+  uFogNear:    { value: number };
+  uFogFar:     { value: number };
+  uFogGloom:   { value: number };
   [key: string]: { value: unknown };
 }
 
@@ -211,13 +219,15 @@ let _sharedUniforms: TerrainUniforms | null = null;
 export function getTerrainUniforms(): TerrainUniforms {
   if (!_sharedUniforms) {
     _sharedUniforms = {
-      uTime:      { value: 0 },
-      uSunDir:    { value: DEFAULT_SUN_DIR.clone() },
-      uSunColor:  { value: DEFAULT_SUN_COL.clone() },
-      uCameraPos: { value: new THREE.Vector3() },
-      uFogColor:  { value: DEFAULT_FOG_COL.clone() },
-      uFogNear:   { value: 50 },
-      uFogFar:    { value: 900 },
+      uTime:       { value: 0 },
+      uSunDir:     { value: DEFAULT_SUN_DIR.clone() },
+      uSunColor:   { value: DEFAULT_SUN_COL.clone() },
+      uCameraPos:  { value: new THREE.Vector3() },
+      uPlayerPos:  { value: new THREE.Vector3() },
+      uFogColor:   { value: DEFAULT_FOG_COL.clone() },
+      uFogNear:    { value: 80 },   // fog begins 80 m from player
+      uFogFar:     { value: 100 },  // fully opaque at 100 m
+      uFogGloom:   { value: 0.0 },
     };
   }
   return _sharedUniforms;
@@ -229,13 +239,17 @@ export function updateTerrainUniforms(
   sunDir?: THREE.Vector3,
   sunColor?: THREE.Color,
   fogColor?: THREE.Color,
+  playerPos?: THREE.Vector3,
+  gloom?: number,
 ) {
   const u = getTerrainUniforms();
   u.uTime.value = time;
   u.uCameraPos.value.copy(cameraPos);
-  if (sunDir)   u.uSunDir.value.copy(sunDir);
-  if (sunColor) u.uSunColor.value.copy(sunColor);
-  if (fogColor) u.uFogColor.value.copy(fogColor);
+  if (sunDir)    u.uSunDir.value.copy(sunDir);
+  if (sunColor)  u.uSunColor.value.copy(sunColor);
+  if (fogColor)  u.uFogColor.value.copy(fogColor);
+  if (playerPos) u.uPlayerPos.value.copy(playerPos);
+  if (gloom !== undefined) u.uFogGloom.value = gloom;
 }
 
 export function createBiomeTerrainMaterial(): THREE.ShaderMaterial {

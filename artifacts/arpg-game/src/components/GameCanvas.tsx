@@ -18,6 +18,7 @@ import { ItemDef, ItemStats, InventoryItem, EquipSlot } from '../game/Items';
 import { EquippedSet } from '../game/Inventory';
 import { SURVIVAL_ITEMS } from '../game/survival/SurvivalItems';
 import { RECIPES, CraftingStation } from '../game/survival/Recipes';
+import { Minimap } from '../game/ui/Minimap';
 
 function checkWebGL(): boolean {
   try {
@@ -61,6 +62,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
   const [totalStats, setTotalStats] = useState<ItemStats>({});
   const [pickups, setPickups] = useState<ItemDef[]>([]);
   const [playerPos, setPlayerPos] = useState<{ x: number; y: number; z: number }>({ x: 0, y: 0, z: 0 });
+  const [playerYaw, setPlayerYaw] = useState(0);
+  const [gloom, setGloom] = useState(0);
 
   // ----- Survival systems (UI state lives here until the engine takes over) -----
   // Seeded with starter loadout so the panels show real content immediately.
@@ -134,6 +137,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
       if (engine.player) {
         const p = engine.player.position;
         setPlayerPos({ x: p.x, y: p.y, z: p.z });
+        setPlayerYaw((engine.player as any).yaw ?? 0);
+      }
+      if (engine.fogSystem) {
+        setGloom((engine.fogSystem as any).gloom ?? 0);
       }
     }, 150);
 
@@ -515,6 +522,16 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
       {/* Survival vitals — always visible during gameplay. */}
       {gameState.gameStarted && !gameState.mainMenuOpen && (
         <SurvivalHUD stats={stats} />
+      )}
+
+      {/* Exploration minimap — bottom-right, visible during gameplay. */}
+      {gameState.gameStarted && !gameState.mainMenuOpen && (
+        <Minimap
+          playerX={playerPos.x}
+          playerZ={playerPos.z}
+          playerYaw={playerYaw}
+          gloom={gloom}
+        />
       )}
 
       {/* Survival inventory — Tab to toggle. */}

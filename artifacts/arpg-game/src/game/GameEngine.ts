@@ -18,6 +18,10 @@ import { GamepadInput } from './GamepadInput';
 import { DebugPanel } from './DebugPanel';
 import { CombatFX } from './CombatFX';
 import { CharacterConfig, DEFAULT_CHARACTER_CONFIG } from './CharacterConfig';
+import { FogSystem } from './world/FogSystem';
+import { getFogOfWar } from './world/FogOfWar';
+import { getResourceSystem } from './world/ResourceSystem';
+import { getNPCManager } from './ai/NPCManager';
 
 interface Bullet {
   mesh: THREE.Mesh;
@@ -49,6 +53,7 @@ export class GameEngine {
   damageNumbers!: DamageNumbers;
   gamepad!: GamepadInput;
   debugPanel!: DebugPanel;
+  fogSystem!: FogSystem;
 
   playerStats: PlayerStats;
   gameState: GameState;
@@ -110,9 +115,16 @@ export class GameEngine {
     this.gamepad = new GamepadInput(canvas);
 
     this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x0a0c14);
     // Register the scene with the central ground sampler so all systems
     // (player, enemies, props) BVH-raycast against the same world.
     setGroundScene(this.scene);
+    // Fog aura — wraps the 100 m player bubble; also manages gloom atmosphere.
+    this.fogSystem = new FogSystem(this.scene);
+    // Initialise the resource system for this scene (singleton).
+    getResourceSystem(this.scene);
+    // Initialise the NPC manager's player-position array.
+    getNPCManager().playerPositions = [];
     // Far plane extended for open-world terrain (7×7 chunks, ~900 m radius).
     // Fog (density=0.0018) hides everything past ~600 m, so the extra range
     // only costs frustum-cull overhead, which is cheap.
@@ -418,6 +430,23 @@ export class GameEngine {
     // the player hasn't crossed a chunk boundary, so this is essentially
     // free most frames.
     this.sceneBuilder?.updateStreaming(this.player.position.x, this.player.position.z);
+
+    // ── Fog aura + gloom ─────────────────────────────────────────────────────
+    this.fogSystem.update(dt, this.player.position, this.camera.position, nowSec);
+
+    // ── Fog of war — reveal around player ────────────────────────────────────
+    getFogOfWar().reveal(this.player.position.x, this.player.position.z);
+
+    // ── Resource nodes — mesh visibility within 100 m ─────────────────────────
+    getResourceSystem().update(
+      this.player.position.x, this.player.position.z, Date.now(),
+    );
+
+    // ── NPC manager — goals + render culling ─────────────────────────────────
+    const npcMgr = getNPCManager();
+    npcMgr.playerPositions[0] = this.player.position;
+    npcMgr.update(dt);
+
     // Keep the shadow-casting sun centred on the player so shadows don't
     // pop out of view at ±70m from the world origin.
     this.sceneBuilder?.followPlayer(

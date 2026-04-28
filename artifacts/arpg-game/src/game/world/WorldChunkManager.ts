@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { LAYERS } from '../Layers';
 import { worldHeight, getBiome, getBiomeColor, isWater, isForestBiome } from './WorldGen';
 import { createBiomeTerrainMaterial, updateTerrainUniforms } from './BiomeTerrainMaterial';
+import { getResourceSystem } from './ResourceSystem';
 
 const CHUNK_SIZE  = 256;        // metres per side
 const CHUNK_RES   = 64;         // quad segments per side  (4 m vertex spacing)
@@ -184,6 +185,9 @@ export class WorldChunkManager {
       (trunkInst as any)._pairFoliage = folInst;
       trees = trunkInst;
     }
+
+    // Seed harvestable resource nodes for this chunk (safe no-op if duplicate).
+    try { getResourceSystem().seedChunk(cx, cz, CHUNK_SIZE); } catch { /* scene not ready */ }
 
     const key = `${cx},${cz}`;
     this.chunks.set(key, { cx, cz, terrain, trees });
