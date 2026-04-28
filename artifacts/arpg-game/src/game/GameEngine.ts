@@ -145,11 +145,13 @@ export class GameEngine {
 
     this.assetManager.loadAll((fraction) => {
       this.onLoadProgress?.(fraction);
-    }, this.characterConfig).then(() => {
+    }, this.characterConfig).then(async () => {
       this.assetsLoaded = true;
 
       this.sceneBuilder = new SceneBuilder(this.scene, this.assetManager);
-      this.sceneBuilder.buildEnvironment();
+      // Awaiting ensures all 4 GLB world locations are in the scene before
+      // gameplay starts. GLB progress is reported via assetManager.onProgress.
+      await this.sceneBuilder.buildEnvironment();
 
       // Floating damage numbers + runtime debug GUI live alongside the scene.
       this.damageNumbers = new DamageNumbers(this.scene);

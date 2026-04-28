@@ -59,7 +59,7 @@ export class SceneBuilder {
     this.markers  = new ArenaMarkers(scene);
   }
 
-  buildEnvironment() {
+  async buildEnvironment(): Promise<void> {
     this.addLights();
     this.terrain.build();
     // Seed the 7×7 chunk grid around origin
@@ -73,16 +73,21 @@ export class SceneBuilder {
     this.features.buildAll();
     // Spline roads between settlements (A* + CatmullRom, runs once)
     this.roads.buildAll();
-    // Load GLB world locations asynchronously. The loader is wired to the
-    // shared AssetManager LoadingManager so progress events flow through the
-    // same onProgress callback as all other game assets (~0.10 total budget
-    // spread across 4 GLBs). Downstream systems (doors, breakable walls)
-    // should await whenGLBsReady() before querying proxies.
+    // Load GLB world locations and await completion so all 4 are visible
+    // when the game starts. Progress is reported explicitly at 0.025 per
+    // GLB (~0.10 total) via the shared AssetManager onProgress callback.
     this.glbLocations = new GLBLocationSystem(
       this.scene,
       this.assets.getLoadingManager(),
     );
-    this.glbLocationsReady = this.glbLocations.loadAll(import.meta.env.BASE_URL);
+    this.glbLocationsReady = this.glbLocations.loadAll(
+      import.meta.env.BASE_URL,
+      (loaded, total) => {
+        // 0.025 per GLB × 4 = 0.10 total loading budget for locations
+        this.assets.onProgress?.(loaded / total * 0.10, `locations (${loaded}/${total})`);
+      },
+    );
+    await this.glbLocationsReady;
   }
 
   /**
