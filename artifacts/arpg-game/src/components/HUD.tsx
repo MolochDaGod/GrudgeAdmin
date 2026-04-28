@@ -1,10 +1,9 @@
-import React from 'react';
-import { PlayerStats, AbilityDef } from '../game/types';
-import { ABILITIES } from '../game/constants';
+import React, { useEffect, useRef } from 'react';
+import { PlayerStats } from '../game/types';
 
 interface HUDProps {
   stats: PlayerStats;
-  abilities: AbilityDef[];
+  abilities: unknown[];
   cooldowns: Record<string, number>;
   cameraMode: string;
   wave: number;
@@ -13,310 +12,352 @@ interface HUDProps {
   weaponName: string;
   secondWeaponName: string;
   isBlocking: boolean;
+  isAiming?: boolean;
   playerPos?: { x: number; y: number; z: number };
   worldSize?: number;
   arenaRadius?: number;
 }
 
-const StatBar: React.FC<{
-  value: number;
-  max: number;
-  color: string;
-  label: string;
-  icon: string;
-}> = ({ value, max, color, label, icon }) => {
+const GOLD  = '#c9950a';
+const GOLD2 = '#8a6620';
+const PANEL = 'rgba(18,9,4,0.88)';
+const BORDER = `1px solid ${GOLD2}`;
+
+const panelStyle: React.CSSProperties = {
+  background: PANEL,
+  border: `1px solid ${GOLD}`,
+  borderRadius: 8,
+  backdropFilter: 'blur(6px)',
+  boxShadow: `0 0 18px rgba(0,0,0,0.7), inset 0 0 12px rgba(0,0,0,0.5), 0 0 6px rgba(201,149,10,0.15)`,
+  position: 'relative',
+};
+
+const labelStyle: React.CSSProperties = {
+  fontFamily: '"Cinzel", serif',
+  fontSize: 9,
+  letterSpacing: '0.18em',
+  textTransform: 'uppercase',
+  color: GOLD,
+};
+
+const monoStyle: React.CSSProperties = {
+  fontFamily: '"JetBrains Mono", monospace',
+};
+
+const Rivet: React.FC<{ pos: 'tl' | 'tr' | 'bl' | 'br' }> = ({ pos }) => {
+  const s: React.CSSProperties = {
+    position: 'absolute', width: 5, height: 5, borderRadius: '50%',
+    background: GOLD, border: '1px solid #fff4',
+    boxShadow: '0 0 4px gold',
+    zIndex: 2,
+    ...(pos === 'tl' ? { top: 3, left: 3 } : {}),
+    ...(pos === 'tr' ? { top: 3, right: 3 } : {}),
+    ...(pos === 'bl' ? { bottom: 3, left: 3 } : {}),
+    ...(pos === 'br' ? { bottom: 3, right: 3 } : {}),
+  };
+  return <div style={s} />;
+};
+
+const StatBar: React.FC<{ value: number; max: number; color: string; label: string; width?: number }> = ({
+  value, max, color, label, width = 140,
+}) => {
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
   return (
-    <div style={{ marginBottom: '6px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '3px' }}>
-        <span style={{ fontSize: '12px' }}>{icon}</span>
-        <span style={{ fontSize: '11px', color: '#ccc', fontFamily: 'monospace', minWidth: '60px' }}>
-          {Math.floor(value)}/{max}
-        </span>
+    <div style={{ marginBottom: 5 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
+        <span style={{ ...labelStyle, fontSize: 8 }}>{label}</span>
+        <span style={{ ...monoStyle, fontSize: 9, color: '#ddd' }}>{Math.floor(value)}</span>
       </div>
       <div style={{
-        width: '180px', height: '8px',
-        background: 'rgba(0,0,0,0.6)',
-        borderRadius: '4px',
-        border: '1px solid rgba(255,255,255,0.15)',
-        overflow: 'hidden',
+        width, height: 6,
+        background: 'rgba(0,0,0,0.7)',
+        border: `1px solid ${GOLD2}`,
+        borderRadius: 3, overflow: 'hidden',
       }}>
         <div style={{
-          width: `${pct}%`,
-          height: '100%',
-          background: color,
-          borderRadius: '4px',
-          transition: 'width 0.15s',
-          boxShadow: `0 0 8px ${color}`,
+          width: `${pct}%`, height: '100%',
+          background: `linear-gradient(90deg, ${color}88, ${color})`,
+          borderRadius: 3,
+          boxShadow: `0 0 6px ${color}66`,
+          transition: 'width 0.2s',
         }} />
       </div>
     </div>
   );
 };
 
-const AbilitySlot: React.FC<{
-  ability: AbilityDef;
-  cooldown: number;
-  index: number;
-}> = ({ ability, cooldown, index }) => {
-  const pct = cooldown > 0 ? cooldown / ability.cooldown : 0;
-  const isReady = cooldown <= 0;
-  const isUnlocked = ability.unlocked;
+const HeartbeatRadar: React.FC<{ health: number; maxHealth: number }> = ({ health, maxHealth }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const phaseRef  = useRef(0);
+  const rafRef    = useRef(0);
+  const hpFrac = health / maxHealth;
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const W = canvas.width;
+    const H = canvas.height;
+    let t = 0;
+
+    function drawECG() {
+      ctx!.clearRect(0, 0, W, H);
+
+      const speed = hpFrac > 0.5 ? 0.8 : hpFrac > 0.25 ? 1.4 : 2.2;
+      t += speed / 60;
+      phaseRef.current = t;
+
+      ctx!.strokeStyle = hpFrac > 0.5 ? '#6ec96e' : hpFrac > 0.25 ? '#e8a030' : '#d45050';
+      ctx!.lineWidth = 1.5;
+      ctx!.shadowColor = ctx!.strokeStyle;
+      ctx!.shadowBlur = 6;
+      ctx!.beginPath();
+
+      const steps = W;
+      for (let i = 0; i < steps; i++) {
+        const x = i;
+        const phase = (i / steps + t) % 1;
+        let y = H / 2;
+
+        const beatPhase = phase % 0.4;
+        if (beatPhase < 0.05) y -= Math.sin(beatPhase / 0.05 * Math.PI) * (H * 0.15);
+        else if (beatPhase < 0.09) y += Math.sin((beatPhase - 0.05) / 0.04 * Math.PI) * (H * 0.4);
+        else if (beatPhase < 0.14) y -= Math.sin((beatPhase - 0.09) / 0.05 * Math.PI) * (H * 0.2);
+
+        if (i === 0) ctx!.moveTo(x, y);
+        else ctx!.lineTo(x, y);
+      }
+      ctx!.stroke();
+
+      rafRef.current = requestAnimationFrame(drawECG);
+    }
+
+    drawECG();
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [hpFrac]);
 
   return (
-    <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px' }}>
-      <div style={{
-        width: '54px', height: '54px',
-        background: isUnlocked
-          ? isReady ? `rgba(0,0,0,0.7)` : 'rgba(0,0,0,0.85)'
-          : 'rgba(0,0,0,0.5)',
-        border: `2px solid ${isUnlocked ? (isReady ? ability.color : '#555') : '#333'}`,
-        borderRadius: '8px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: '22px',
-        position: 'relative',
-        overflow: 'hidden',
-        boxShadow: isReady && isUnlocked ? `0 0 12px ${ability.color}55` : 'none',
-        opacity: isUnlocked ? 1 : 0.4,
-        cursor: isUnlocked && isReady ? 'pointer' : 'default',
-        transition: 'box-shadow 0.2s',
-      }}>
-        {ability.icon}
-        {/* Cooldown overlay */}
-        {pct > 0 && (
-          <div style={{
-            position: 'absolute',
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: `${pct * 100}%`,
-            background: 'rgba(0,0,0,0.65)',
-            borderRadius: '6px',
-          }} />
-        )}
-        {pct > 0 && (
-          <div style={{
-            position: 'absolute',
-            fontSize: '12px',
-            fontFamily: 'monospace',
-            fontWeight: 'bold',
-            color: '#fff',
-            textShadow: '0 0 4px black',
-            zIndex: 10,
-          }}>
-            {cooldown.toFixed(1)}
-          </div>
-        )}
-        {!isUnlocked && (
-          <div style={{
-            position: 'absolute', inset: 0,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '16px',
-          }}>🔒</div>
-        )}
+    <div style={{ ...panelStyle, padding: '10px 12px', width: 200, position: 'fixed', bottom: 20, left: 16, zIndex: 100 }}>
+      <Rivet pos="tl" /><Rivet pos="tr" /><Rivet pos="bl" /><Rivet pos="br" />
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 7 }}>
+        <svg width="10" height="10" viewBox="0 0 20 20">
+          <path d="M10 17L3 10a5 5 0 017-7l0 0a5 5 0 017 7z"
+            fill={hpFrac > 0.5 ? '#d45050' : hpFrac > 0.25 ? '#e8a030' : '#ff2222'}
+            style={{ filter: hpFrac < 0.25 ? 'drop-shadow(0 0 4px #ff2222)' : 'none' }} />
+        </svg>
+        <span style={labelStyle}>Vitals</span>
+        <span style={{ ...monoStyle, fontSize: 9, color: hpFrac > 0.5 ? '#6ec96e' : hpFrac > 0.25 ? '#e8a030' : '#d45050', marginLeft: 'auto' }}>
+          {hpFrac > 0.65 ? 'STABLE' : hpFrac > 0.35 ? 'CAUTION' : 'CRITICAL'}
+        </span>
       </div>
-      <div style={{
-        fontSize: '11px',
-        color: '#aaa',
-        fontFamily: 'monospace',
-        textShadow: '0 1px 3px black',
-      }}>
-        [{index + 1}]
+
+      <canvas ref={canvasRef} width={176} height={32} style={{ display: 'block', marginBottom: 8 }} />
+
+      <div style={{ display: 'flex', gap: 4, alignItems: 'center', marginBottom: 6 }}>
+        <div style={{
+          flex: 1, height: 4, borderRadius: 2, overflow: 'hidden',
+          background: 'rgba(0,0,0,0.5)', border: `1px solid ${GOLD2}`,
+        }}>
+          <div style={{
+            width: `${(health / maxHealth) * 100}%`, height: '100%',
+            background: 'linear-gradient(90deg,#8b2020,#d44040)',
+            transition: 'width 0.3s',
+          }} />
+        </div>
+        <span style={{ ...monoStyle, fontSize: 9, color: '#d44040', minWidth: 28, textAlign: 'right' }}>
+          {Math.floor(health)}
+        </span>
+      </div>
+
+      <RadarDisplay />
+    </div>
+  );
+};
+
+const RadarDisplay: React.FC = () => {
+  const SIZE = 70;
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div style={{ position: 'relative', width: SIZE, height: SIZE }}>
+        <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} style={{ position: 'absolute', inset: 0 }}>
+          <circle cx={SIZE/2} cy={SIZE/2} r={SIZE/2 - 1} fill="rgba(0,0,0,0.6)" stroke={GOLD2} strokeWidth="1" />
+          <circle cx={SIZE/2} cy={SIZE/2} r={SIZE/3} fill="none" stroke={GOLD2} strokeWidth="0.5" strokeDasharray="2 3" opacity="0.4" />
+          <circle cx={SIZE/2} cy={SIZE/2} r={SIZE/6} fill="none" stroke={GOLD2} strokeWidth="0.5" strokeDasharray="2 3" opacity="0.4" />
+          <line x1={SIZE/2} y1="2" x2={SIZE/2} y2={SIZE-2} stroke={GOLD2} strokeWidth="0.5" opacity="0.3" />
+          <line x1="2" y1={SIZE/2} x2={SIZE-2} y2={SIZE/2} stroke={GOLD2} strokeWidth="0.5" opacity="0.3" />
+          <circle cx={SIZE/2} cy={SIZE/2} r="3" fill={GOLD} />
+          <circle cx={SIZE/2} cy={SIZE/2} r="3" fill={GOLD} opacity="0.5">
+            <animate attributeName="r" values="3;7;3" dur="2s" repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0.5;0;0.5" dur="2s" repeatCount="indefinite" />
+          </circle>
+        </svg>
+      </div>
+      <div style={{ flex: 1 }}>
+        <div style={{ ...labelStyle, fontSize: 8, marginBottom: 4 }}>Radar</div>
+        <div style={{ ...monoStyle, fontSize: 9, color: '#667' }}>No hostiles</div>
+        <div style={{ ...monoStyle, fontSize: 8, color: '#445', marginTop: 2 }}>r = 80m</div>
       </div>
     </div>
   );
 };
 
 export const HUD: React.FC<HUDProps> = ({
-  stats, abilities, cooldowns, cameraMode, wave, killCount, score,
-  weaponName, secondWeaponName, isBlocking,
-  playerPos, worldSize, arenaRadius,
+  stats, cameraMode, wave, killCount, score,
+  weaponName, secondWeaponName, isAiming,
+  playerPos,
 }) => {
-  const xpPercent = (stats.experience / (stats.level * 100)) * 100;
+  const hpFrac = stats.health / stats.maxHealth;
 
   return (
     <>
-      {/* Top HUD - Wave info */}
+      {/* Top center – minimal mission info */}
       <div style={{
-        position: 'fixed', top: '16px', left: '50%', transform: 'translateX(-50%)',
-        display: 'flex', gap: '20px', alignItems: 'center',
-        background: 'rgba(0,0,0,0.6)',
-        border: '1px solid rgba(255,255,255,0.12)',
-        borderRadius: '8px', padding: '8px 20px',
-        backdropFilter: 'blur(4px)',
-        zIndex: 100,
+        position: 'fixed', top: 12, left: '50%', transform: 'translateX(-50%)',
+        display: 'flex', gap: 12, alignItems: 'center',
+        ...panelStyle, padding: '6px 20px', zIndex: 100,
       }}>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '10px', color: '#aaa', fontFamily: 'monospace', textTransform: 'uppercase', letterSpacing: '1px' }}>Wave</div>
-          <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#ff6b35', fontFamily: 'monospace' }}>{wave}</div>
+        <Rivet pos="tl" /><Rivet pos="tr" />
+        <InfoChip label="Wave" value={String(wave)} color="#ff6b35" />
+        <Divider />
+        <InfoChip label="Kills" value={String(killCount)} color="#6ec96e" />
+        <Divider />
+        <InfoChip label="Score" value={String(score)} color="#fff176" />
+      </div>
+
+      {/* Top right – camera mode + level */}
+      <div style={{
+        position: 'fixed', top: 12, right: 14,
+        ...panelStyle, padding: '7px 13px', zIndex: 100, minWidth: 148,
+      }}>
+        <Rivet pos="tl" /><Rivet pos="tr" />
+        <div style={{ ...labelStyle, fontSize: 8, marginBottom: 4 }}>
+          {cameraMode === 'first-person' ? '👁 First Person'
+            : cameraMode === 'third-person' ? '🎥 Third Person'
+            : '⚔ ARPG View'}
         </div>
-        <div style={{ width: '1px', height: '30px', background: 'rgba(255,255,255,0.15)' }} />
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '10px', color: '#aaa', fontFamily: 'monospace', textTransform: 'uppercase', letterSpacing: '1px' }}>Kills</div>
-          <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#69f0ae', fontFamily: 'monospace' }}>{killCount}</div>
+        <div style={{ ...monoStyle, fontSize: 12, color: '#fff176', fontWeight: 700 }}>
+          LVL {stats.level}
         </div>
-        <div style={{ width: '1px', height: '30px', background: 'rgba(255,255,255,0.15)' }} />
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '10px', color: '#aaa', fontFamily: 'monospace', textTransform: 'uppercase', letterSpacing: '1px' }}>Score</div>
-          <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#fff176', fontFamily: 'monospace' }}>{score}</div>
+        <div style={{ ...monoStyle, fontSize: 9, color: '#667' }}>
+          F1/F2/F3 · V cycle
         </div>
       </div>
 
-      {/* Top Right - Camera mode & Level */}
-      <div style={{
-        position: 'fixed', top: '16px', right: '16px',
-        background: 'rgba(0,0,0,0.6)',
-        border: '1px solid rgba(255,255,255,0.12)',
-        borderRadius: '8px', padding: '8px 14px',
-        textAlign: 'right',
-        zIndex: 100,
-        backdropFilter: 'blur(4px)',
-      }}>
-        <div style={{ fontSize: '11px', color: '#aaa', fontFamily: 'monospace', textTransform: 'uppercase' }}>
-          {cameraMode === 'first-person' ? '👁 First Person [F1]'
-            : cameraMode === 'third-person' ? '🎥 Third Person [F2]'
-            : '⚔ ARPG View [F3]'}
-        </div>
-        <div style={{ fontSize: '13px', color: '#fff176', fontFamily: 'monospace' }}>
-          LVL {stats.level} • {stats.skillPoints} SP
-        </div>
-        <div style={{ fontSize: '10px', color: '#69f0ae', fontFamily: 'monospace' }}>
-          [H] Help • [T] Skill • [V] Cam • [F8] Perf • [`] Debug
-        </div>
-      </div>
-
-      {/* Bottom Left - Player stats */}
-      <div style={{
-        position: 'fixed', bottom: '90px', left: '16px',
-        background: 'rgba(0,0,0,0.7)',
-        border: '1px solid rgba(255,255,255,0.12)',
-        borderRadius: '10px', padding: '14px',
-        backdropFilter: 'blur(4px)',
-        zIndex: 100,
-      }}>
-        <StatBar value={stats.health} max={stats.maxHealth} color="#ff4444" label="HP" icon="❤️" />
-        <StatBar value={stats.mana} max={stats.maxMana} color="#4466ff" label="Mana" icon="🔮" />
-        <StatBar value={stats.stamina} max={stats.maxStamina} color="#ffaa22" label="Stamina" icon="⚡" />
-        {/* XP Bar */}
-        <div style={{ marginTop: '8px' }}>
-          <div style={{ fontSize: '10px', color: '#aaa', fontFamily: 'monospace', marginBottom: '3px' }}>
-            EXP {stats.experience}/{stats.level * 100}
+      {/* Top left – position */}
+      {playerPos && (
+        <div style={{
+          position: 'fixed', top: 12, left: 14,
+          ...panelStyle, padding: '6px 10px', zIndex: 100,
+        }}>
+          <div style={{ ...monoStyle, fontSize: 10, color: '#6ec96e' }}>
+            {playerPos.x.toFixed(0)} / {playerPos.z.toFixed(0)}
           </div>
-          <div style={{
-            width: '180px', height: '4px',
-            background: 'rgba(0,0,0,0.6)',
-            borderRadius: '2px',
-            border: '1px solid rgba(255,255,255,0.1)',
-            overflow: 'hidden',
-          }}>
-            <div style={{
-              width: `${xpPercent}%`,
-              height: '100%',
-              background: '#fff176',
-              boxShadow: '0 0 6px #fff17688',
-            }} />
+          <div style={{ ...monoStyle, fontSize: 9, color: '#445' }}>
+            Y: {playerPos.y.toFixed(1)}
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Bottom Center - Abilities */}
-      <div style={{
-        position: 'fixed', bottom: '20px', left: '50%', transform: 'translateX(-50%)',
-        display: 'flex', gap: '8px', alignItems: 'flex-end',
-        zIndex: 100,
-      }}>
-        {abilities.map((ability, i) => (
-          <AbilitySlot
-            key={ability.id}
-            ability={ability}
-            cooldown={cooldowns[ability.id] || 0}
-            index={i}
-          />
-        ))}
-      </div>
+      {/* Bottom left – heartbeat + radar */}
+      <HeartbeatRadar health={stats.health} maxHealth={stats.maxHealth} />
 
-      {/* Bottom Right - Weapon info */}
+      {/* Bottom right – weapon */}
       <div style={{
-        position: 'fixed', bottom: '20px', right: '16px',
-        background: 'rgba(0,0,0,0.7)',
-        border: '1px solid rgba(255,255,255,0.12)',
-        borderRadius: '10px', padding: '12px 16px',
-        backdropFilter: 'blur(4px)',
-        zIndex: 100,
-        textAlign: 'right',
+        position: 'fixed', bottom: 20, right: 14,
+        ...panelStyle, padding: '10px 14px', zIndex: 100, minWidth: 160, textAlign: 'right',
       }}>
-        <div style={{ fontSize: '11px', color: '#aaa', fontFamily: 'monospace' }}>EQUIPPED [Q to swap]</div>
-        <div style={{ fontSize: '15px', color: '#fff', fontFamily: 'monospace', fontWeight: 'bold', marginTop: '4px' }}>
-          ⚔️ {weaponName}
+        <Rivet pos="tl" /><Rivet pos="tr" /><Rivet pos="bl" /><Rivet pos="br" />
+        <div style={{ ...labelStyle, fontSize: 8, marginBottom: 4 }}>Equipped</div>
+        <div style={{ ...monoStyle, fontSize: 14, color: '#f5e2c1', fontWeight: 700, marginBottom: 2 }}>
+          ⚔ {weaponName}
         </div>
-        <div style={{ fontSize: '12px', color: '#666', fontFamily: 'monospace', marginTop: '2px' }}>
-          {secondWeaponName}
+        <div style={{ ...monoStyle, fontSize: 11, color: '#6b5535' }}>{secondWeaponName}</div>
+        <div style={{ ...labelStyle, fontSize: 8, color: '#5a4020', marginTop: 4 }}>
+          {isAiming ? '🔴 AIMING' : 'Q · Swap'}
         </div>
       </div>
 
       {/* Crosshair */}
       <div style={{
-        position: 'fixed',
-        top: '50%', left: '50%',
+        position: 'fixed', top: '50%', left: '50%',
         transform: 'translate(-50%, -50%)',
-        zIndex: 100,
-        pointerEvents: 'none',
+        zIndex: 100, pointerEvents: 'none',
       }}>
-        {isBlocking ? (
-          <div style={{ color: '#69f0ae', fontSize: '20px', textShadow: '0 0 8px #69f0ae' }}>🛡️</div>
+        {isAiming ? (
+          <svg width="32" height="32" viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="12" fill="none" stroke={GOLD} strokeWidth="1" opacity="0.8" />
+            <circle cx="16" cy="16" r="2" fill={GOLD} opacity="0.9" />
+            <line x1="16" y1="1" x2="16" y2="7" stroke={GOLD} strokeWidth="1.5" opacity="0.8" />
+            <line x1="16" y1="25" x2="16" y2="31" stroke={GOLD} strokeWidth="1.5" opacity="0.8" />
+            <line x1="1" y1="16" x2="7" y2="16" stroke={GOLD} strokeWidth="1.5" opacity="0.8" />
+            <line x1="25" y1="16" x2="31" y2="16" stroke={GOLD} strokeWidth="1.5" opacity="0.8" />
+          </svg>
         ) : (
           <svg width="22" height="22" viewBox="0 0 22 22">
-            <line x1="11" y1="2" x2="11" y2="8" stroke="white" strokeWidth="1.5" opacity="0.8" />
-            <line x1="11" y1="14" x2="11" y2="20" stroke="white" strokeWidth="1.5" opacity="0.8" />
-            <line x1="2" y1="11" x2="8" y2="11" stroke="white" strokeWidth="1.5" opacity="0.8" />
-            <line x1="14" y1="11" x2="20" y2="11" stroke="white" strokeWidth="1.5" opacity="0.8" />
-            <circle cx="11" cy="11" r="2" fill="none" stroke="white" strokeWidth="1" opacity="0.8" />
+            <line x1="11" y1="2" x2="11" y2="8" stroke="white" strokeWidth="1.5" opacity="0.75" />
+            <line x1="11" y1="14" x2="11" y2="20" stroke="white" strokeWidth="1.5" opacity="0.75" />
+            <line x1="2" y1="11" x2="8" y2="11" stroke="white" strokeWidth="1.5" opacity="0.75" />
+            <line x1="14" y1="11" x2="20" y2="11" stroke="white" strokeWidth="1.5" opacity="0.75" />
+            <circle cx="11" cy="11" r="2" fill="none" stroke="white" strokeWidth="1" opacity="0.6" />
           </svg>
         )}
       </div>
 
-      {/* Position / dimension readout */}
-      {playerPos && (
-        <div style={{
-          position: 'fixed', top: '16px', left: '180px',
-          background: 'rgba(0,0,0,0.55)',
-          border: '1px solid rgba(255,255,255,0.12)',
-          borderRadius: '8px', padding: '6px 12px',
-          fontSize: '11px', color: '#cfd8dc',
-          fontFamily: 'monospace', lineHeight: '1.5',
-          zIndex: 100,
-        }}>
-          <div style={{ color: '#69f0ae' }}>
-            POS X:{playerPos.x.toFixed(1).padStart(7, ' ')} Y:{playerPos.y.toFixed(1).padStart(5, ' ')} Z:{playerPos.z.toFixed(1).padStart(7, ' ')}
-          </div>
-          {worldSize !== undefined && arenaRadius !== undefined && (
-            <div style={{ color: '#888', fontSize: '10px' }}>
-              World {worldSize * 2}×{worldSize * 2} • Arena r={arenaRadius} • {Math.sqrt(playerPos.x ** 2 + playerPos.z ** 2) <= arenaRadius ? <span style={{ color: '#fff176' }}>IN ARENA</span> : <span style={{ color: '#ff8a65' }}>HILLS</span>}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Controls hint */}
+      {/* Bottom center – stamina + mana slim bars */}
       <div style={{
-        position: 'fixed', top: '16px', left: '16px',
-        background: 'rgba(0,0,0,0.5)',
-        border: '1px solid rgba(255,255,255,0.08)',
-        borderRadius: '8px', padding: '8px 12px',
-        fontSize: '10px', color: '#888',
-        fontFamily: 'monospace',
-        lineHeight: '1.6',
+        position: 'fixed', bottom: 14, left: '50%', transform: 'translateX(-50%)',
+        display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'center',
         zIndex: 100,
       }}>
-        WASD Move • Mouse Aim<br />
-        LMB Attack • RMB Block/Parry<br />
-        Shift Roll • Space Jump<br />
-        Q Swap Weapon • V Camera<br />
-        1-5 Abilities • T Skill Tree<br />
-        Esc Pause
+        <SlimBar value={stats.stamina} max={stats.maxStamina ?? 100} color="#ff9800" width={220} />
+        <SlimBar value={stats.mana} max={stats.maxMana} color="#3a7ad8" width={180} />
       </div>
+
+      {/* Low health vignette */}
+      {hpFrac < 0.3 && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 99, pointerEvents: 'none',
+          background: `radial-gradient(ellipse at center, transparent 40%, rgba(200,20,20,${0.25 - hpFrac * 0.5}) 100%)`,
+          animation: hpFrac < 0.15 ? 'pulseRed 1s ease-in-out infinite' : 'none',
+        }} />
+      )}
+
+      <style>{`
+        @keyframes pulseRed {
+          0%, 100% { opacity: 0.6; }
+          50% { opacity: 1; }
+        }
+      `}</style>
     </>
   );
 };
+
+const SlimBar: React.FC<{ value: number; max: number; color: string; width: number }> = ({ value, max, color, width }) => (
+  <div style={{
+    width, height: 3, borderRadius: 2, overflow: 'hidden',
+    background: 'rgba(0,0,0,0.5)',
+    border: '1px solid rgba(255,255,255,0.07)',
+  }}>
+    <div style={{
+      width: `${Math.max(0, Math.min(100, (value / max) * 100))}%`,
+      height: '100%',
+      background: color,
+      boxShadow: `0 0 4px ${color}`,
+      transition: 'width 0.2s',
+    }} />
+  </div>
+);
+
+const InfoChip: React.FC<{ label: string; value: string; color: string }> = ({ label, value, color }) => (
+  <div style={{ textAlign: 'center' }}>
+    <div style={{ ...labelStyle, fontSize: 8, marginBottom: 1 }}>{label}</div>
+    <div style={{ ...monoStyle, fontSize: 16, fontWeight: 700, color }}>{value}</div>
+  </div>
+);
+
+const Divider: React.FC = () => (
+  <div style={{ width: 1, height: 26, background: GOLD2 }} />
+);

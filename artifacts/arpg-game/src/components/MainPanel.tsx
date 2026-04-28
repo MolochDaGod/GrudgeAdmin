@@ -169,22 +169,33 @@ export const MainPanel: React.FC<MainPanelProps> = ({
       }} />
 
       {/* Header */}
-      <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', padding: '32px 0 20px' }}>
+      <div style={{ position: 'relative', zIndex: 2, textAlign: 'center', padding: '28px 0 16px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <img
+          src="/bosslogo.png"
+          alt="Grudge Nexus"
+          style={{
+            width: 90, height: 90, objectFit: 'contain', marginBottom: 10,
+            filter: 'drop-shadow(0 0 18px rgba(201,149,10,0.7)) drop-shadow(0 0 6px #000)',
+          }}
+        />
         <div style={{
-          fontSize: '11px', letterSpacing: '6px', color: '#4fc3f7',
-          textTransform: 'uppercase', marginBottom: '8px',
+          fontSize: '10px', letterSpacing: '8px', color: '#c9950a',
+          textTransform: 'uppercase', marginBottom: '6px',
+          fontFamily: '"Cinzel", serif',
         }}>
-          ◆ Action RPG ◆
+          ◆ Massive Survival ◆
         </div>
         <div style={{
-          fontSize: '56px', fontWeight: '900',
-          background: 'linear-gradient(135deg, #ff6b35, #ffaa44)',
+          fontSize: '52px', fontWeight: '900',
+          background: 'linear-gradient(135deg, #c9950a, #ffe47a, #a0700a)',
           WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-          letterSpacing: '6px', lineHeight: 1,
+          letterSpacing: '5px', lineHeight: 1,
+          fontFamily: '"Cinzel", serif',
+          textShadow: 'none',
         }}>
-          DUNGEON BLADE
+          GRUDGE NEXUS
         </div>
-        <div style={{ height: '2px', background: 'linear-gradient(90deg, transparent, #ff6b35, transparent)', margin: '12px auto 0', width: '300px' }} />
+        <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, #c9950a, transparent)', margin: '10px auto 0', width: '340px' }} />
       </div>
 
       {/* Main content */}
@@ -489,7 +500,7 @@ export const MainPanel: React.FC<MainPanelProps> = ({
             el.style.boxShadow = '0 0 40px rgba(255,107,53,0.4), inset 0 1px 0 rgba(255,200,150,0.3)';
           }}
         >
-          {assetsReady ? '⚔ Enter Dungeon' : '⟳ Loading Models...'}
+          {assetsReady ? '⚔ Enter the Nexus' : '⟳ Loading Models...'}
         </button>
         <div style={{ fontSize: '10px', color: '#444', marginTop: '10px', fontFamily: 'monospace' }}>
           Click canvas to lock mouse • Esc to pause

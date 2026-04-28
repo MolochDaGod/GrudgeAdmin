@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CameraMode, PlayerStats, WeaponStats } from './types';
 import { WEAPONS, KEYBINDS } from './constants';
 import { AssetManager } from './AssetManager';
@@ -40,6 +41,13 @@ export class PlayerController {
   attackTimer: number = 0;
   isBlocking: boolean = false;
   isParrying: boolean = false;
+  isAiming: boolean = false;
+
+  /** First-person hands model + animations (fists_fp.glb). */
+  private fpHandsGroup: THREE.Group | null = null;
+  private fpHandsMixer: THREE.AnimationMixer | null = null;
+  private fpHandsIdleAction: THREE.AnimationAction | null = null;
+  private fpHandsPunchAction: THREE.AnimationAction | null = null;
   parryTimer: number = 0;
   comboStep: number = 0;
   comboTimer: number = 0;
@@ -180,6 +188,7 @@ export class PlayerController {
     scene.add(this.fpCamera);
 
     this.buildWeaponMesh();
+    this.loadFPHands();
     this.setupInput();
   }
 
@@ -421,6 +430,7 @@ export class PlayerController {
     this.cameraModeIndex = this.cameraModes.indexOf(mode);
     this.playerGroup.visible = mode !== 'first-person';
     this.fpWeaponGroup.visible = mode === 'first-person';
+    if (this.fpHandsGroup) this.fpHandsGroup.visible = mode === 'first-person';
     this.tpCamera.reset();
     this.buildWeaponMesh();
   }
@@ -428,6 +438,8 @@ export class PlayerController {
   setupInput() {
     document.addEventListener('keydown', (e) => {
       this.keys[e.code] = true;
+      // Prevent arrow keys from scrolling the page while playing.
+      if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)) e.preventDefault();
       if (e.code === KEYBINDS.CAMERA_CYCLE && !e.repeat) this.cycleCameraMode();
       if (e.code === 'F1' && !e.repeat) { e.preventDefault(); this.setCameraMode('first-person'); }
       if (e.code === 'F2' && !e.repeat) { e.preventDefault(); this.setCameraMode('third-person'); }
@@ -441,11 +453,12 @@ export class PlayerController {
     document.addEventListener('mousedown', (e) => {
       this.mouseButtons[e.button] = true;
       if (e.button === 0 && this.mouseLocked) this.startAttack();
-      if (e.button === 2 && this.mouseLocked) this.startBlock();
+      // RMB = ADS aim (zoom). Block is kept on B key or secondary keybind.
+      if (e.button === 2 && this.mouseLocked) this.startAiming();
     });
     document.addEventListener('mouseup', (e) => {
       this.mouseButtons[e.button] = false;
-      if (e.button === 2) this.stopBlock();
+      if (e.button === 2) this.stopAiming();
     });
     document.addEventListener('mousemove', (e) => {
       if (this.mouseLocked) {
@@ -497,6 +510,17 @@ export class PlayerController {
 
   startAttack() {
     if (this.isAttacking) return;
+
+    // FP hands punch animation
+    if (this.cameraMode === 'first-person' && this.fpHandsMixer && this.fpHandsPunchAction) {
+      this.fpHandsIdleAction?.fadeOut(0.06);
+      this.fpHandsPunchAction.reset().fadeIn(0.06).play();
+      this.fpHandsMixer.addEventListener('finished', () => {
+        this.fpHandsPunchAction!.fadeOut(0.1);
+        this.fpHandsIdleAction?.reset().fadeIn(0.1).play();
+      });
+    }
+
     const weapon = this.equippedWeapons[this.activeWeaponIndex];
     if (weapon.type === 'gun') {
       const fireCooldown = 0.6 / weapon.speed;
@@ -556,6 +580,55 @@ export class PlayerController {
     this.isBlocking = false;
     setTimeout(() => { this.isParrying = false; }, 250);
     this.playAnimation('Idle');
+  }
+
+  startAiming() {
+    this.isAiming = true;
+  }
+
+  stopAiming() {
+    this.isAiming = false;
+  }
+
+  private loadFPHands() {
+    const loader = new GLTFLoader();
+    loader.load('/models/fists_fp.glb', (gltf) => {
+      this.fpHandsGroup = gltf.scene as THREE.Group;
+      // Position hands in lower portion of FP view
+      this.fpHandsGroup.position.set(0, -0.38, -0.52);
+      this.fpHandsGroup.scale.setScalar(0.55);
+
+      this.fpCamera.add(this.fpHandsGroup);
+      this.fpHandsGroup.visible = this.cameraMode === 'first-person';
+
+      if (gltf.animations.length > 0) {
+        this.fpHandsMixer = new THREE.AnimationMixer(this.fpHandsGroup);
+
+        const tryClip = (...names: string[]) => {
+          for (const n of names) {
+            const c = THREE.AnimationClip.findByName(gltf.animations, n)
+              || THREE.AnimationClip.findByName(gltf.animations, n.toLowerCase());
+            if (c) return c;
+          }
+          return null;
+        };
+
+        const idleClip = tryClip('Idle', 'idle', 'Armature|Idle') || gltf.animations[0];
+        if (idleClip) {
+          this.fpHandsIdleAction = this.fpHandsMixer.clipAction(idleClip);
+          this.fpHandsIdleAction.play();
+        }
+
+        const punchClip = tryClip('Punch', 'Attack', 'punch', 'attack', 'Armature|Attack', 'Right_Punch')
+          || (gltf.animations.length > 1 ? gltf.animations[1] : null);
+        if (punchClip) {
+          this.fpHandsPunchAction = this.fpHandsMixer.clipAction(punchClip);
+          this.fpHandsPunchAction.setLoop(THREE.LoopOnce, 1);
+          this.fpHandsPunchAction.clampWhenFinished = true;
+        }
+      }
+      console.log('[FPHands] Loaded fists_fp.glb,', gltf.animations.length, 'clips');
+    }, undefined, (err) => console.warn('[FPHands] Failed to load fists_fp.glb', err));
   }
 
   activateBerserker() {
@@ -668,24 +741,32 @@ export class PlayerController {
       this.locomotion.update(dt);
     }
     if (this.modelMixer) this.modelMixer.update(dt);
+    if (this.fpHandsMixer) this.fpHandsMixer.update(dt);
   }
 
-  private handleMouse(_dt: number) {
+  private handleMouse(dt: number) {
     const sensitivity = 0.002;
+    // Arrow key camera speed: ~70°/s at 60fps feels snappy without being uncontrollable.
+    const arrowSpeed = 1.2 * dt;
 
     if (this.cameraMode === 'first-person') {
-      // FP: mouse drives the player's body yaw + look pitch directly.
       this.yaw -= this.mouseDelta.x * sensitivity;
       this.pitch -= this.mouseDelta.y * sensitivity;
       this.pitch = Math.max(-Math.PI / 2.5, Math.min(Math.PI / 2.5, this.pitch));
+      // Arrow keys as alternative look control in FP.
+      if (this.keys['ArrowLeft'])  this.yaw  += arrowSpeed;
+      if (this.keys['ArrowRight']) this.yaw  -= arrowSpeed;
+      if (this.keys['ArrowUp'])    this.pitch = Math.max(-Math.PI / 2.5, this.pitch - arrowSpeed);
+      if (this.keys['ArrowDown'])  this.pitch = Math.min(Math.PI / 2.5,  this.pitch + arrowSpeed);
     } else {
-      // TP / ARPG: mouse rotates the camera orbit ONLY. The body yaw is
-      // updated separately based on the player's actual movement
-      // direction, so the character doesn't snap-rotate every time the
-      // player twitches the mouse to look around.
+      // TP / ARPG: mouse (and arrow keys) orbit the camera only.
       this.cameraAngleH -= this.mouseDelta.x * sensitivity;
       this.cameraAngleV -= this.mouseDelta.y * sensitivity;
       this.cameraAngleV = Math.max(0.05, Math.min(Math.PI / 2.2, this.cameraAngleV));
+      if (this.keys['ArrowLeft'])  this.cameraAngleH += arrowSpeed;
+      if (this.keys['ArrowRight']) this.cameraAngleH -= arrowSpeed;
+      if (this.keys['ArrowUp'])    this.cameraAngleV  = Math.max(0.05,         this.cameraAngleV - arrowSpeed * 0.6);
+      if (this.keys['ArrowDown'])  this.cameraAngleV  = Math.min(Math.PI / 2.2, this.cameraAngleV + arrowSpeed * 0.6);
     }
 
     this.mouseDelta.x = 0;
@@ -917,40 +998,45 @@ export class PlayerController {
   }
 
   private updateCamera() {
+    // ADS FOV: smoothly lerp FOV when aiming — FP 75→50, TP 60→40.
+    const aimFovFP  = this.isAiming ? 50  : 75;
+    const aimFovTP  = this.isAiming ? 40  : 60;
+
     if (this.cameraMode === 'first-person') {
-      // Anchor FP camera to terrain + EYE_HEIGHT directly. Going through
-      // `this.position.y` is fragile: on the very first frame (before gravity
-      // settles) it can be 0, which would put the camera underground. Sampling
-      // the terrain here is also robust against any drift between the logical
-      // y and the visual ground.
       const groundY = groundFloor(this.position.x, this.position.z);
-      this.fpCamera.position.set(
-        this.position.x,
-        groundY + EYE_HEIGHT,
-        this.position.z,
-      );
+      this.fpCamera.position.set(this.position.x, groundY + EYE_HEIGHT, this.position.z);
       this.fpCamera.rotation.order = 'YXZ';
       this.fpCamera.rotation.y = this.yaw;
       this.fpCamera.rotation.x = this.pitch;
 
       this.camera.position.copy(this.fpCamera.position);
       this.camera.rotation.copy(this.fpCamera.rotation);
+      this.camera.rotation.order = 'YXZ';
 
-      const bob = Math.sin(this.bobTimer) * 0.015;
+      const bob = Math.sin(this.bobTimer) * (this.isAiming ? 0.005 : 0.015);
       this.camera.position.y += bob;
-
       this.fpWeaponGroup.position.y = bob * 0.5;
-      this.fpWeaponGroup.rotation.z = Math.sin(this.bobTimer * 0.5) * 0.02;
+      this.fpWeaponGroup.rotation.z = Math.sin(this.bobTimer * 0.5) * (this.isAiming ? 0.005 : 0.02);
+
+      // Smooth FOV transition
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, aimFovFP, 0.12);
+      this.camera.updateProjectionMatrix();
     } else {
-      // Third-person & ARPG: damped follow camera, orbit driven directly
-      // by cameraAngleH/V (the mouse). The TP camera takes the orbit
-      // basis as its `playerYaw` arg, so we feed cameraAngleH directly
-      // and zero out yawOffset (no double rotation).
       const tuning = this.cameraMode === 'arpg' ? TUNING_ARPG : TUNING_THIRD_PERSON;
+      // When aiming in TP, tighten the over-shoulder offset
+      const aimTuning = this.isAiming ? {
+        ...tuning,
+        idealOffset: tuning.idealOffset.clone().multiplyScalar(0.55),
+        follow: tuning.follow * 1.5,
+        look: tuning.look * 1.5,
+      } : tuning;
+
       this.tpCamera.yawOffset = 0;
       this.tpCamera.pitchOffset = this.cameraMode === 'arpg' ? 0 : (this.cameraAngleV - 0.3);
-      const playerPosForCam = this.position.clone();
-      this.tpCamera.update(this._lastDt, playerPosForCam, this.cameraAngleH + Math.PI, tuning);
+      this.tpCamera.update(this._lastDt, this.position.clone(), this.cameraAngleH + Math.PI, aimTuning);
+
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, aimFovTP, 0.12);
+      this.camera.updateProjectionMatrix();
     }
   }
 
@@ -970,5 +1056,7 @@ export class PlayerController {
     this.scene.remove(this.playerGroup);
     this.scene.remove(this.fpCamera);
     if (this.modelMixer) this.modelMixer.stopAllAction();
+    if (this.fpHandsMixer) this.fpHandsMixer.stopAllAction();
+    if (this.fpHandsGroup) this.fpCamera.remove(this.fpHandsGroup);
   }
 }

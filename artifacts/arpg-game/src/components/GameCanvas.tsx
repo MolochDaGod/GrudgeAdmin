@@ -493,6 +493,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
           weaponName={equippedWeapons[0].name}
           secondWeaponName={equippedWeapons[1].name}
           isBlocking={isBlocking}
+          isAiming={engineRef.current?.player?.isAiming ?? false}
           playerPos={playerPos}
           worldSize={200}
           arenaRadius={28}
