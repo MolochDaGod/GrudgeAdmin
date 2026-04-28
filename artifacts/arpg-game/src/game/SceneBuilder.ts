@@ -4,6 +4,7 @@ import { WorldChunkManager } from './world/WorldChunkManager';
 import { WaterPlane } from './world/WaterPlane';
 import { FeaturePlacer } from './world/FeaturePlacer';
 import { RoadSystem } from './world/RoadSystem';
+import { GLBLocationSystem, DoorProxy } from './world/GLBLocationSystem';
 import type { AssetManager } from './AssetManager';
 import { LAYERS } from './Layers';
 
@@ -21,6 +22,7 @@ export class SceneBuilder {
   private features: FeaturePlacer;
   private roads: RoadSystem;
   private markers: ArenaMarkers;
+  private glbLocations?: GLBLocationSystem;
 
   /** The shadow-casting key light. Repositioned each frame. */
   private sun!: THREE.DirectionalLight;
@@ -69,6 +71,23 @@ export class SceneBuilder {
     this.features.buildAll();
     // Spline roads between settlements (A* + CatmullRom, runs once)
     this.roads.buildAll();
+    // Load GLB world locations in the background (fire-and-forget).
+    // They appear a few seconds after the game starts; BVH collision is
+    // registered on each mesh as soon as its GLB finishes loading.
+    this.glbLocations = new GLBLocationSystem(this.scene);
+    this.glbLocations.loadAll(import.meta.env.BASE_URL).catch(err => {
+      console.warn('[SceneBuilder] GLB location load failed:', err);
+    });
+  }
+
+  /** For InteriorPortalSystem — available after GLBs finish loading. */
+  getDoorProxies(): DoorProxy[] {
+    return this.glbLocations?.getDoorProxies() ?? [];
+  }
+
+  /** For BreakableWallSystem — available after GLBs finish loading. */
+  getBreakableMeshes(): THREE.Mesh[] {
+    return this.glbLocations?.getBreakableMeshes() ?? [];
   }
 
   /**
@@ -324,5 +343,6 @@ export class SceneBuilder {
     this.features.dispose();
     this.roads.dispose();
     this.markers.dispose();
+    this.glbLocations?.dispose();
   }
 }
