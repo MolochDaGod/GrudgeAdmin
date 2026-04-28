@@ -130,6 +130,65 @@ Assets in FBX/BLEND format are documented as **source-only** — they require co
 
 ---
 
+### Quaternius Standard Free — 42 Animation Clips ★ In UAL1/UAL2
+**Location in GLB:** Embedded in `UAL1_Standard.glb` / `UAL2_Standard.glb`
+**Registry:** `src/game/AnimationRegistry.ts` — complete typed mapping of all 42 clips
+**Format:** All clip names use UPPER_SNAKE_CASE exactly as stored in the GLB
+
+| Clip Name | Game Key | Category | Loop | Duration |
+|-----------|----------|----------|------|----------|
+| `CHEST OPEN` | open_chest | interaction | once | 1.5s |
+| `CLIMBUP 1M` | climbup_1m | traversal | once | 1.2s |
+| `CONSUME` | consume | survival | once | 1.8s |
+| `HARVEST` | harvest | survival | once | 1.5s |
+| `PLANT SEED` | plant_seed | survival | once | 2.0s |
+| `WATERING` | watering | survival | once | 1.8s |
+| `TREECHOPPING` | chop_tree | survival | once | 1.3s |
+| `WALK_CARRY` | walk_carry | locomotion | loop | — |
+| `KNOCKBACK` | hit_knockback | combat | once | 0.4s |
+| `KNOCKBACK_RM` | hit_knockback_recovery | combat | once | 0.28s |
+| `MELEE_HOOK` | unarmed_hook | combat_unarmed | once | 0.5s |
+| `MELEE_HOOK_REC` | unarmed_hook_recovery | combat_unarmed | once | 0.3s |
+| `OVERHAND THROW` | throw_overhand | combat_throw | once | 0.7s |
+| `SWORD_REGULAR_A` | sword_attack_a | combat_sword | once | 0.58s |
+| `SWORD_REGULAR_B` | sword_attack_b | combat_sword | once | 0.55s |
+| `SWORD_REGULAR_C` | sword_attack_c | combat_sword | once | 0.6s |
+| `SWORD_REGULAR_A_REC` | sword_attack_a_recovery | combat_sword | once | 0.28s |
+| `SWORD_REGULAR_B_REC` | sword_attack_b_recovery | combat_sword | once | 0.28s |
+| `SWORD_REGULAR_COMBO` | sword_combo_finisher | combat_sword | once | 1.0s |
+| `SWORD_BLOCK` | sword_block | combat_sword | once | 0.5s |
+| `SWORD_DASH` | sword_dash_attack | combat_sword | once | 0.55s |
+| `SHIELD_DASH` | shield_dash | combat_shield | once | 0.55s |
+| `SHIELD_ONESHOT` | shield_bash | combat_shield | once | 0.6s |
+| `IDLE_SHIELD` | idle_shield | combat_shield | loop | — |
+| `IDLE_SHIELD BREAK` | shield_break | combat_shield | once | 0.6s |
+| `NINJAJUMP_START` | wall_jump_start | traversal | once | 0.32s |
+| `NINJAJUMP_IDLE` | wall_hang_idle | traversal | loop | — |
+| `NINJAJUMP_LAND` | wall_jump_land | traversal | once | 0.45s |
+| `SLIDE_START` | slide_start | traversal | once | 0.3s |
+| `SLIDE_LOOP` | slide_loop | traversal | loop | — |
+| `SLIDE_EXIT` | slide_exit | traversal | once | 0.38s |
+| `IDLE_FOLD ARMS` | idle_arms_folded | idle_variant | loop | — |
+| `IDLE_LANTERN` | idle_lantern | idle_variant | loop | — |
+| `IDLE_NO` | idle_no | idle_variant | once | 1.1s |
+| `IDLE_RAIL CALL` | idle_rail_call | idle_variant | loop | — |
+| `IDLE_RAIL` | idle_rail | idle_variant | loop | — |
+| `IDLE_TALKING PHONE` | idle_phone | idle_variant | loop | — |
+| `LAYTOIDLE` | lay_to_idle | idle_variant | once | 1.2s |
+| `YES` | idle_yes | idle_variant | once | 1.0s |
+| `ZOMBIE_IDLE` | enemy_zombie_idle | enemy | loop | — |
+| `ZOMBIE_SCRATCH` | enemy_zombie_attack | enemy | once | 0.9s |
+| `ZOMBIE_WALK_FWD` | enemy_zombie_walk | enemy | loop | — |
+
+**Weapon → Attack clip routing** (auto-resolved in `PlayerController.playAnimation`):
+- sword/dagger/knife → `SWORD_REGULAR_A` (then B→C→COMBO chain)
+- axe/hatchet → `TREECHOPPING`
+- unarmed/fists → `MELEE_HOOK`
+- throwable/javelin → `OVERHAND THROW`
+- shield → `SHIELD_ONESHOT`
+
+---
+
 ### First-Person Fists Animations ★ In-Game Now
 **File:** `public/models/fists_fp.glb` (23 MB)
 **Source:** `fists_2025__first_person_animations_1777385383051.glb`
@@ -198,6 +257,36 @@ Assets in FBX/BLEND format are documented as **source-only** — they require co
 | `Wooden_chest_open.glb` | Open treasure chest |
 | `Wooden_crate_closed.glb` | Wooden crate |
 | `Wooden_crate_open.glb` | Open crate |
+
+---
+
+### Quaternius Fantasy Props MegaKit ★ Web-Ready GLTF (94 props)
+**Source:** `Fantasy_Props_MegaKit[Standard]_1777390553366.zip`
+**Copied to:** `public/models/props/quaternius/` (94 GLTF + 94 .bin files)
+**Textures:** `public/models/props/quaternius/textures/` (13 PNG trim-sheet textures)
+**Texture sets:** Cloth · Furniture · Metal · Props — each with BaseColor / Normal / ORM
+**License:** CC0 (free for commercial use)
+**Style:** Stylized low-poly, matches Quaternius nature pack and character pack art style
+
+| Category | Assets |
+|----------|--------|
+| **Weapons** | `Axe_Bronze.gltf`, `Pickaxe_Bronze.gltf`, `Sword_Bronze.gltf`, `Shield_Wooden.gltf` |
+| **Furniture** | `Bed_Twin1/2`, `Bench`, `Cabinet`, `Chair_1`, `Nightstand_Shelf`, `Shelf_Arch/Simple/Small_Bottles`, `Stool`, `Table_Large`, `Bookcase_2`, `BookStand`, `Workbench`, `Workbench_Drawers` |
+| **Storage** | `Barrel`, `Barrel_Apples`, `Barrel_Holder`, `Chest_Wood`, `Crate_Metal`, `Crate_Wooden`, `Bag`, `Pouch_Large`, `Cage_Small` |
+| **Books** | `Book_5`, `Book_7`, `BookGroup_Medium_1/2/3`, `BookGroup_Small_1/2/3`, `Book_Simplified_Single`, `Book_Stack_1/2`, `Scroll_1/2` |
+| **Light** | `Candle_1/2`, `CandleStick`, `CandleStick_Stand`, `CandleStick_Triple`, `Chandelier`, `Lantern_Wall`, `Torch_Metal` |
+| **Food & Farm** | `Barrel_Apples`, `Carrot`, `FarmCrate_Apple`, `FarmCrate_Carrot`, `FarmCrate_Empty` |
+| **Crafting** | `Anvil`, `Anvil_Log`, `Cauldron`, `Dummy` (training), `Peg_Rack`, `Whetstone`, `WeaponStand` |
+| **Market** | `Stall_Empty`, `Stall_Cart_Empty`, `Peg_Rack` |
+| **Tableware** | `Chalice`, `Mug`, `Pot_1`, `Pot_1_Lid`, `Table_Fork`, `Table_Knife`, `Table_Plate`, `Table_Spoon`, `Bucket_Metal`, `Bucket_Wooden_1` |
+| **Potions** | `Potion_1`, `Potion_2`, `Potion_4`, `Bottle_1`, `SmallBottle`, `SmallBottles_1` |
+| **Decor** | `Banner_1`, `Banner_1_Cloth`, `Banner_2`, `Banner_2_Cloth`, `Vase_2`, `Vase_4`, `Vase_Rubble_Medium`, `Chain_Coil`, `Rope_1/2/3` |
+| **Currency** | `Coin`, `Coin_Pile`, `Coin_Pile_2`, `Key_Gold`, `Key_Metal` |
+
+**Interaction mappings** (from `AnimationRegistry.ts`):
+- `Chest_Wood.gltf` → triggers `CHEST OPEN` animation on E-interact
+- `WeaponStand.gltf` → weapon equip/store UI prompt
+- `Workbench.gltf` / `Anvil.gltf` → crafting station interaction
 
 ---
 

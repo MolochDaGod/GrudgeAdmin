@@ -1,18 +1,27 @@
 import * as THREE from 'three';
+import { SLIDE_TRANSITIONS } from './AnimationRegistry';
 
 /**
  * Directional locomotion blend tree for the player.
  *
  * Holds long-running AnimationActions for every locomotion clip
  * (Idle / Walk / Run / StrafeLeft / StrafeRight / StrafeLeftWalk /
- * StrafeRightWalk) and crossfades their weights every frame based on the
- * current input direction and speed. One-shot clips (Attack, Block, Jump)
- * are layered on top via `playOneShot` and temporarily mute the locomotion
+ * StrafeRightWalk / WALK_CARRY) and crossfades their weights every frame
+ * based on the current input direction and speed.
+ *
+ * One-shot clips (Attack, Block, Jump and all Quaternius action clips) are
+ * layered on top via `playOneShot` and temporarily mute the locomotion
  * layer until they finish.
+ *
+ * Slide is managed as a 3-phase state machine:
+ *   enterSlide() → SLIDE_START (once) → SLIDE_LOOP (held) → exitSlide() → SLIDE_EXIT (once)
  *
  * Weight blending is exponential smoothing — frame-rate independent and
  * snappy without being twitchy.
  */
+
+export type SlideState = 'none' | 'entering' | 'looping' | 'exiting';
+
 export class LocomotionAnimator {
   private mixer: THREE.AnimationMixer;
   private actions = new Map<string, THREE.AnimationAction>();
@@ -28,11 +37,20 @@ export class LocomotionAnimator {
     'StrafeRight',
     'StrafeLeftWalk',
     'StrafeRightWalk',
+    'WALK_CARRY',
   ];
 
   private oneShotAction: THREE.AnimationAction | null = null;
   private oneShotName: string | null = null;
   private oneShotEndTime = 0;
+
+  /** Whether WALK_CARRY should replace Walk in the blend. */
+  isCarrying = false;
+
+  /** Slide state machine. */
+  private slideState: SlideState = 'none';
+  private slideLoopAction: THREE.AnimationAction | null = null;
+  private slideTransitionEndTime = 0;
 
   constructor(mixer: THREE.AnimationMixer, clips: THREE.AnimationClip[]) {
     this.mixer = mixer;
@@ -82,12 +100,22 @@ export class LocomotionAnimator {
     // Forward / backward — we don't have a back clip, so play Walk reversed
     // by setting timeScale negative when forward < 0.
     const walkAction = this.actions.get('Walk');
+    const carryAction = this.actions.get('WALK_CARRY');
     const runAction = this.actions.get('Run');
     if (walkAction) walkAction.timeScale = forward >= 0 ? 1 : -1;
+    if (carryAction) carryAction.timeScale = forward >= 0 ? 1 : -1;
     if (runAction) runAction.timeScale = forward >= 0 ? 1 : -1;
 
-    this.setTarget('Walk', fwdWeight * walkMix);
-    this.setTarget('Run', fwdWeight * runMix);
+    // When carrying, WALK_CARRY replaces Walk entirely (no run while carrying).
+    if (this.isCarrying) {
+      this.setTarget('WALK_CARRY', fwdWeight);
+      this.setTarget('Walk', 0);
+      this.setTarget('Run', 0);
+    } else {
+      this.setTarget('Walk', fwdWeight * walkMix);
+      this.setTarget('Run', fwdWeight * runMix);
+      this.setTarget('WALK_CARRY', 0);
+    }
 
     // Strafe — pick left/right based on sign.
     const strafeBase = strafe < 0 ? 'StrafeLeft' : 'StrafeRight';
@@ -123,6 +151,8 @@ export class LocomotionAnimator {
 
   /** Tick weight smoothing every frame. Call after `setMovement`. */
   update(dt: number) {
+    this.tickSlideExit();
+
     // Smooth each locomotion weight toward its target.
     const k = 14;
     const t = 1 - Math.exp(-k * dt);
@@ -146,6 +176,61 @@ export class LocomotionAnimator {
       this.oneShotAction.fadeOut(0.15);
       this.oneShotAction = null;
       this.oneShotName = null;
+    }
+  }
+
+  // ── Slide state machine ─────────────────────────────────────────────────
+
+  /** Call once when the player enters a slide (sprint + crouch). */
+  enterSlide(clips: THREE.AnimationClip[]) {
+    if (this.slideState !== 'none') return;
+    this.slideState = 'entering';
+    this.playOneShot(SLIDE_TRANSITIONS.enter, clips, 0.30);
+    this.slideTransitionEndTime = performance.now() + 300;
+  }
+
+  /**
+   * Call every frame while slide is held.
+   * Transitions automatically from entering → looping.
+   */
+  tickSlide(clips: THREE.AnimationClip[]) {
+    if (this.slideState === 'none' || this.slideState === 'exiting') return;
+    const now = performance.now();
+    if (this.slideState === 'entering' && now >= this.slideTransitionEndTime) {
+      this.slideState = 'looping';
+      const clip = THREE.AnimationClip.findByName(clips, SLIDE_TRANSITIONS.loop);
+      if (clip) {
+        const action = this.mixer.clipAction(clip);
+        action.reset().setLoop(THREE.LoopRepeat, Infinity).fadeIn(0.08).play();
+        this.slideLoopAction = action;
+      }
+    }
+  }
+
+  /** Call once when slide is released or speed drops below threshold. */
+  exitSlide(clips: THREE.AnimationClip[]) {
+    if (this.slideState === 'none') return;
+    if (this.slideLoopAction) {
+      this.slideLoopAction.fadeOut(0.1);
+      this.slideLoopAction = null;
+    }
+    this.slideState = 'exiting';
+    this.playOneShot(SLIDE_TRANSITIONS.exit, clips, 0.38);
+    this.slideTransitionEndTime = performance.now() + 380;
+  }
+
+  /** Returns true while the player is in any slide phase. */
+  get isSliding(): boolean {
+    return this.slideState !== 'none';
+  }
+
+  /**
+   * Poll this every frame in `update()` to clear the exiting state once the
+   * exit animation finishes. Called automatically inside update().
+   */
+  private tickSlideExit() {
+    if (this.slideState === 'exiting' && performance.now() >= this.slideTransitionEndTime) {
+      this.slideState = 'none';
     }
   }
 

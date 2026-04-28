@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CameraMode, PlayerStats, WeaponStats } from './types';
 import { WEAPONS, KEYBINDS } from './constants';
 import { AssetManager } from './AssetManager';
+import { ANIM, PRIMARY_ATTACK_CLIP, BLOCK_CLIP } from './AnimationRegistry';
 import { Inventory } from './Inventory';
 import { ThirdPersonCamera, TUNING_THIRD_PERSON, TUNING_ARPG } from './ThirdPersonCamera';
 import { sampleTerrainHeight } from './TerrainBuilder';
@@ -193,21 +194,30 @@ export class PlayerController {
   }
 
   private playAnimation(name: string) {
-    // Route Attack/Block/Jump through the locomotion blender's one-shot
-    // layer so they correctly mute the locomotion weights — but only if
-    // the corresponding clip actually exists. The locomotion-only Mixamo
-    // pack we ship doesn't include Attack/Block, so without this check
-    // those calls would be no-ops (no clip + no fallback).
-    if (this.locomotion && (name === 'Attack' || name === 'Block' || name === 'Jump')) {
-      const hasClip = !!THREE.AnimationClip.findByName(this.modelAnimations, name)
-        || !!THREE.AnimationClip.findByName(this.modelAnimations, name.toLowerCase());
+    // Route named actions through the locomotion blender's one-shot layer.
+    // For weapon-aware actions (Attack/Block) we first try to resolve the
+    // clip from AnimationRegistry using the equipped weapon type so the
+    // correct Quaternius clip plays. Falls back to the literal name if no
+    // registry match or clip not found.
+    if (this.locomotion) {
+      let clipName = name;
+      const weaponType = this.equippedWeapons[this.activeWeaponIndex]?.type ?? 'unarmed';
+
+      if (name === 'Attack') {
+        clipName = PRIMARY_ATTACK_CLIP[weaponType] ?? name;
+      } else if (name === 'Block') {
+        clipName = BLOCK_CLIP[weaponType] ?? name;
+      }
+
+      const hasClip = !!THREE.AnimationClip.findByName(this.modelAnimations, clipName)
+        || !!THREE.AnimationClip.findByName(this.modelAnimations, clipName.toLowerCase());
       if (hasClip) {
-        const dur = name === 'Jump' ? 0.6 : name === 'Block' ? 0.4 : 0.45;
-        this.locomotion.playOneShot(name, this.modelAnimations, dur);
+        const def = ANIM.byClip.get(clipName);
+        const dur = def?.duration ?? (name === 'Jump' ? 0.6 : name === 'Block' ? 0.4 : 0.45);
+        this.locomotion.playOneShot(clipName, this.modelAnimations, dur);
         return;
       }
-      // Fall through to the legacy single-action path below — it will
-      // try the same lookup and bail out cleanly if the clip is missing.
+      // Fall through to the legacy single-action path below.
     }
     if (!this.modelMixer || this.modelAnimations.length === 0) return;
 
