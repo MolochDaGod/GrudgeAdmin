@@ -80,16 +80,16 @@ export class SceneBuilder {
       this.scene,
       this.assets.getLoadingManager(),
     );
-    this.glbLocationsReady = this.glbLocations.loadAll(
-      import.meta.env.BASE_URL,
-      (loaded, total) => {
-        // Additive stage: locations occupy the 0.90–1.00 slice so progress
-        // never regresses after textures/characters reach ~1.0.
-        const stage = 0.90 + (loaded / total) * 0.10;
-        this.assets.onProgress?.(stage, `locations (${loaded}/${total})`);
-      },
-    );
+    // Progress flows through the shared LoadingManager (no separate callback
+    // needed — that avoids any numeric regression in the loading UI).
+    this.glbLocationsReady = this.glbLocations.loadAll(import.meta.env.BASE_URL);
     await this.glbLocationsReady;
+
+    // Sanity check: warn if no door/breakable meshes found (likely a naming mismatch).
+    const doors     = this.glbLocations.getDoorProxies();
+    const breakable = this.glbLocations.getBreakableMeshes();
+    if (doors.length === 0)     console.warn('[SceneBuilder] GLB locations loaded but no door proxies found — check mesh names.');
+    if (breakable.length === 0) console.warn('[SceneBuilder] GLB locations loaded but no breakable meshes found — check mesh names.');
   }
 
   /**
