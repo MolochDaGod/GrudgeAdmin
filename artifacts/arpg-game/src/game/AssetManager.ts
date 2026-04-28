@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 export interface EnemyModelDef {
   key: string;
@@ -421,7 +422,12 @@ export class AssetManager {
 
   clonePlayerTemplate(): { group: THREE.Group; mixer: THREE.AnimationMixer | null; animations: THREE.AnimationClip[] } | null {
     if (!this.playerTemplate) return null;
-    const cloned = this.playerTemplate.group.clone(true);
+    // SkeletonUtils.clone is required for SkinnedMesh — the default
+    // Object3D.clone() copies bone Object3Ds but leaves the cloned
+    // SkinnedMesh.skeleton.bones array pointing at the *original* bones.
+    // The mixer would then animate the new clones while the mesh renders
+    // the original bind pose (character looks frozen/invisible).
+    const cloned = SkeletonUtils.clone(this.playerTemplate.group) as THREE.Group;
     const mixer = this.playerTemplate.animations.length > 0
       ? new THREE.AnimationMixer(cloned)
       : null;
