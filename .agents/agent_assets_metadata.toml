@@ -30,6 +30,78 @@ uri = "file://attached_assets/generated_images/enemy_stoneform.png"
 type = "image"
 title = "stoneform sleeve bestiary card"
 
+[[generated]]
+id = "Npxcf7NYsg2UkBI_DUPdT"
+uri = "file://attached_assets/generated_images/enemy_lava_corps_sancho.png"
+type = "image"
+title = "lava corps sancho bestiary"
+
+[[generated]]
+id = "CtThdPY_PbQICmqFBUUGr"
+uri = "file://attached_assets/generated_images/enemy_stealth_wasp.png"
+type = "image"
+title = "stealth wasp bestiary"
+
+[[generated]]
+id = "E7_8-DTzKYwqbGaHrVeXS"
+uri = "file://attached_assets/generated_images/enemy_glow_whale.png"
+type = "image"
+title = "glow whale bestiary"
+
+[[generated]]
+id = "ao4q8mWGOK1PakeocsuZ5"
+uri = "file://attached_assets/generated_images/enemy_amplectobelua.png"
+type = "image"
+title = "amplectobelua bestiary"
+
+[[generated]]
+id = "f1T8CDOY3L8qgNc8oH8UD"
+uri = "file://attached_assets/generated_images/enemy_lava_monster.png"
+type = "image"
+title = "lava monster bestiary"
+
+[[generated]]
+id = "SyW-BPeuAMBNh49C9WMoS"
+uri = "file://attached_assets/generated_images/enemy_terrorist.png"
+type = "image"
+title = "masked combatant bestiary"
+
+[[generated]]
+id = "cRHE4KSxK5MhxUDWenkde"
+uri = "file://attached_assets/generated_images/enemy_enemy1.png"
+type = "image"
+title = "generic enemy soldier bestiary"
+
+[[generated]]
+id = "f0QUWMMmEVZHl6_4P3NpV"
+uri = "file://attached_assets/generated_images/enemy_neutral_bandit.png"
+type = "image"
+title = "neutral bandit bestiary"
+
+[[generated]]
+id = "avX6ce8ASrjEpDdU-ygc5"
+uri = "file://attached_assets/generated_images/enemy_skeleton_lord.png"
+type = "image"
+title = "skeleton lord bestiary"
+
+[[generated]]
+id = "HCDdFWL1NVOxUnCOdiE4K"
+uri = "file://attached_assets/generated_images/enemy_skeleton.png"
+type = "image"
+title = "skeleton bestiary"
+
+[[generated]]
+id = "C8Cm2RQlTovGxwBmtPFEa"
+uri = "file://attached_assets/generated_images/enemy_game_ready_crow.png"
+type = "image"
+title = "crow bestiary"
+
+[[generated]]
+id = "EanbnP0APIJCE9SFd951a"
+uri = "file://attached_assets/generated_images/enemy_distortus_rex.png"
+type = "image"
+title = "distortus rex bestiary"
+
 [[outputs]]
 id = "mTSIgUP8jjqivbIW59zOi"
 uri = "file://attached_assets/generated_images/enemy_cravel.png"
@@ -59,3 +131,75 @@ id = "0sI--o2bT-LMuuZZagc0L"
 uri = "file://attached_assets/generated_images/enemy_stoneform.png"
 type = "image"
 title = "Stoneform Sleeve — biped tank (concept)"
+
+[[outputs]]
+id = "kkZLN38md3YIR4ZlfnqR6"
+uri = "file://attached_assets/generated_images/enemy_distortus_rex.png"
+type = "image"
+title = "Distortus Rex (CC-BY-4.0)"
+
+[[outputs]]
+id = "9lBOaJr4lWkXhKNevl5cX"
+uri = "file://attached_assets/generated_images/enemy_lava_corps_sancho.png"
+type = "image"
+title = "Lava Corps Sancho (CC-BY-4.0)"
+
+[[outputs]]
+id = "dSmtDEUOo2T14k8w9ll-Q"
+uri = "file://attached_assets/generated_images/enemy_stealth_wasp.png"
+type = "image"
+title = "Stealth Wasp ⚠ NC-SA"
+
+[[outputs]]
+id = "Bc3f218YhdyHyb0kSHjgs"
+uri = "file://attached_assets/generated_images/enemy_glow_whale.png"
+type = "image"
+title = "Glow Whale ★ 20 anims (CC-BY-4.0)"
+
+[[outputs]]
+id = "I4PBL4j1LtjCpk4IakuA2"
+uri = "file://attached_assets/generated_images/enemy_amplectobelua.png"
+type = "image"
+title = "Amplectobelua ⚠ NC"
+
+[[outputs]]
+id = "Vw-kbJ6KYrbnKBgahfsSf"
+uri = "file://attached_assets/generated_images/enemy_lava_monster.png"
+type = "image"
+title = "Lava Monster (CC-BY-4.0)"
+
+[[outputs]]
+id = "iFmg1Muf_lKNNzOAiskMJ"
+uri = "file://attached_assets/generated_images/enemy_terrorist.png"
+type = "image"
+title = "Masked Combatant (CC-BY-4.0)"
+
+[[outputs]]
+id = "WatYD1AWh2_o_skKlYTO3"
+uri = "file://attached_assets/generated_images/enemy_enemy1.png"
+type = "image"
+title = "Enemy1 — generic soldier (CC-BY-4.0)"
+
+[[outputs]]
+id = "UNMxegWHJJX61StKS6W1_"
+uri = "file://attached_assets/generated_images/enemy_neutral_bandit.png"
+type = "image"
+title = "Neutral Bandit (CC-BY-4.0)"
+
+[[outputs]]
+id = "Tv-hOTEloVeKZCc7frJwF"
+uri = "file://attached_assets/generated_images/enemy_skeleton_lord.png"
+type = "image"
+title = "Skeleton Lord (CC-BY-4.0)"
+
+[[outputs]]
+id = "tZS9P-sq4GHktcXlNAYxw"
+uri = "file://attached_assets/generated_images/enemy_skeleton.png"
+type = "image"
+title = "Skeleton (CC-BY-4.0)"
+
+[[outputs]]
+id = "1vk6ZYDcGtb0LtlnVSu3X"
+uri = "file://attached_assets/generated_images/enemy_game_ready_crow.png"
+type = "image"
+title = "Game Ready Crow ⚠ Sketchfab Std"
