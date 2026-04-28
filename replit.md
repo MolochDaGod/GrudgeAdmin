@@ -18,13 +18,20 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 
 ## Artifacts
 
-### ARPG Game (`artifacts/arpg-game`)
-- Full 3D ARPG browser game using Three.js 0.183 + React
+### ARPG Game (`artifacts/arpg-game`) — pivoting to Survival
+- Full 3D action game using Three.js 0.183 + React
 - Three camera modes: F1 First Person, F2 Third Person, F3 ARPG over-the-shoulder
 - WASD movement, mouse aiming, LMB attack, RMB block/parry, Shift roll, Space jump
 - Dual weapon system (Q to swap), 1-5 ability hotkeys, T for skill tree
 - Skill tree with 4 stat branches + 5 unlockable abilities
 - Enemy wave system with AI state machine
+- **Survival systems** (Tab inventory · C craft · B build):
+  - Survival vitals: HP, hunger, thirst, stamina, fatigue, body temperature, bleeding/infected status
+  - 100+ item catalog in `src/game/survival/SurvivalItems.ts` (food/water/medical/tools/melee/pistol/rifle/shotgun/smg/ammo/material/clothing/structure/scope)
+  - 16 crafting recipes with workstation gating in `src/game/survival/Recipes.ts` (campfire/cooking_rack/workbench/drying_rack)
+  - SurvivalHUD always-on vital bars (bottom-right), SurvivalInventory grid with category tabs, CraftingPanel with can-craft state, BuildMenu placeable structures palette
+  - Opening any survival panel exits pointer lock + pauses engine; closing restores both
+  - Survival assets under `public/assets/survival/{items,weapons/{pistols,rifles,shotguns,smg,melee,explosives,specials,scopes},textures,characters}`
 - **Real 3D character models via GLTFLoader / FBXLoader:**
   - Player: Retro Survivors GLB (male_survivor_1.glb) with AnimationMixer support
   - Enemies: 6 Killers Pack FBX types (clown/doctor/masked/miner/scarecrow/seaexplorer) each with texture

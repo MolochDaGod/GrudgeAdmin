@@ -178,6 +178,16 @@ export const INITIAL_PLAYER_STATS: PlayerStats = {
   level: 1,
   experience: 0,
   skillPoints: 3,
+  // Survival vitals — start fed, hydrated, rested, normothermic
+  hunger: 100,
+  maxHunger: 100,
+  thirst: 100,
+  maxThirst: 100,
+  temperature: 37,
+  fatigue: 100,
+  maxFatigue: 100,
+  bleeding: false,
+  infected: false,
 };
 
 export const CAMERA_MODES = {

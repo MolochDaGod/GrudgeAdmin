@@ -57,6 +57,22 @@ export interface PlayerStats {
   level: number;
   experience: number;
   skillPoints: number;
+  // ----- Survival vitals -----
+  /** Filling stomach. 0 = starving (HP drains). */
+  hunger: number;
+  maxHunger: number;
+  /** Hydration. 0 = dehydrated (HP drains faster than hunger). */
+  thirst: number;
+  maxThirst: number;
+  /** Body temperature in °C — 37 is normal, <34 hypothermia, >40 hyperthermia. */
+  temperature: number;
+  /** Sleep / rest debt. 100 = fully rested. Low values cripple stamina regen. */
+  fatigue: number;
+  maxFatigue: number;
+  /** Bleeding ticks down HP each second until bandaged. */
+  bleeding: boolean;
+  /** Infection — slow HP drain that ramps over time. Curable with first aid. */
+  infected: boolean;
 }
 
 export interface Enemy {

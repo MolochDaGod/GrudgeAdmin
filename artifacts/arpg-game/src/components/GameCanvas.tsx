@@ -9,8 +9,14 @@ import { PauseMenu } from './PauseMenu';
 import { EquipmentPanel } from './EquipmentPanel';
 import { PickupToast } from './PickupToast';
 import { HotkeyHelp } from './HotkeyHelp';
+import { SurvivalHUD } from './SurvivalHUD';
+import { SurvivalInventory } from './SurvivalInventory';
+import { CraftingPanel } from './CraftingPanel';
+import { BuildMenu } from './BuildMenu';
 import { ItemDef, ItemStats, InventoryItem, EquipSlot } from '../game/Items';
 import { EquippedSet } from '../game/Inventory';
+import { SURVIVAL_ITEMS } from '../game/survival/SurvivalItems';
+import { RECIPES, CraftingStation } from '../game/survival/Recipes';
 
 function checkWebGL(): boolean {
   try {
@@ -50,6 +56,27 @@ export const GameCanvas: React.FC = () => {
   const [totalStats, setTotalStats] = useState<ItemStats>({});
   const [pickups, setPickups] = useState<ItemDef[]>([]);
   const [playerPos, setPlayerPos] = useState<{ x: number; y: number; z: number }>({ x: 0, y: 0, z: 0 });
+
+  // ----- Survival systems (UI state lives here until the engine takes over) -----
+  // Seeded with starter loadout so the panels show real content immediately.
+  const [survivalStacks, setSurvivalStacks] = useState<Array<{ itemId: string; count: number }>>([
+    { itemId: 'bandage',      count: 3 },
+    { itemId: 'bottle_full',  count: 1 },
+    { itemId: 'apple',        count: 2 },
+    { itemId: 'wood_chopped', count: 6 },
+    { itemId: 'rock_2',       count: 4 },
+    { itemId: 'branch_b',     count: 4 },
+    { itemId: 'duct_tape',    count: 2 },
+    { itemId: 'knife',        count: 1 },
+    { itemId: 'lighter',      count: 1 },
+    { itemId: 'flashlight',   count: 1 },
+  ]);
+  const [survivalCap] = useState(32);
+  const [survivalInvOpen, setSurvivalInvOpen] = useState(false);
+  const [craftingOpen, setCraftingOpen] = useState(false);
+  const [buildMenuOpen, setBuildMenuOpen] = useState(false);
+  const [selectedBuildItem, setSelectedBuildItem] = useState<string | null>(null);
+  const [nearbyStations] = useState<CraftingStation[]>(['workbench']); // placeholder until proximity wired
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -210,6 +237,162 @@ export const GameCanvas: React.FC = () => {
     canvasRef.current?.requestPointerLock();
   }, []);
 
+  // ---------- Survival panel handlers ----------
+  /** Apply a recipe: deduct inputs, add outputs. Re-validates station +
+   *  inputs on the engine side so the UI gating can't be circumvented by
+   *  stale state. */
+  const handleCraft = useCallback((recipeId: string) => {
+    const recipe = RECIPES.find((r) => r.id === recipeId);
+    if (!recipe) return;
+    if (recipe.station !== 'none' && !nearbyStations.includes(recipe.station)) return;
+    setSurvivalStacks((prev) => {
+      // Verify inputs again (UI may be stale).
+      for (const inp of recipe.inputs) {
+        const have = prev.find((s) => s.itemId === inp.itemId)?.count ?? 0;
+        if (inp.qty === 0 ? have <= 0 : have < inp.qty) return prev;
+      }
+      // Deduct
+      let next = prev
+        .map((s) => {
+          const need = recipe.inputs.find((i) => i.itemId === s.itemId);
+          if (!need || need.qty === 0) return s;
+          return { ...s, count: s.count - need.qty };
+        })
+        .filter((s) => s.count > 0);
+      // Add outputs
+      for (const out of recipe.outputs) {
+        const idx = next.findIndex((s) => s.itemId === out.itemId);
+        if (idx >= 0) next[idx] = { ...next[idx], count: next[idx].count + out.qty };
+        else next = [...next, { itemId: out.itemId, count: out.qty }];
+      }
+      return next;
+    });
+  }, []);
+
+  /** Consume an item: apply its consume effects to player stats and decrement
+   *  the stack.  No-op for non-consumables.
+   *
+   *  Mutates `engine.playerStats` directly (the engine is the source of truth
+   *  for vitals and pushes them via onStatsUpdate). Without this, the engine's
+   *  next regen tick would overwrite our React-only changes. */
+  const handleSurvivalUse = useCallback((itemId: string) => {
+    const def = SURVIVAL_ITEMS[itemId];
+    // `consume` may be present-but-empty for items that need preparation
+    // (e.g. sealed cans) — treat those as non-usable.
+    if (!def?.consume) return;
+    const eff = def.consume;
+    const hasEffect =
+      eff.health !== undefined || eff.hunger !== undefined ||
+      eff.thirst !== undefined || eff.stamina !== undefined ||
+      eff.temperature !== undefined || eff.bleed !== undefined ||
+      eff.infection !== undefined;
+    if (!hasEffect) return;
+
+    const ps = engineRef.current?.playerStats;
+    if (ps) {
+      ps.health      = Math.max(0, Math.min(ps.maxHealth,  ps.health  + (eff.health  ?? 0)));
+      ps.hunger      = Math.max(0, Math.min(ps.maxHunger,  ps.hunger  + (eff.hunger  ?? 0)));
+      ps.thirst      = Math.max(0, Math.min(ps.maxThirst,  ps.thirst  + (eff.thirst  ?? 0)));
+      ps.stamina     = Math.max(0, Math.min(ps.maxStamina, ps.stamina + (eff.stamina ?? 0)));
+      ps.temperature = ps.temperature + (eff.temperature ?? 0) * 0.1;
+      if (eff.bleed === -1)     ps.bleeding = false;
+      if (eff.infection === -1) ps.infected = false;
+      else if (eff.infection === 1) ps.infected = true;
+      setStats({ ...ps });
+    }
+    setSurvivalStacks((prev) =>
+      prev
+        .map((s) => (s.itemId === itemId ? { ...s, count: s.count - 1 } : s))
+        .filter((s) => s.count > 0),
+    );
+  }, []);
+
+  /** Toggle a survival panel and keep pointer-lock + pause coherent.
+   *  - Only one survival modal open at a time.
+   *  - When ANY survival panel is open we must release pointer lock so the
+   *    user can actually click items, and pause the engine so player input
+   *    isn't fighting the UI. Closing reverses both.
+   *  - Any other modal (skill tree, equipment, pause menu, main menu) takes
+   *    precedence — survival hotkeys are no-ops while those are open to
+   *    avoid stacked modals. */
+  const toggleSurvivalPanel = useCallback(
+    (panel: 'inv' | 'craft' | 'build') => {
+      if (!engineRef.current) return;
+      if (gameState.mainMenuOpen || gameState.skillTreeOpen ||
+          gameState.inventoryOpen || gameState.paused) return;
+
+      const isOpening =
+        (panel === 'inv'   && !survivalInvOpen) ||
+        (panel === 'craft' && !craftingOpen) ||
+        (panel === 'build' && !buildMenuOpen);
+
+      // Always close the others — only one survival modal at a time.
+      setSurvivalInvOpen(panel === 'inv'   ? !survivalInvOpen   : false);
+      setCraftingOpen  (panel === 'craft' ? !craftingOpen     : false);
+      setBuildMenuOpen (panel === 'build' ? !buildMenuOpen    : false);
+
+      if (isOpening) {
+        // Drop pointer lock so the cursor is visible and clickable.
+        if (document.pointerLockElement) document.exitPointerLock();
+        engineRef.current.gameState.paused = true;
+        setGameState((p) => ({ ...p, paused: true }));
+      } else {
+        // Closing: only re-acquire lock + unpause if no other modal opened.
+        engineRef.current.gameState.paused = false;
+        setGameState((p) => ({ ...p, paused: false }));
+        canvasRef.current?.requestPointerLock();
+      }
+    },
+    [
+      gameState.mainMenuOpen, gameState.skillTreeOpen,
+      gameState.inventoryOpen, gameState.paused,
+      survivalInvOpen, craftingOpen, buildMenuOpen,
+    ],
+  );
+
+  /** Close any open survival panel and return to gameplay. */
+  const closeAllSurvivalPanels = useCallback(() => {
+    if (!engineRef.current) return;
+    if (!survivalInvOpen && !craftingOpen && !buildMenuOpen) return;
+    setSurvivalInvOpen(false);
+    setCraftingOpen(false);
+    setBuildMenuOpen(false);
+    engineRef.current.gameState.paused = false;
+    setGameState((p) => ({ ...p, paused: false }));
+    canvasRef.current?.requestPointerLock();
+  }, [survivalInvOpen, craftingOpen, buildMenuOpen]);
+
+  // Tab = inventory, C = craft, B = build (case-insensitive).
+  // Listens at window level so the user doesn't have to click the canvas first.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!gameState.gameStarted || gameState.mainMenuOpen) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+      // Suppress survival hotkeys when any other modal owns input.
+      if (gameState.skillTreeOpen || gameState.inventoryOpen) return;
+
+      const key = e.key.toLowerCase();
+      if (e.code === 'Tab') {
+        e.preventDefault();
+        toggleSurvivalPanel('inv');
+      } else if (key === 'c') {
+        toggleSurvivalPanel('craft');
+      } else if (key === 'b') {
+        toggleSurvivalPanel('build');
+      } else if (e.code === 'Escape') {
+        closeAllSurvivalPanels();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [
+    gameState.gameStarted, gameState.mainMenuOpen,
+    gameState.skillTreeOpen, gameState.inventoryOpen,
+    toggleSurvivalPanel, closeAllSurvivalPanels,
+  ]);
+
   const handleCloseSkillTree = useCallback(() => {
     if (!engineRef.current) return;
     engineRef.current.gameState.skillTreeOpen = false;
@@ -321,6 +504,41 @@ export const GameCanvas: React.FC = () => {
 
       {gameState.gameStarted && !gameState.mainMenuOpen && (
         <PickupToast pickups={pickups} />
+      )}
+
+      {/* Survival vitals — always visible during gameplay. */}
+      {gameState.gameStarted && !gameState.mainMenuOpen && (
+        <SurvivalHUD stats={stats} />
+      )}
+
+      {/* Survival inventory — Tab to toggle. */}
+      {survivalInvOpen && (
+        <SurvivalInventory
+          stacks={survivalStacks}
+          capacity={survivalCap}
+          onUse={handleSurvivalUse}
+          onClose={closeAllSurvivalPanels}
+        />
+      )}
+
+      {/* Crafting — C to toggle. */}
+      {craftingOpen && (
+        <CraftingPanel
+          stacks={survivalStacks}
+          nearbyStations={nearbyStations}
+          onCraft={handleCraft}
+          onClose={closeAllSurvivalPanels}
+        />
+      )}
+
+      {/* Build menu — B to toggle. Stays mounted over gameplay (HUD-style). */}
+      {buildMenuOpen && (
+        <BuildMenu
+          stacks={survivalStacks}
+          selectedItemId={selectedBuildItem}
+          onSelect={setSelectedBuildItem}
+          onClose={closeAllSurvivalPanels}
+        />
       )}
 
       {/* Always-mounted help overlay — listens for H key itself. */}
