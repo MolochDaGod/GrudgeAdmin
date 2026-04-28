@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { GameEngine } from '../game/GameEngine';
 import { PlayerStats, GameState, AbilityDef, WeaponStats } from '../game/types';
 import { INITIAL_PLAYER_STATS, ABILITIES, SKILL_TREE, WEAPONS } from '../game/constants';
+import { CharacterConfig, DEFAULT_CHARACTER_CONFIG } from '../game/CharacterConfig';
 import { HUD } from './HUD';
 import { MainPanel } from './MainPanel';
 import { SkillTree } from './SkillTree';
@@ -28,7 +29,11 @@ function checkWebGL(): boolean {
   }
 }
 
-export const GameCanvas: React.FC = () => {
+interface GameCanvasProps {
+  characterConfig?: CharacterConfig;
+}
+
+export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAULT_CHARACTER_CONFIG }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
   const [webglError, setWebglError] = useState(false);
@@ -86,7 +91,7 @@ export const GameCanvas: React.FC = () => {
     }
     let engine: GameEngine;
     try {
-      engine = new GameEngine(canvasRef.current);
+      engine = new GameEngine(canvasRef.current, characterConfig);
     } catch (err) {
       console.error('Failed to initialize game:', err);
       setWebglError(true);
@@ -139,7 +144,7 @@ export const GameCanvas: React.FC = () => {
       engine.dispose();
       engineRef.current = null;
     };
-  }, []);
+  }, [characterConfig]);
 
   const handleStartGame = useCallback(() => {
     if (!assetsReady) return;

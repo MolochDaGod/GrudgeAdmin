@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { CharacterConfig, FEMALE_OUTFITS, MALE_OUTFITS, DEFAULT_CHARACTER_CONFIG } from './CharacterConfig';
 
 /**
  * Compute the Y offset needed to plant a model's lowest point at y=0
@@ -148,11 +149,11 @@ export class AssetManager {
    * Load every asset the game needs. Resolves once all are settled.
    * Failed loads warn but don't reject (graceful degradation to fallbacks).
    */
-  async loadAll(onProgress?: (fraction: number) => void): Promise<void> {
+  async loadAll(onProgress?: (fraction: number) => void, characterConfig: CharacterConfig = DEFAULT_CHARACTER_CONFIG): Promise<void> {
     this.onProgress = onProgress ? (f) => onProgress(f) : null;
 
     const tasks: Promise<unknown>[] = [
-      this.loadPlayerLocomotion(),
+      this.loadCharacterGLTF(characterConfig),
       ...ENEMY_DEFS.map((def) => this.loadEnemyFBX(def)),
 
       // Horror floor pack
@@ -216,6 +217,119 @@ export class AssetManager {
 
   getTexture(key: string): THREE.Texture | null {
     return this.texCache.get(key) ?? null;
+  }
+
+  /**
+   * Load the player character GLTF selected during character creation.
+   * Renames animation clips to match the LocomotionAnimator's expected names,
+   * applies skin/hair/eye color tints to materials, and stores the result as
+   * the playerTemplate.
+   */
+  private loadCharacterGLTF(config: CharacterConfig): Promise<void> {
+    const outfits = config.gender === 'female' ? FEMALE_OUTFITS : MALE_OUTFITS;
+    const outfit = outfits.find(o => o.id === config.outfitId) ?? outfits[0];
+    const gltfPath = outfit.gltfPath;
+
+    // Animation name mapping: GLTF clip name → engine clip name
+    // The LocomotionAnimator expects: Idle, Walk, Run, StrafeLeft, StrafeRight,
+    // StrafeLeftWalk, StrafeRightWalk. One-shots: Attack, Jump, Death, Hit.
+    const ANIM_MAP: Record<string, string> = {
+      'Idle':         'Idle',
+      'Idle_Neutral': 'Idle',
+      'Walk':         'Walk',
+      'Run':          'Run',
+      'Run_Left':     'StrafeLeft',
+      'Run_Right':    'StrafeRight',
+      'Roll':         'Jump',
+      'Sword_Slash':  'Attack',
+      'Punch_Left':   'Attack',
+      'Death':        'Death',
+      'HitRecieve':   'Hit',
+      'HitRecieve_2': 'Hit',
+      'Interact':     'Interact',
+      'Wave':         'Wave',
+    };
+
+    return new Promise<void>((resolve) => {
+      this.gltfLoader.load(gltfPath, (gltf) => {
+        const group = gltf.scene as THREE.Group;
+
+        group.traverse((child) => {
+          if (child instanceof THREE.Mesh || child instanceof THREE.SkinnedMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+            this.upgradeToStandard(child);
+            if (child instanceof THREE.SkinnedMesh && child.geometry) {
+              child.geometry.computeBoundingBox();
+              child.geometry.computeBoundingSphere();
+            }
+          }
+        });
+
+        this.applyCharacterColors(group, config.skinColor, config.hairColor, config.eyeColor);
+
+        const merged: THREE.AnimationClip[] = [];
+        const usedTargetNames = new Set<string>();
+
+        for (const clip of gltf.animations) {
+          const targetName = ANIM_MAP[clip.name] ?? clip.name;
+          const cloned = clip.clone();
+          cloned.name = targetName;
+          const stripped = this.stripRootMotion(cloned);
+
+          if (!usedTargetNames.has(targetName)) {
+            merged.push(stripped);
+            usedTargetNames.add(targetName);
+          }
+        }
+
+        // Duplicate strafes as walk variants if not present
+        const sl = merged.find(c => c.name === 'StrafeLeft');
+        const sr = merged.find(c => c.name === 'StrafeRight');
+        if (sl && !usedTargetNames.has('StrafeLeftWalk')) {
+          const slw = sl.clone(); slw.name = 'StrafeLeftWalk'; merged.push(slw);
+        }
+        if (sr && !usedTargetNames.has('StrafeRightWalk')) {
+          const srw = sr.clone(); srw.name = 'StrafeRightWalk'; merged.push(srw);
+        }
+
+        const footOffsetY = computeFootOffset(group);
+        this.playerTemplate = { group, animations: merged, footOffsetY };
+        console.log(
+          `[AssetManager] Character GLTF loaded (${outfit.label}):`,
+          merged.map(c => c.name).join(', '),
+          `(footOffsetY=${footOffsetY.toFixed(3)})`,
+        );
+        resolve();
+      }, undefined, (err) => {
+        console.warn(`[AssetManager] Character GLTF load failed (${gltfPath}):`, err);
+        // Fall back to Mixamo locomotion clips if character GLTF fails
+        this.loadPlayerLocomotion().then(resolve, resolve);
+      });
+    });
+  }
+
+  /**
+   * Apply skin, hair, and eye color tints to the loaded character mesh.
+   * Materials are matched by name convention: "Skin" → skin color,
+   * "Hair*" / "Eyebrows" → hair color, "Eye" → eye color.
+   */
+  private applyCharacterColors(group: THREE.Group, skinHex: string, hairHex: string, eyeHex: string) {
+    const skin = new THREE.Color(skinHex);
+    const hair = new THREE.Color(hairHex);
+    const eye  = new THREE.Color(eyeHex);
+
+    group.traverse((child) => {
+      if (!(child instanceof THREE.Mesh) && !(child instanceof THREE.SkinnedMesh)) return;
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      for (const mat of mats) {
+        if (!(mat instanceof THREE.MeshStandardMaterial)) continue;
+        const n = (mat.name ?? '').toLowerCase();
+        if (n === 'skin')                           mat.color.copy(skin);
+        else if (n.startsWith('hair') || n === 'eyebrows') mat.color.copy(hair);
+        else if (n === 'eye')                       mat.color.copy(eye);
+      }
+    });
   }
 
   /**

@@ -17,6 +17,7 @@ import { DamageNumbers } from './DamageNumbers';
 import { GamepadInput } from './GamepadInput';
 import { DebugPanel } from './DebugPanel';
 import { CombatFX } from './CombatFX';
+import { CharacterConfig, DEFAULT_CHARACTER_CONFIG } from './CharacterConfig';
 
 interface Bullet {
   mesh: THREE.Mesh;
@@ -69,7 +70,10 @@ export class GameEngine {
   onInventoryUpdate: (() => void) | null = null;
   onItemPickup: ((def: ItemDef) => void) | null = null;
 
-  constructor(canvas: HTMLCanvasElement) {
+  characterConfig: CharacterConfig;
+
+  constructor(canvas: HTMLCanvasElement, characterConfig: CharacterConfig = DEFAULT_CHARACTER_CONFIG) {
+    this.characterConfig = characterConfig;
     this.playerStats = { ...INITIAL_PLAYER_STATS };
     this.gameState = {
       paused: false,
@@ -131,7 +135,7 @@ export class GameEngine {
 
     this.assetManager.loadAll((fraction) => {
       this.onLoadProgress?.(fraction);
-    }).then(() => {
+    }, this.characterConfig).then(() => {
       this.assetsLoaded = true;
 
       this.sceneBuilder = new SceneBuilder(this.scene, this.assetManager);
