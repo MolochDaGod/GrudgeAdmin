@@ -387,6 +387,7 @@ export interface CharacterConfig {
   name: string;
   gender: Gender;
   bodyProportion: BodyProportionType;
+  outfitId: string;
   hairStyleId: string;
   skinColor: string;
   hairColor: string;
@@ -402,6 +403,7 @@ export const DEFAULT_CHARACTER_CONFIG: CharacterConfig = {
   name: 'Survivor',
   gender: 'female',
   bodyProportion: 'regular',
+  outfitId: 'none',
   hairStyleId: 'Hair_Long',
   skinColor: '#D4905A',
   hairColor: '#5C3317',

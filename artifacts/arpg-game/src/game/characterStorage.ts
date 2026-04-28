@@ -15,6 +15,7 @@ export function loadCharacter(): CharacterConfig | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CharacterConfig;
     if (!parsed.name || !parsed.gender || !parsed.stats) return null;
+    if (!parsed.outfitId) parsed.outfitId = 'none';
     return parsed;
   } catch {
     return null;

@@ -22,6 +22,8 @@ import {
   STARTING_MODEL,
   DEFAULT_CHARACTER_CONFIG,
   BODY_TYPES,
+  MALE_OUTFITS,
+  FEMALE_OUTFITS,
   STAT_COST,
   computeSpentPoints,
   costForNext,
@@ -33,7 +35,7 @@ import { BadgesPanel } from './BadgesPanel';
 import { PerkTierCatalog } from './PerkTierCatalog';
 import { SKILL_TREE } from '../game/constants';
 
-type Tab = 'identity' | 'appearance' | 'hair' | 'stats' | 'background';
+type Tab = 'identity' | 'appearance' | 'hair' | 'outfit' | 'stats' | 'background';
 
 interface CharacterCreationProps {
   onComplete: (config: CharacterConfig) => void;
@@ -80,19 +82,22 @@ function upgradeMaterials(scene: THREE.Group) {
 }
 
 export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete, savedConfig }) => {
-  const canvasRef     = useRef<HTMLCanvasElement>(null);
-  const rendererRef   = useRef<THREE.WebGLRenderer | null>(null);
-  const sceneRef      = useRef<THREE.Scene | null>(null);
-  const cameraRef     = useRef<THREE.PerspectiveCamera | null>(null);
-  const controlsRef   = useRef<OrbitControls | null>(null);
-  const rootGroupRef  = useRef<THREE.Group>(new THREE.Group());
-  const charGroupRef  = useRef<THREE.Group | null>(null);
-  const hairGroupRef  = useRef<THREE.Group | null>(null);
-  const mixerRef      = useRef<THREE.AnimationMixer | null>(null);
-  const frameRef      = useRef<number>(0);
-  const clockRef      = useRef<THREE.Clock>(new THREE.Clock());
-  const gltfLoaderRef = useRef<GLTFLoader>(new GLTFLoader());
-  const configRef     = useRef<CharacterConfig>(DEFAULT_CHARACTER_CONFIG);
+  const canvasRef        = useRef<HTMLCanvasElement>(null);
+  const rendererRef      = useRef<THREE.WebGLRenderer | null>(null);
+  const sceneRef         = useRef<THREE.Scene | null>(null);
+  const cameraRef        = useRef<THREE.PerspectiveCamera | null>(null);
+  const controlsRef      = useRef<OrbitControls | null>(null);
+  const rootGroupRef     = useRef<THREE.Group>(new THREE.Group());
+  const charGroupRef     = useRef<THREE.Group | null>(null);
+  const outfitGroupRef   = useRef<THREE.Group | null>(null);
+  const hairGroupRef     = useRef<THREE.Group | null>(null);
+  const mixerRef         = useRef<THREE.AnimationMixer | null>(null);
+  const frameRef         = useRef<number>(0);
+  const clockRef         = useRef<THREE.Clock>(new THREE.Clock());
+  const gltfLoaderRef    = useRef<GLTFLoader>(new GLTFLoader());
+  const configRef        = useRef<CharacterConfig>(DEFAULT_CHARACTER_CONFIG);
+  const baseParamsRef      = useRef<{ scale: number; sizeY: number; centerX: number; centerZ: number; minY: number } | null>(null);
+  const outfitLoadTokenRef = useRef<number>(0);
 
   const [config, setConfig]       = useState<CharacterConfig>({ ...DEFAULT_CHARACTER_CONFIG });
   const [activeTab, setActiveTab] = useState<Tab>('identity');
@@ -114,31 +119,139 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
     rg.scale.set(xzScale, yScale, xzScale);
   }, []);
 
-  const loadCharacterModel = useCallback((
+  const loadHairLayer = useCallback((hairPath: string, hairColor: string, scale: number, sizeY: number) => {
+    const rootGroup = rootGroupRef.current;
+    if (hairGroupRef.current) { rootGroup.remove(hairGroupRef.current); hairGroupRef.current = null; }
+    if (!hairPath) return;
+    gltfLoaderRef.current.load(hairPath, (hairGltf) => {
+      const hairGroup = hairGltf.scene as THREE.Group;
+      upgradeMaterials(hairGroup);
+      hairGroup.traverse((c) => {
+        if (c instanceof THREE.Mesh || c instanceof THREE.SkinnedMesh) {
+          const mats = Array.isArray(c.material) ? c.material : [c.material];
+          for (const m of mats) {
+            if (m instanceof THREE.MeshStandardMaterial) m.color.copy(hexToColor(hairColor));
+          }
+        }
+      });
+      const hbox    = new THREE.Box3().setFromObject(hairGroup);
+      const hcenter = new THREE.Vector3(); hbox.getCenter(hcenter);
+      hairGroup.scale.setScalar(scale);
+      hairGroup.position.set(-hcenter.x * scale, sizeY * scale * 0.88, -hcenter.z * scale);
+      rootGroup.add(hairGroup);
+      hairGroupRef.current = hairGroup;
+    }, undefined, () => {});
+  }, []);
+
+  const loadOutfitLayer = useCallback((outfitId: string, gender: Gender) => {
+    const rootGroup = rootGroupRef.current;
+    const base      = baseParamsRef.current;
+    if (!base) return;
+
+    const token = ++outfitLoadTokenRef.current;
+
+    if (outfitGroupRef.current) { rootGroup.remove(outfitGroupRef.current); outfitGroupRef.current = null; }
+
+    if (outfitId === 'none') {
+      if (charGroupRef.current) {
+        charGroupRef.current.traverse((child) => {
+          if (child instanceof THREE.Mesh || child instanceof THREE.SkinnedMesh) child.visible = true;
+        });
+      }
+      setLoading3D(false);
+      return;
+    }
+
+    const outfitList   = gender === 'female' ? FEMALE_OUTFITS : MALE_OUTFITS;
+    const outfitPreset = outfitList.find(o => o.id === outfitId);
+    if (!outfitPreset) { setLoading3D(false); return; }
+
+    setLoading3D(true);
+
+    gltfLoaderRef.current.load(outfitPreset.gltfPath, (gltf) => {
+      if (token !== outfitLoadTokenRef.current) return;
+
+      const group = gltf.scene as THREE.Group;
+      upgradeMaterials(group);
+      const { skinColor, hairColor, eyeColor } = configRef.current;
+      applyColorTints(group, skinColor, hairColor, eyeColor);
+
+      const box    = new THREE.Box3().setFromObject(group);
+      const size   = new THREE.Vector3(); box.getSize(size);
+      const center = new THREE.Vector3(); box.getCenter(center);
+      const outfitScale = 1.8 / size.y;
+      group.scale.setScalar(outfitScale);
+      group.position.set(-center.x * outfitScale, -box.min.y * outfitScale, -center.z * outfitScale);
+
+      const baseBoneMap: Record<string, THREE.Bone> = {};
+      if (charGroupRef.current) {
+        charGroupRef.current.traverse((c) => {
+          if (c instanceof THREE.Bone) baseBoneMap[c.name] = c;
+        });
+      }
+      const hasBaseRig = Object.keys(baseBoneMap).length > 0;
+
+      group.traverse((child) => {
+        if (!(child instanceof THREE.Mesh) && !(child instanceof THREE.SkinnedMesh)) return;
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        const isSkinMesh = mats.every(m => {
+          const n = (m.name || '').toLowerCase();
+          return n.includes('skin') || n === 'eye' || n === 'eyebrows' || n.includes('teeth') || n.includes('mouth');
+        });
+        if (isSkinMesh) { child.visible = false; return; }
+
+        if (hasBaseRig && child instanceof THREE.SkinnedMesh) {
+          const origBones    = child.skeleton.bones;
+          const origInverses = child.skeleton.boneInverses;
+          const remappedBones = origBones.map(b => baseBoneMap[b.name] ?? b);
+          const sharedSkeleton = new THREE.Skeleton(remappedBones, origInverses);
+          child.bind(sharedSkeleton, child.bindMatrix);
+        }
+      });
+
+      if (charGroupRef.current) {
+        charGroupRef.current.traverse((child) => {
+          if (!(child instanceof THREE.Mesh) && !(child instanceof THREE.SkinnedMesh)) return;
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          const isBodyMesh = mats.some(m => {
+            const n = (m.name || '').toLowerCase();
+            return n.includes('skin') || n === 'eye' || n === 'eyebrows' || n.includes('teeth') || n.includes('mouth');
+          });
+          child.visible = isBodyMesh;
+        });
+      }
+
+      rootGroup.add(group);
+      outfitGroupRef.current = group;
+      setLoading3D(false);
+    }, undefined, () => {
+      if (token === outfitLoadTokenRef.current) setLoading3D(false);
+    });
+  }, []);
+
+  const loadBaseModel = useCallback((
     gender: Gender,
     bodyProportion: BodyProportionType,
-    hairPath: string,
-    skinColor: string,
-    hairColor: string,
-    eyeColor: string,
   ) => {
-    const scene     = sceneRef.current;
     const rootGroup = rootGroupRef.current;
-    if (!scene) return;
+    if (!sceneRef.current) return;
 
     setLoading3D(true);
     if (mixerRef.current) { mixerRef.current.stopAllAction(); mixerRef.current = null; }
     rootGroup.clear();
-    charGroupRef.current = null;
-    hairGroupRef.current = null;
+    charGroupRef.current   = null;
+    outfitGroupRef.current = null;
+    hairGroupRef.current   = null;
+    baseParamsRef.current  = null;
 
     const bodyTypeCfg = BODY_TYPES.find(b => b.id === bodyProportion && b.gender === gender);
-    const outfitPath = bodyTypeCfg?.gltfPath || STARTING_MODEL[gender];
+    const basePath    = bodyTypeCfg?.gltfPath || STARTING_MODEL[gender];
 
-    const loadModel = (path: string) => {
+    const doLoad = (path: string) => {
       gltfLoaderRef.current.load(path, (gltf) => {
         const group = gltf.scene as THREE.Group;
         upgradeMaterials(group);
+        const { skinColor, hairColor, eyeColor } = configRef.current;
         applyColorTints(group, skinColor, hairColor, eyeColor);
 
         const box    = new THREE.Box3().setFromObject(group);
@@ -150,6 +263,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
 
         rootGroup.add(group);
         charGroupRef.current = group;
+        baseParamsRef.current = { scale, sizeY: size.y, centerX: center.x, centerZ: center.z, minY: box.min.y };
         applyBodyScale();
 
         if (gltf.animations.length > 0) {
@@ -159,42 +273,28 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
           mixer.clipAction(idle).play();
         }
 
-        if (hairPath) {
-          gltfLoaderRef.current.load(hairPath, (hairGltf) => {
-            const hairGroup = hairGltf.scene as THREE.Group;
-            upgradeMaterials(hairGroup);
-            hairGroup.traverse((c) => {
-              if (c instanceof THREE.Mesh || c instanceof THREE.SkinnedMesh) {
-                const mats = Array.isArray(c.material) ? c.material : [c.material];
-                for (const m of mats) {
-                  if (m instanceof THREE.MeshStandardMaterial) m.color.copy(hexToColor(hairColor));
-                }
-              }
-            });
-            const hbox    = new THREE.Box3().setFromObject(hairGroup);
-            const hcenter = new THREE.Vector3(); hbox.getCenter(hcenter);
-            hairGroup.scale.setScalar(scale);
-            hairGroup.position.set(-hcenter.x * scale, size.y * scale * 0.88, -hcenter.z * scale);
-            rootGroup.add(hairGroup);
-            hairGroupRef.current = hairGroup;
-            setLoading3D(false);
-          }, undefined, () => setLoading3D(false));
-        } else {
-          setLoading3D(false);
-        }
+        const { outfitId, hairStyleId, hairColor: hc } = configRef.current;
+        const hairStyle = HAIR_STYLES.find(h => h.id === hairStyleId);
+        loadHairLayer(hairStyle?.gltfPath ?? '', hc, scale, size.y);
+
+        const outfitList    = gender === 'female' ? FEMALE_OUTFITS : MALE_OUTFITS;
+        const outfitIsValid = outfitId !== 'none' && outfitList.some(o => o.id === outfitId);
+        loadOutfitLayer(outfitId, gender);
+
+        if (!outfitIsValid) setLoading3D(false);
       }, undefined, () => {
         const fallback = STARTING_MODEL[gender];
         if (path !== fallback) {
           console.warn(`[CharacterCreation] Failed to load base model: ${path} — falling back to ${fallback}`);
-          loadModel(fallback);
+          doLoad(fallback);
         } else {
           setLoading3D(false);
         }
       });
     };
 
-    loadModel(outfitPath);
-  }, [applyBodyScale]);
+    doLoad(basePath);
+  }, [applyBodyScale, loadHairLayer, loadOutfitLayer]);
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -277,13 +377,28 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
   }, []);
 
   useEffect(() => {
-    const hair = HAIR_STYLES.find(h => h.id === config.hairStyleId);
-    loadCharacterModel(config.gender, config.bodyProportion, hair?.gltfPath ?? '', config.skinColor, config.hairColor, config.eyeColor);
-  }, [config.gender, config.bodyProportion, config.hairStyleId, config.skinColor, config.hairColor, config.eyeColor, loadCharacterModel]);
+    loadBaseModel(config.gender, config.bodyProportion);
+  }, [config.gender, config.bodyProportion, loadBaseModel]);
 
   useEffect(() => {
-    if (!charGroupRef.current) return;
-    applyColorTints(charGroupRef.current, config.skinColor, config.hairColor, config.eyeColor);
+    if (!baseParamsRef.current) return;
+    loadOutfitLayer(config.outfitId, config.gender);
+  }, [config.outfitId, config.gender, loadOutfitLayer]);
+
+  useEffect(() => {
+    if (!baseParamsRef.current) return;
+    const { scale, sizeY } = baseParamsRef.current;
+    const hairStyle = HAIR_STYLES.find(h => h.id === config.hairStyleId);
+    loadHairLayer(hairStyle?.gltfPath ?? '', config.hairColor, scale, sizeY);
+  }, [config.hairStyleId, config.gender, loadHairLayer]);
+
+  useEffect(() => {
+    const applyTints = (group: THREE.Group | null) => {
+      if (!group) return;
+      applyColorTints(group, config.skinColor, config.hairColor, config.eyeColor);
+    };
+    applyTints(charGroupRef.current);
+    applyTints(outfitGroupRef.current);
     if (hairGroupRef.current) {
       hairGroupRef.current.traverse((c) => {
         if (c instanceof THREE.Mesh || c instanceof THREE.SkinnedMesh) {
@@ -329,6 +444,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
     { id: 'identity',   label: 'Identity',   icon: '👤' },
     { id: 'appearance', label: 'Looks',       icon: '🎨' },
     { id: 'hair',       label: 'Hair',        icon: '✂️' },
+    { id: 'outfit',     label: 'Outfit',      icon: '👕' },
     { id: 'stats',      label: 'Stats',       icon: '📊' },
     { id: 'background', label: 'Origin',      icon: '🏷️' },
   ];
@@ -480,6 +596,13 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                 gender={config.gender}
                 selectedId={config.hairStyleId}
                 onChange={id => setConfig(p => ({ ...p, hairStyleId: id }))}
+              />
+            )}
+            {activeTab === 'outfit' && (
+              <OutfitTab
+                gender={config.gender}
+                selectedId={config.outfitId}
+                onChange={id => setConfig(p => ({ ...p, outfitId: id }))}
               />
             )}
             {activeTab === 'stats' && (
@@ -841,6 +964,72 @@ const HairTab: React.FC<{
               textAlign: 'center', lineHeight: 1.2,
             }}>
               {h.label}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const OutfitTab: React.FC<{
+  gender: Gender;
+  selectedId: string;
+  onChange: (id: string) => void;
+}> = ({ gender, selectedId, onChange }) => {
+  const outfits = gender === 'female' ? FEMALE_OUTFITS : MALE_OUTFITS;
+  return (
+    <div>
+      <SectionLabel>Outfit</SectionLabel>
+      <div style={{ fontSize: 10, color: '#556677', marginBottom: 10, lineHeight: 1.5 }}>
+        Outfit is layered on top of your base body — no full reload when switching.
+      </div>
+      <button
+        onClick={() => onChange('none')}
+        style={{
+          width: '100%', textAlign: 'left', cursor: 'pointer', marginBottom: 7,
+          background: selectedId === 'none'
+            ? 'linear-gradient(135deg,rgba(200,120,40,0.3),rgba(200,120,40,0.1))'
+            : 'rgba(255,255,255,0.03)',
+          border: selectedId === 'none' ? '1px solid rgba(200,120,40,0.6)' : '1px solid rgba(255,255,255,0.07)',
+          borderRadius: 7, padding: '8px 11px', fontFamily: 'inherit',
+          display: 'flex', alignItems: 'center', gap: 10,
+          transition: 'all 0.12s ease',
+        }}
+      >
+        <span style={{ fontSize: 20 }}>🧍</span>
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: selectedId === 'none' ? '#e8a030' : '#aabbcc' }}>
+            Default
+          </div>
+          <div style={{ fontSize: 10, color: '#556677' }}>Body-type default outfit</div>
+        </div>
+        {selectedId === 'none' && (
+          <span style={{ marginLeft: 'auto', fontSize: 10, color: '#c87820', fontWeight: 700 }}>✓</span>
+        )}
+      </button>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 7 }}>
+        {outfits.map(o => (
+          <button
+            key={o.id}
+            onClick={() => onChange(o.id)}
+            style={{
+              cursor: 'pointer', padding: '10px 8px',
+              background: selectedId === o.id
+                ? 'linear-gradient(135deg,rgba(200,120,40,0.35),rgba(200,120,40,0.12))'
+                : 'rgba(255,255,255,0.03)',
+              border: selectedId === o.id ? '2px solid #c87820' : '2px solid rgba(255,255,255,0.07)',
+              borderRadius: 8, fontFamily: 'inherit',
+              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5,
+              transition: 'all 0.12s ease',
+            }}
+          >
+            <span style={{ fontSize: 22 }}>👕</span>
+            <span style={{
+              fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase',
+              color: selectedId === o.id ? '#e8a030' : '#8899aa', textAlign: 'center', lineHeight: 1.2,
+            }}>
+              {o.label}
             </span>
           </button>
         ))}
