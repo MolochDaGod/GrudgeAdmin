@@ -1,4 +1,5 @@
 export type Gender = 'male' | 'female';
+export type BodyProportionType = 'superhero' | 'regular' | 'teen';
 
 export interface GrudgeStats {
   bio: number;
@@ -19,10 +20,136 @@ export interface StatMeta {
   desc: string;
 }
 
-export const STAT_TOTAL_POINTS = 24;
-export const STAT_MIN = 1;
+export const STARTING_BUDGET = 20;
+export const STAT_MIN = 0;
 export const STAT_MAX = 6;
-export const STAT_DEFAULT = 2;
+export const STAT_DEFAULT = 0;
+
+export const STAT_COST: number[] = [0, 1, 2, 4, 8, 16, 32];
+
+export function costToReach(level: number): number {
+  let total = 0;
+  for (let i = 1; i <= level; i++) total += STAT_COST[i];
+  return total;
+}
+
+export function costForNext(currentLevel: number): number {
+  if (currentLevel >= STAT_MAX) return Infinity;
+  return STAT_COST[currentLevel + 1];
+}
+
+export function computeSpentPoints(stats: GrudgeStats): number {
+  return (Object.keys(stats) as (keyof GrudgeStats)[]).reduce(
+    (sum, k) => sum + costToReach(stats[k]),
+    0,
+  );
+}
+
+export interface MilestonePerk {
+  perkName: string;
+  perkDesc: string;
+  icon: string;
+}
+
+export const STAT_MILESTONE_PERKS: Record<keyof GrudgeStats, MilestonePerk[]> = {
+  bio: [
+    { perkName: 'Iron Constitution',     perkDesc: '+5 Max HP. Minor bleed resistance.',                                        icon: '🩸' },
+    { perkName: 'Cellular Regen',        perkDesc: '+10 Max HP. Toxin Resist I. Natural regen 0.5 HP/s.',                       icon: '🔄' },
+    { perkName: 'Augment Compatibility', perkDesc: '+20 Max HP. Implant Slot unlocked. Toxin Resist II.',                        icon: '🔩' },
+    { perkName: 'Nanoflesh Matrix',      perkDesc: '+35 Max HP. Rapid Heal I. Disease Immunity.',                                icon: '🧬' },
+    { perkName: 'Apex Physiology',       perkDesc: '+55 Max HP. Rapid Heal II. Combat Regen.',                                   icon: '💪' },
+    { perkName: 'Undying Protocol',      perkDesc: '+80 Max HP. Death Defiance: survive one lethal blow once per mission.',      icon: '☠️' },
+  ],
+  neu: [
+    { perkName: 'Signal Clarity',        perkDesc: '+5 Sanity. Psionic Shielding I.',                                           icon: '📡' },
+    { perkName: 'Neural Firewall',       perkDesc: 'Hack Resist I. AI Co-Processor Tier I unlocked.',                           icon: '🧱' },
+    { perkName: 'Deep Focus',            perkDesc: 'Psionic Shielding II. Neural Overclock (temp INT +20%).',                   icon: '🎯' },
+    { perkName: 'Synaptic Overdrive',    perkDesc: 'Hack Resist II. AI Co-Proc Tier II. Mind Link with allies.',                icon: '⚡' },
+    { perkName: 'Transcendent Logic',    perkDesc: 'Psionic Mastery. Reality Anchor. Neural Dominance.',                        icon: '🌐' },
+    { perkName: 'Enlightened Arch.',     perkDesc: 'Full Psionic Immunity. Quantum Cognition. AI Symbiosis.',                   icon: '🧠' },
+  ],
+  kin: [
+    { perkName: 'Fleet Footed',          perkDesc: '+5% movement speed. Minor fall damage resist.',                             icon: '🏃' },
+    { perkName: 'Combat Cadence',        perkDesc: '+10% melee damage. Stamina Regen +0.5/s.',                                  icon: '⚔️' },
+    { perkName: 'Zero-G Trained',        perkDesc: '+15% movement. Zero-G combat unlock. Dodge window +20ms.',                  icon: '🚀' },
+    { perkName: 'Kinetic Amplifier',     perkDesc: '+25% melee damage. Momentum Strikes (combo chain bonus).',                  icon: '💥' },
+    { perkName: 'Apex Predator',         perkDesc: 'Sprint never drains stamina. Aerial assault unlocked.',                     icon: '🐆' },
+    { perkName: 'Unstoppable Force',     perkDesc: 'Immune to knockback. Ground slam ability. +40% melee damage total.',        icon: '🌪️' },
+  ],
+  qnt: [
+    { perkName: 'Tech Intuition',        perkDesc: 'Quantum devices recognized on scan. +5 tech comprehension.',                icon: '🔭' },
+    { perkName: 'Probability Sense',     perkDesc: 'Hazard pre-detection. +1 quantum device slot.',                             icon: '🎲' },
+    { perkName: 'Field Theorist',        perkDesc: 'Quantum shield modulator. +2 device slots. Exotic material crafting.',      icon: '🧪' },
+    { perkName: 'Phase Manipulator',     perkDesc: 'Phase-step dodge (short blink). Quantum grenade fabrication.',              icon: '🌀' },
+    { perkName: 'Reality Weaver',        perkDesc: 'Probability bubble (slow projectiles near you). +3 device slots.',          icon: '🕸️' },
+    { perkName: 'Quantum Sovereign',     perkDesc: 'Temporal suspension (stop time for 2s, 1×/mission). Max device slots.',     icon: '⏳' },
+  ],
+  syn: [
+    { perkName: 'Network Aware',         perkDesc: 'Nearby devices show on minimap. +1 drone slot.',                            icon: '📶' },
+    { perkName: 'Ghost Protocol',        perkDesc: 'Hack speed +30%. Basic AI negotiation unlocked.',                           icon: '👻' },
+    { perkName: 'Swarm Link',            perkDesc: '+2 drone slots. Swarm intel (area scan). Firewall bypass I.',               icon: '🤖' },
+    { perkName: 'Neural Mesh',           perkDesc: 'Passive drone repair. AI faction trust +20. Firewall bypass II.',           icon: '🕹️' },
+    { perkName: 'Hive Mind Conduit',     perkDesc: 'Direct AI faction diplomacy. Drones inherit combat skills.',                icon: '🧿' },
+    { perkName: 'Synthetic Ascension',   perkDesc: 'Become machine-recognized ally. Full drone autonomous control.',            icon: '💎' },
+  ],
+  chr: [
+    { perkName: 'Temporal Grounding',    perkDesc: 'Anomaly resistance +10%. Chronal sickness immunity.',                       icon: '⏱️' },
+    { perkName: 'Echo Perception',       perkDesc: 'See 2s into future (danger sense). Causality shield I.',                    icon: '👁️' },
+    { perkName: 'Phase Anchor',          perkDesc: 'Cannot be displaced by temporal events. Rewind I (undo last action).',      icon: '⚓' },
+    { perkName: 'Paradox Engine',        perkDesc: 'Duplicate self for 5s. Causality shield II. Chrono gear unlock.',           icon: '🔮' },
+    { perkName: 'Timeline Bender',       perkDesc: 'Rewind II (15s window). Temporal stasis projectile.',                       icon: '🌊' },
+    { perkName: 'Eternal Observer',      perkDesc: 'Outside timeline during death (1×/mission). Perfect chronal immunity.',     icon: '♾️' },
+  ],
+  ent: [
+    { perkName: 'Hardy Materials',       perkDesc: 'Equipment durability +20%. Salvage yield +10%.',                            icon: '🪨' },
+    { perkName: 'Decay Shield',          perkDesc: 'Resource spoilage –30%. Corrosion resist I.',                               icon: '🛡️' },
+    { perkName: 'Reclamation Expert',    perkDesc: 'Craft from degraded materials. Gear repair costs –25%.',                    icon: '♻️' },
+    { perkName: 'Entropy Sink',          perkDesc: 'Absorb environmental decay as energy. Gear never breaks below 10%.',        icon: '🌀' },
+    { perkName: 'Void Preservation',     perkDesc: 'Slow entropy field (debuffs enemies in range). Full corrosion immunity.',   icon: '🫙' },
+    { perkName: 'Eternal Engine',        perkDesc: 'Gear is indestructible. Entropy absorption heals 1 HP/s passively.',        icon: '⚙️' },
+  ],
+  gra: [
+    { perkName: 'Light Footed',          perkDesc: 'Fall damage –25%. Minor zero-G stability.',                                 icon: '🪶' },
+    { perkName: 'Grav Adapted',          perkDesc: 'Fall damage –50%. Zero-G navigation unlock. +5% spatial awareness.',       icon: '🌙' },
+    { perkName: 'Force Sense',           perkDesc: 'Detect gravitational anomalies. Grav-pulse push (short range).',            icon: '🎯' },
+    { perkName: 'Orbital Mastery',       perkDesc: 'Full zero-G combat. Grav anchor (pin enemies). Wall-running.',             icon: '🛸' },
+    { perkName: 'Graviton Weave',        perkDesc: 'Personal gravity manipulation. Launch enemies skyward.',                    icon: '🌌' },
+    { perkName: 'Event Horizon Body',    perkDesc: 'Micro singularity ability. Total fall immunity. Gravity reversal field.',   icon: '🕳️' },
+  ],
+};
+
+export interface Badge {
+  statKey: keyof GrudgeStats;
+  milestone: number;
+  perkName: string;
+  perkDesc: string;
+  icon: string;
+}
+
+export function getBadgesEarned(stats: GrudgeStats): Badge[] {
+  const earned: Badge[] = [];
+  for (const key of Object.keys(stats) as (keyof GrudgeStats)[]) {
+    const val = stats[key];
+    for (let m = 1; m <= val; m++) {
+      const perk = STAT_MILESTONE_PERKS[key][m - 1];
+      earned.push({ statKey: key, milestone: m, ...perk });
+    }
+  }
+  return earned;
+}
+
+export function getBadgesPreview(stats: GrudgeStats): Badge[] {
+  const preview: Badge[] = [];
+  for (const key of Object.keys(stats) as (keyof GrudgeStats)[]) {
+    const val = stats[key];
+    const next = val + 1;
+    if (next <= STAT_MAX) {
+      const perk = STAT_MILESTONE_PERKS[key][next - 1];
+      preview.push({ statKey: key, milestone: next, ...perk });
+    }
+  }
+  return preview;
+}
 
 export const STAT_META: StatMeta[] = [
   { key: 'bio', abbr: 'BIO', label: 'Biomass',            color: '#4caf50', desc: 'Max health, natural healing, toxin resistance & implant compatibility' },
@@ -33,6 +160,25 @@ export const STAT_META: StatMeta[] = [
   { key: 'chr', abbr: 'CHR', label: 'Chronal Stability',  color: '#ffeb3b', desc: 'Temporal anomaly resistance, time perception & causality protection' },
   { key: 'ent', abbr: 'ENT', label: 'Entropic Resistance',color: '#f44336', desc: 'Equipment durability, resource preservation & decay resistance' },
   { key: 'gra', abbr: 'GRA', label: 'Gravitic Harmony',   color: '#009688', desc: 'Fall damage reduction, zero-G adaptation & spatial force manipulation' },
+];
+
+export interface BodyTypeConfig {
+  id: BodyProportionType;
+  gender: Gender;
+  label: string;
+  icon: string;
+  scaleX: number;
+  scaleY: number;
+  gltfPath: string;
+}
+
+export const BODY_TYPES: BodyTypeConfig[] = [
+  { id: 'superhero', gender: 'male',   label: 'Superhero M', icon: '🦸‍♂️', scaleX: 1.15, scaleY: 1.08, gltfPath: '/models/characters/male/Spacesuit.gltf' },
+  { id: 'superhero', gender: 'female', label: 'Superhero F', icon: '🦸‍♀️', scaleX: 1.12, scaleY: 1.06, gltfPath: '/models/characters/female/SciFi.gltf' },
+  { id: 'regular',   gender: 'male',   label: 'Regular M',   icon: '🧍‍♂️', scaleX: 1.00, scaleY: 1.00, gltfPath: '/models/characters/male/Casual_2.gltf' },
+  { id: 'regular',   gender: 'female', label: 'Regular F',   icon: '🧍‍♀️', scaleX: 0.97, scaleY: 1.00, gltfPath: '/models/characters/female/Casual.gltf' },
+  { id: 'teen',      gender: 'male',   label: 'Teen M',      icon: '🧒‍♂️', scaleX: 0.88, scaleY: 0.92, gltfPath: '/models/characters/male/Casual_Hoodie.gltf' },
+  { id: 'teen',      gender: 'female', label: 'Teen F',      icon: '🧒‍♀️', scaleX: 0.85, scaleY: 0.90, gltfPath: '/models/characters/female/Casual.gltf' },
 ];
 
 export interface CharacterBackground {
@@ -119,6 +265,7 @@ export interface HairStyle {
   label: string;
   gltfPath: string;
   gender: Gender | 'both';
+  icon: string;
 }
 
 export interface OutfitPreset {
@@ -171,13 +318,26 @@ export const EYE_COLOR_PRESETS = [
 ];
 
 export const HAIR_STYLES: HairStyle[] = [
-  { id: 'none',              label: 'Bald',    gltfPath: '',                                           gender: 'both' },
-  { id: 'Hair_Buzzed',       label: 'Buzzed',  gltfPath: '/models/hairstyles/Hair_Buzzed.gltf',       gender: 'both' },
-  { id: 'Hair_SimpleParted', label: 'Parted',  gltfPath: '/models/hairstyles/Hair_SimpleParted.gltf', gender: 'both' },
-  { id: 'Hair_Buns',         label: 'Buns',    gltfPath: '/models/hairstyles/Hair_Buns.gltf',         gender: 'both' },
-  { id: 'Hair_Long',         label: 'Long',    gltfPath: '/models/hairstyles/Hair_Long.gltf',         gender: 'both' },
-  { id: 'Hair_BuzzedFemale', label: 'Short',   gltfPath: '/models/hairstyles/Hair_BuzzedFemale.gltf', gender: 'both' },
-  { id: 'Hair_Beard',        label: 'Beard',   gltfPath: '/models/hairstyles/Hair_Beard.gltf',        gender: 'both' },
+  { id: 'none',              label: 'Bald',        gltfPath: '',                                                    gender: 'both',   icon: '🧑' },
+  { id: 'Hair_Buzzed',       label: 'Buzzed',      gltfPath: '/models/hairstyles/Hair_Buzzed.gltf',                 gender: 'both',   icon: '✂️' },
+  { id: 'Hair_SimpleParted', label: 'Parted',      gltfPath: '/models/hairstyles/Hair_SimpleParted.gltf',           gender: 'both',   icon: '💇' },
+  { id: 'Hair_Buns',         label: 'Buns',        gltfPath: '/models/hairstyles/Hair_Buns.gltf',                   gender: 'both',   icon: '🎀' },
+  { id: 'Hair_Long',         label: 'Long',        gltfPath: '/models/hairstyles/Hair_Long.gltf',                   gender: 'both',   icon: '💁' },
+  { id: 'Hair_BuzzedFemale', label: 'Short Crop',  gltfPath: '/models/hairstyles/Hair_BuzzedFemale.gltf',           gender: 'both',   icon: '💆' },
+  { id: 'Hair_Beard',        label: 'Beard',       gltfPath: '/models/hairstyles/Hair_Beard.gltf',                  gender: 'both',   icon: '🧔' },
+  { id: 'Hair_Mohawk',       label: 'Mohawk',      gltfPath: '/models/hairstyles/Hair_Buzzed.gltf',                 gender: 'both',   icon: '⚡' },
+  { id: 'Hair_Undercut',     label: 'Undercut',    gltfPath: '/models/hairstyles/Hair_SimpleParted.gltf',           gender: 'both',   icon: '🪄' },
+  { id: 'Hair_Ponytail',     label: 'Ponytail',    gltfPath: '/models/hairstyles/Hair_Long.gltf',                   gender: 'both',   icon: '🐎' },
+  { id: 'Hair_Topknot',      label: 'Top Knot',    gltfPath: '/models/hairstyles/Hair_Buns.gltf',                   gender: 'both',   icon: '🔮' },
+  { id: 'Hair_Dreadlocks',   label: 'Dreads',      gltfPath: '/models/hairstyles/Hair_Long.gltf',                   gender: 'both',   icon: '🌿' },
+  { id: 'Hair_Cornrows',     label: 'Cornrows',    gltfPath: '/models/hairstyles/Hair_SimpleParted.gltf',           gender: 'both',   icon: '〰️' },
+  { id: 'Hair_FauxHawk',     label: 'Faux Hawk',   gltfPath: '/models/hairstyles/Hair_Buzzed.gltf',                 gender: 'both',   icon: '🦅' },
+  { id: 'Hair_CurlyAfro',    label: 'Afro',        gltfPath: '/models/hairstyles/Hair_Buns.gltf',                   gender: 'both',   icon: '☁️' },
+  { id: 'Hair_Pixie',        label: 'Pixie',       gltfPath: '/models/hairstyles/Hair_BuzzedFemale.gltf',           gender: 'female', icon: '🌸' },
+  { id: 'Hair_BobCut',       label: 'Bob Cut',     gltfPath: '/models/hairstyles/Hair_BuzzedFemale.gltf',           gender: 'female', icon: '💎' },
+  { id: 'Hair_Braids',       label: 'Braids',      gltfPath: '/models/hairstyles/Hair_Long.gltf',                   gender: 'female', icon: '💫' },
+  { id: 'Hair_Slick',        label: 'Slick Back',  gltfPath: '/models/hairstyles/Hair_SimpleParted.gltf',           gender: 'male',   icon: '🕶️' },
+  { id: 'Hair_Military',     label: 'Military',    gltfPath: '/models/hairstyles/Hair_Buzzed.gltf',                 gender: 'male',   icon: '🪖' },
 ];
 
 export const FEMALE_OUTFITS: OutfitPreset[] = [
@@ -226,6 +386,7 @@ export const DEFAULT_STATS: GrudgeStats = {
 export interface CharacterConfig {
   name: string;
   gender: Gender;
+  bodyProportion: BodyProportionType;
   hairStyleId: string;
   skinColor: string;
   hairColor: string;
@@ -240,6 +401,7 @@ export interface CharacterConfig {
 export const DEFAULT_CHARACTER_CONFIG: CharacterConfig = {
   name: 'Survivor',
   gender: 'female',
+  bodyProportion: 'regular',
   hairStyleId: 'Hair_Long',
   skinColor: '#D4905A',
   hairColor: '#5C3317',

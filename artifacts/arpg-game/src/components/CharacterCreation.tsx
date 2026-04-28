@@ -6,6 +6,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import {
   CharacterConfig,
   Gender,
+  BodyProportionType,
   GrudgeStats,
   SKIN_PRESETS,
   HAIR_COLOR_PRESETS,
@@ -14,13 +15,23 @@ import {
   HAIR_STYLES,
   BACKGROUNDS,
   STAT_META,
-  STAT_TOTAL_POINTS,
+  STARTING_BUDGET,
   STAT_MIN,
   STAT_MAX,
   DEFAULT_STATS,
   STARTING_MODEL,
   DEFAULT_CHARACTER_CONFIG,
+  BODY_TYPES,
+  STAT_COST,
+  computeSpentPoints,
+  costForNext,
+  costToReach,
 } from '../game/CharacterConfig';
+import { StatRadarChart } from './StatRadarChart';
+import { BiometricReadout } from './BiometricReadout';
+import { BadgesPanel } from './BadgesPanel';
+import { PerkTierCatalog } from './PerkTierCatalog';
+import { SKILL_TREE } from '../game/constants';
 
 type Tab = 'identity' | 'appearance' | 'hair' | 'stats' | 'background';
 
@@ -87,15 +98,18 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
   const [loading3D, setLoading3D] = useState(true);
   const [webglFailed, setWebglFailed] = useState(false);
   const [nameInput, setNameInput] = useState(DEFAULT_CHARACTER_CONFIG.name);
+  const [showPerkCatalog, setShowPerkCatalog] = useState(false);
 
   useEffect(() => { configRef.current = config; }, [config]);
 
   const applyBodyScale = useCallback(() => {
     const rg = rootGroupRef.current;
     if (!rg) return;
-    const { heightCm, build } = configRef.current;
-    const yScale  = 0.88 + (heightCm - 155) / 45 * 0.24;
-    const xzScale = 0.85 + (build / 100) * 0.30;
+    const { heightCm, build, bodyProportion, gender } = configRef.current;
+    const bodyTypeCfg = BODY_TYPES.find(b => b.id === bodyProportion && b.gender === gender)
+      ?? BODY_TYPES.find(b => b.id === 'regular' && b.gender === 'female')!;
+    const yScale  = (0.88 + (heightCm - 155) / 45 * 0.24) * bodyTypeCfg.scaleY;
+    const xzScale = (0.85 + (build / 100) * 0.30) * bodyTypeCfg.scaleX;
     rg.scale.set(xzScale, yScale, xzScale);
   }, []);
 
@@ -169,7 +183,6 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
 
   useEffect(() => {
     if (!canvasRef.current) return;
-
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ canvas: canvasRef.current, antialias: true, alpha: true });
@@ -268,19 +281,20 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
     }
   }, [config.skinColor, config.hairColor, config.eyeColor]);
 
-  useEffect(() => { applyBodyScale(); }, [config.heightCm, config.build, applyBodyScale]);
+  useEffect(() => { applyBodyScale(); }, [config.heightCm, config.build, config.bodyProportion, config.gender, applyBodyScale]);
 
-  const setGender = (g: Gender) => {
-    setConfig(prev => ({ ...prev, gender: g }));
-  };
+  const setGender = (g: Gender) => setConfig(prev => ({ ...prev, gender: g }));
 
   const adjustStat = (key: keyof GrudgeStats, delta: number) => {
     setConfig(prev => {
-      const cur   = prev.stats[key];
+      const cur    = prev.stats[key];
       const newVal = cur + delta;
       if (newVal < STAT_MIN || newVal > STAT_MAX) return prev;
-      const total = Object.values(prev.stats).reduce((s, v) => s + v, 0);
-      if (delta > 0 && total >= STAT_TOTAL_POINTS) return prev;
+      const spent = computeSpentPoints(prev.stats);
+      if (delta > 0) {
+        const cost = STAT_COST[newVal];
+        if (spent + cost > STARTING_BUDGET) return prev;
+      }
       return { ...prev, stats: { ...prev.stats, [key]: newVal } };
     });
   };
@@ -291,18 +305,18 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
     onComplete({ ...config, name: nameInput.trim() || 'Survivor' });
   };
 
-  const statTotal   = Object.values(config.stats).reduce((s, v) => s + v, 0);
-  const statRemain  = STAT_TOTAL_POINTS - statTotal;
+  const spentPoints = computeSpentPoints(config.stats);
+  const remaining   = STARTING_BUDGET - spentPoints;
+
+  const activeBg = BACKGROUNDS.find(b => b.id === config.backgroundId);
 
   const tabs: { id: Tab; label: string; icon: string }[] = [
     { id: 'identity',   label: 'Identity',   icon: '👤' },
-    { id: 'appearance', label: 'Appearance',  icon: '🎨' },
+    { id: 'appearance', label: 'Looks',       icon: '🎨' },
     { id: 'hair',       label: 'Hair',        icon: '✂️' },
     { id: 'stats',      label: 'Stats',       icon: '📊' },
-    { id: 'background', label: 'Background',  icon: '🏷️' },
+    { id: 'background', label: 'Origin',      icon: '🏷️' },
   ];
-
-  const activeBg = BACKGROUNDS.find(b => b.id === config.backgroundId);
 
   return (
     <div style={{
@@ -336,8 +350,21 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
             <div style={{ fontSize: 14, fontWeight: 700, color: '#e8d5b0' }}>{nameInput || 'Survivor'}</div>
             <div style={{ fontSize: 10, color: '#8899aa' }}>
               {config.gender === 'female' ? '♀ ' : '♂ '}
-              {activeBg?.label ?? 'No Background'} · {heightLabel(config.heightCm)} · {buildLabel(config.build)}
+              {activeBg?.label ?? 'No Origin'} · {heightLabel(config.heightCm)} · {buildLabel(config.build)}
             </div>
+          </div>
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 8,
+            padding: '6px 12px',
+            background: remaining > 0 ? 'rgba(200,120,40,0.15)' : 'rgba(76,175,80,0.12)',
+            border: `1px solid ${remaining > 0 ? 'rgba(200,120,40,0.4)' : 'rgba(76,175,80,0.4)'}`,
+            borderRadius: 6,
+          }}>
+            <span style={{ fontSize: 10, color: '#8899aa', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Budget</span>
+            <span style={{ fontSize: 16, fontWeight: 900, color: remaining > 0 ? '#e8a030' : '#4caf50', fontFamily: 'monospace' }}>
+              {remaining}
+              <span style={{ fontSize: 10, color: '#667788', fontWeight: 400 }}>/{STARTING_BUDGET}</span>
+            </span>
           </div>
           <button
             onClick={handleBeginSurvival}
@@ -347,6 +374,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
               padding: '9px 24px', fontSize: 13, fontWeight: 800,
               letterSpacing: '0.12em', textTransform: 'uppercase', cursor: 'pointer',
               boxShadow: '0 0 18px rgba(200,120,30,0.4)',
+              transition: 'box-shadow 0.2s ease',
             }}
           >
             ▶ Begin Survival
@@ -358,16 +386,17 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
         <aside style={{
           width: 340, flexShrink: 0,
           display: 'flex', flexDirection: 'column',
-          background: 'rgba(8,12,20,0.85)',
+          background: 'rgba(8,12,20,0.9)',
           borderRight: '1px solid rgba(180,130,60,0.2)',
-          backdropFilter: 'blur(12px)', overflow: 'hidden',
+          backdropFilter: 'blur(12px)',
+          overflow: 'hidden',
         }}>
           <div style={{ display: 'flex', borderBottom: '1px solid rgba(180,130,60,0.2)', flexShrink: 0 }}>
             {tabs.map(t => (
               <button key={t.id} onClick={() => setActiveTab(t.id)} style={{
                 flex: 1, padding: '8px 2px',
                 background: activeTab === t.id
-                  ? 'linear-gradient(180deg,rgba(200,120,40,0.25) 0%,rgba(200,120,40,0.08) 100%)'
+                  ? 'linear-gradient(180deg,rgba(200,120,40,0.28) 0%,rgba(200,120,40,0.08) 100%)'
                   : 'transparent',
                 border: 'none',
                 borderBottom: activeTab === t.id ? '2px solid #c87820' : '2px solid transparent',
@@ -375,6 +404,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                 cursor: 'pointer', fontSize: 9, fontWeight: 700,
                 letterSpacing: '0.04em', textTransform: 'uppercase',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+                transition: 'all 0.15s ease',
               }}>
                 <span style={{ fontSize: 14 }}>{t.icon}</span>
                 {t.label}
@@ -382,13 +412,19 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
             ))}
           </div>
 
-          <div style={{ flex: 1, overflowY: 'auto', padding: 14 }}>
+          <div style={{
+            flex: 1, overflowY: 'auto', padding: 14,
+            opacity: 1,
+            transition: 'opacity 0.15s ease',
+          }}>
             {activeTab === 'identity' && (
               <IdentityTab
                 gender={config.gender}
+                bodyProportion={config.bodyProportion}
                 nameInput={nameInput}
                 onGenderChange={setGender}
                 onNameChange={setNameInput}
+                onBodyProportionChange={bp => setConfig(p => ({ ...p, bodyProportion: bp }))}
               />
             )}
             {activeTab === 'appearance' && (
@@ -410,6 +446,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
             {activeTab === 'hair' && (
               <HairTab
                 styles={HAIR_STYLES}
+                gender={config.gender}
                 selectedId={config.hairStyleId}
                 onChange={id => setConfig(p => ({ ...p, hairStyleId: id }))}
               />
@@ -417,9 +454,10 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
             {activeTab === 'stats' && (
               <StatsTab
                 stats={config.stats}
-                remaining={statRemain}
+                remaining={remaining}
                 onAdjust={adjustStat}
                 onReset={resetStats}
+                onShowCatalog={() => setShowPerkCatalog(true)}
               />
             )}
             {activeTab === 'background' && (
@@ -444,7 +482,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
             }}>
               <CharacterSilhouette skinColor={config.skinColor} hairColor={config.hairColor} gender={config.gender} />
               <div style={{ fontSize: 11, color: '#556677', letterSpacing: '0.1em' }}>
-                {config.gender === 'female' ? '♀' : '♂'} · Basic Outfit (Pants + Shirt)
+                {config.gender === 'female' ? '♀' : '♂'} · Basic Outfit
               </div>
             </div>
           )}
@@ -479,36 +517,93 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
             </div>
           )}
 
-          <div style={{
-            position: 'absolute', top: 14, right: 14,
-            background: 'rgba(8,12,20,0.8)', border: '1px solid rgba(180,130,60,0.25)',
-            borderRadius: 8, padding: '10px 14px', backdropFilter: 'blur(8px)', minWidth: 170,
-          }}>
-            <div style={{ fontSize: 9, color: '#556677', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: 6 }}>Stat Summary</div>
-            {STAT_META.map(sm => (
-              <div key={sm.key} style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 3 }}>
-                <div style={{ width: 6, height: 6, borderRadius: '50%', background: sm.color, flexShrink: 0 }} />
-                <div style={{ fontSize: 10, color: '#8899aa', width: 28 }}>{sm.abbr}</div>
-                <div style={{ flex: 1, display: 'flex', gap: 2 }}>
-                  {Array.from({ length: 6 }).map((_, i) => (
-                    <div key={i} style={{
-                      flex: 1, height: 4, borderRadius: 2,
-                      background: i < config.stats[sm.key] ? sm.color : 'rgba(255,255,255,0.07)',
-                    }} />
-                  ))}
+          {activeTab === 'stats' ? (
+            <>
+              <div style={{
+                position: 'absolute', top: 14, right: 14,
+                background: 'rgba(4,10,20,0.88)',
+                border: '1px solid rgba(0,200,255,0.2)',
+                borderRadius: 10, padding: 12,
+                backdropFilter: 'blur(10px)',
+                boxShadow: '0 0 20px rgba(0,200,255,0.08)',
+              }}>
+                <div style={{ fontSize: 8, color: '#336677', letterSpacing: '0.2em', textTransform: 'uppercase', marginBottom: 6, textAlign: 'center' }}>
+                  GRUDGE STATS
                 </div>
-                <div style={{ fontSize: 10, color: sm.color, width: 14, textAlign: 'right' }}>{config.stats[sm.key]}</div>
+                <StatRadarChart stats={config.stats} size={220} />
               </div>
-            ))}
-            <div style={{ marginTop: 8, paddingTop: 6, borderTop: '1px solid rgba(180,130,60,0.15)', fontSize: 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#8899aa' }}>Points left</span>
-                <span style={{ color: statRemain > 0 ? '#e8a030' : '#4caf50', fontWeight: 700 }}>{statRemain} / {STAT_TOTAL_POINTS}</span>
+              <div style={{
+                position: 'absolute', bottom: 50, right: 14,
+                width: 250,
+                backdropFilter: 'blur(10px)',
+              }}>
+                <BiometricReadout stats={config.stats} />
+              </div>
+            </>
+          ) : (
+            <div style={{
+              position: 'absolute', top: 14, right: 14,
+              background: 'rgba(8,12,20,0.8)', border: '1px solid rgba(180,130,60,0.25)',
+              borderRadius: 8, padding: '10px 14px', backdropFilter: 'blur(8px)', minWidth: 170,
+            }}>
+              <div style={{ fontSize: 9, color: '#556677', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: 6 }}>
+                Stat Summary
+              </div>
+              {STAT_META.map(sm => (
+                <div key={sm.key} style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 3 }}>
+                  <div style={{ width: 6, height: 6, borderRadius: '50%', background: sm.color, flexShrink: 0 }} />
+                  <div style={{ fontSize: 10, color: '#8899aa', width: 28 }}>{sm.abbr}</div>
+                  <div style={{ flex: 1, display: 'flex', gap: 2 }}>
+                    {Array.from({ length: 6 }).map((_, i) => (
+                      <div key={i} style={{
+                        flex: 1, height: 4, borderRadius: 2,
+                        background: i < config.stats[sm.key] ? sm.color : 'rgba(255,255,255,0.07)',
+                        transition: 'background 0.15s ease',
+                      }} />
+                    ))}
+                  </div>
+                  <div style={{ fontSize: 10, color: sm.color, width: 14, textAlign: 'right' }}>{config.stats[sm.key]}</div>
+                </div>
+              ))}
+              <div style={{ marginTop: 8, paddingTop: 6, borderTop: '1px solid rgba(180,130,60,0.15)', fontSize: 10 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: '#8899aa' }}>Budget left</span>
+                  <span style={{ color: remaining > 0 ? '#e8a030' : '#4caf50', fontWeight: 700 }}>
+                    {remaining} / {STARTING_BUDGET}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </main>
       </div>
+
+      {showPerkCatalog && (
+        <div
+          style={{
+            position: 'fixed', inset: 0, zIndex: 50,
+            background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(8px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}
+          onClick={() => setShowPerkCatalog(false)}
+        >
+          <div style={{ width: 640, maxHeight: '80vh', overflow: 'auto' }} onClick={e => e.stopPropagation()}>
+            <PerkTierCatalog />
+            <button
+              onClick={() => setShowPerkCatalog(false)}
+              style={{
+                marginTop: 10, width: '100%',
+                padding: '10px', borderRadius: 7,
+                background: 'rgba(200,120,40,0.2)', border: '1px solid rgba(200,120,40,0.4)',
+                color: '#e8a030', cursor: 'pointer', fontSize: 12, fontWeight: 700,
+                fontFamily: 'inherit', letterSpacing: '0.1em', textTransform: 'uppercase',
+              }}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
 
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
@@ -530,15 +625,18 @@ function buildLabel(b: number): string {
 }
 
 const IdentityTab: React.FC<{
-  gender: Gender; nameInput: string;
+  gender: Gender;
+  bodyProportion: BodyProportionType;
+  nameInput: string;
   onGenderChange: (g: Gender) => void;
   onNameChange: (v: string) => void;
-}> = ({ gender, nameInput, onGenderChange, onNameChange }) => (
+  onBodyProportionChange: (bp: BodyProportionType) => void;
+}> = ({ gender, bodyProportion, nameInput, onGenderChange, onNameChange, onBodyProportionChange }) => (
   <div>
     <SectionLabel>Name</SectionLabel>
     <div style={{
       background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(180,130,60,0.3)',
-      borderRadius: 7, padding: 4, marginBottom: 18,
+      borderRadius: 7, padding: 4, marginBottom: 6,
     }}>
       <input
         type="text" value={nameInput}
@@ -551,7 +649,7 @@ const IdentityTab: React.FC<{
         }}
       />
     </div>
-    <div style={{ fontSize: 10, color: '#556677', marginBottom: 20 }}>{nameInput.length}/24 characters</div>
+    <div style={{ fontSize: 10, color: '#556677', marginBottom: 18 }}>{nameInput.length}/24 characters</div>
 
     <SectionLabel>Gender</SectionLabel>
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 20 }}>
@@ -572,6 +670,38 @@ const IdentityTab: React.FC<{
       ))}
     </div>
 
+    <SectionLabel>Body Proportion</SectionLabel>
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 7, marginBottom: 20 }}>
+      {(['superhero', 'regular', 'teen'] as BodyProportionType[]).map(bp => {
+        const cfg = BODY_TYPES.find(b => b.id === bp && b.gender === gender)!;
+        const isSelected = bodyProportion === bp;
+        return (
+          <button
+            key={bp}
+            onClick={() => onBodyProportionChange(bp)}
+            style={{
+              padding: '12px 6px',
+              background: isSelected
+                ? 'linear-gradient(135deg,rgba(200,120,40,0.35),rgba(200,120,40,0.15))'
+                : 'rgba(255,255,255,0.04)',
+              border: isSelected ? '2px solid #c87820' : '2px solid rgba(255,255,255,0.08)',
+              borderRadius: 8, cursor: 'pointer',
+              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5,
+              fontFamily: 'inherit', transition: 'all 0.15s ease',
+            }}
+          >
+            <span style={{ fontSize: 22 }}>{cfg?.icon ?? '🧍'}</span>
+            <span style={{
+              fontSize: 9, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase',
+              color: isSelected ? '#e8a030' : '#8899aa',
+            }}>
+              {bp}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+
     <SectionLabel>Starting Gear</SectionLabel>
     <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 7, padding: 10, marginBottom: 4 }}>
       {['Basic Shirt', 'Basic Pants'].map(item => (
@@ -582,7 +712,7 @@ const IdentityTab: React.FC<{
         </div>
       ))}
       <div style={{ fontSize: 10, color: '#445566', marginTop: 6, lineHeight: 1.5 }}>
-        Additional gear is found and equipped from your inventory in-game.
+        Additional gear is found in-game.
       </div>
     </div>
   </div>
@@ -609,6 +739,7 @@ const AppearanceTab: React.FC<{
           border: faceShape === f.id ? '1px solid #c87820' : '1px solid rgba(255,255,255,0.08)',
           borderRadius: 5, color: faceShape === f.id ? '#e8a030' : '#8899aa',
           cursor: 'pointer', fontFamily: 'inherit', letterSpacing: '0.05em',
+          transition: 'all 0.12s ease',
         }}>
           {f.label}
         </button>
@@ -616,21 +747,13 @@ const AppearanceTab: React.FC<{
     </div>
 
     <SectionLabel>Height</SectionLabel>
-    <BodySlider
-      value={heightCm} min={155} max={200}
-      label={`${heightCm} cm`}
-      onChange={onHeightChange}
-    />
+    <BodySlider value={heightCm} min={155} max={200} label={`${heightCm} cm`} onChange={onHeightChange} />
     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#445566', marginBottom: 16, marginTop: 2 }}>
       <span>155 cm</span><span>200 cm</span>
     </div>
 
     <SectionLabel>Body Build</SectionLabel>
-    <BodySlider
-      value={build} min={0} max={100}
-      label={buildLabel(build)}
-      onChange={onBuildChange}
-    />
+    <BodySlider value={build} min={0} max={100} label={buildLabel(build)} onChange={onBuildChange} />
     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#445566', marginBottom: 16, marginTop: 2 }}>
       <span>Slim</span><span>Heavy</span>
     </div>
@@ -657,128 +780,236 @@ const AppearanceTab: React.FC<{
 
 const HairTab: React.FC<{
   styles: typeof HAIR_STYLES;
+  gender: Gender;
   selectedId: string;
   onChange: (id: string) => void;
-}> = ({ styles, selectedId, onChange }) => (
-  <div>
-    <SectionLabel>Hairstyle</SectionLabel>
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-      {styles.map(h => (
-        <button key={h.id} onClick={() => onChange(h.id)} style={{
-          padding: '12px 6px',
-          background: selectedId === h.id
-            ? 'linear-gradient(135deg,rgba(200,120,40,0.35),rgba(200,120,40,0.15))'
-            : 'rgba(255,255,255,0.04)',
-          border: selectedId === h.id ? '2px solid #c87820' : '2px solid rgba(255,255,255,0.08)',
-          borderRadius: 8, color: selectedId === h.id ? '#e8a030' : '#8899aa',
-          cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
-          fontFamily: 'inherit',
-        }}>
-          <span style={{ fontSize: 20 }}>{getHairIcon(h.label)}</span>
-          <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>{h.label}</span>
-        </button>
-      ))}
+}> = ({ styles, gender, selectedId, onChange }) => {
+  const visible = styles.filter(h => h.gender === 'both' || h.gender === gender);
+  return (
+    <div>
+      <SectionLabel>Hairstyle</SectionLabel>
+      <div style={{ fontSize: 10, color: '#556677', marginBottom: 10 }}>
+        {visible.length} styles available
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+        {visible.map(h => (
+          <button key={h.id} onClick={() => onChange(h.id)} style={{
+            padding: '10px 4px',
+            background: selectedId === h.id
+              ? 'linear-gradient(135deg,rgba(200,120,40,0.38),rgba(200,120,40,0.15))'
+              : 'rgba(255,255,255,0.04)',
+            border: selectedId === h.id ? '2px solid #c87820' : '2px solid rgba(255,255,255,0.07)',
+            borderRadius: 7, cursor: 'pointer',
+            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
+            fontFamily: 'inherit', transition: 'all 0.12s ease',
+          }}>
+            <span style={{ fontSize: 18 }}>{h.icon}</span>
+            <span style={{
+              fontSize: 8, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase',
+              color: selectedId === h.id ? '#e8a030' : '#778899',
+              textAlign: 'center', lineHeight: 1.2,
+            }}>
+              {h.label}
+            </span>
+          </button>
+        ))}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const StatsTab: React.FC<{
   stats: GrudgeStats;
   remaining: number;
   onAdjust: (key: keyof GrudgeStats, delta: number) => void;
   onReset: () => void;
-}> = ({ stats, remaining, onAdjust, onReset }) => (
-  <div>
-    <div style={{
-      background: remaining > 0 ? 'rgba(200,120,40,0.1)' : 'rgba(76,175,80,0.1)',
-      border: `1px solid ${remaining > 0 ? 'rgba(200,120,40,0.35)' : 'rgba(76,175,80,0.35)'}`,
-      borderRadius: 7, padding: '8px 12px', marginBottom: 12,
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-    }}>
-      <div>
-        <div style={{ fontSize: 10, color: '#8899aa', letterSpacing: '0.1em', textTransform: 'uppercase' }}>Points Remaining</div>
-        <div style={{ fontSize: 18, fontWeight: 900, color: remaining > 0 ? '#e8a030' : '#4caf50' }}>
-          {remaining} <span style={{ fontSize: 12, fontWeight: 400, color: '#667788' }}>/ {STAT_TOTAL_POINTS}</span>
+  onShowCatalog: () => void;
+}> = ({ stats, remaining, onAdjust, onReset, onShowCatalog }) => {
+  const spentPoints = computeSpentPoints(stats);
+
+  const rootNodes = SKILL_TREE.filter(n => !n.requires || n.requires.length === 0);
+
+  return (
+    <div>
+      <div style={{
+        background: remaining > 0 ? 'rgba(200,120,40,0.1)' : 'rgba(76,175,80,0.1)',
+        border: `1px solid ${remaining > 0 ? 'rgba(200,120,40,0.35)' : 'rgba(76,175,80,0.35)'}`,
+        borderRadius: 7, padding: '8px 12px', marginBottom: 10,
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+      }}>
+        <div>
+          <div style={{ fontSize: 9, color: '#8899aa', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+            Points Remaining
+          </div>
+          <div style={{ fontSize: 18, fontWeight: 900, color: remaining > 0 ? '#e8a030' : '#4caf50', lineHeight: 1.1 }}>
+            {remaining}
+            <span style={{ fontSize: 11, fontWeight: 400, color: '#667788' }}> / {STARTING_BUDGET}</span>
+          </div>
+          <div style={{ fontSize: 9, color: '#445566', marginTop: 2 }}>
+            Spent: {spentPoints} pts
+          </div>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 5, alignItems: 'flex-end' }}>
+          <button onClick={onReset} style={{
+            padding: '4px 10px', fontSize: 9, fontWeight: 700,
+            background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)',
+            borderRadius: 5, color: '#8899aa', cursor: 'pointer', fontFamily: 'inherit',
+            letterSpacing: '0.08em', textTransform: 'uppercase',
+          }}>
+            Reset
+          </button>
+          <button onClick={onShowCatalog} style={{
+            padding: '4px 10px', fontSize: 9, fontWeight: 700,
+            background: 'rgba(200,120,40,0.1)', border: '1px solid rgba(200,120,40,0.3)',
+            borderRadius: 5, color: '#c87820', cursor: 'pointer', fontFamily: 'inherit',
+            letterSpacing: '0.08em', textTransform: 'uppercase',
+          }}>
+            Perk Catalog
+          </button>
         </div>
       </div>
-      <button onClick={onReset} style={{
-        padding: '5px 12px', fontSize: 10, fontWeight: 700,
-        background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)',
-        borderRadius: 5, color: '#8899aa', cursor: 'pointer', fontFamily: 'inherit',
-        letterSpacing: '0.08em', textTransform: 'uppercase',
-      }}>
-        Reset
-      </button>
-    </div>
 
-    <div style={{ marginBottom: 6, fontSize: 10, color: '#445566', lineHeight: 1.5 }}>
-      Distribute {STAT_TOTAL_POINTS} points across 8 stats. Min {STAT_MIN} · Max {STAT_MAX} per stat.
-    </div>
+      <div style={{ fontSize: 9, color: '#445566', lineHeight: 1.5, marginBottom: 10 }}>
+        Next level cost doubles: 1→2=2pt, 2→3=4pt, 3→4=8pt, 4→5=16pt…
+      </div>
 
-    {STAT_META.map(sm => (
-      <StatRow
-        key={sm.key}
-        meta={sm}
-        value={stats[sm.key]}
-        remaining={remaining}
-        onAdjust={onAdjust}
-      />
-    ))}
-  </div>
-);
+      {STAT_META.map(sm => (
+        <StatRow
+          key={sm.key}
+          meta={sm}
+          value={stats[sm.key]}
+          remaining={remaining}
+          onAdjust={onAdjust}
+        />
+      ))}
+
+      <BadgesPanel stats={stats} />
+
+      <div style={{ marginTop: 12 }}>
+        <SectionLabel>Skill Unlock Preview</SectionLabel>
+        <div style={{ fontSize: 9, color: '#445566', marginBottom: 8 }}>
+          Root nodes accessible at start
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {rootNodes.map(node => {
+            const colors: Record<string, string> = {
+              strength: '#ff6b35', agility: '#69f0ae',
+              intelligence: '#4fc3f7', endurance: '#fff176', ability: '#ce93d8',
+            };
+            const color = colors[node.stat] ?? '#888';
+            return (
+              <div
+                key={node.id}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 8, padding: '5px 8px',
+                  background: 'rgba(255,255,255,0.03)', border: `1px solid ${color}22`,
+                  borderRadius: 5,
+                }}
+              >
+                <div style={{ width: 6, height: 6, borderRadius: '50%', background: color, flexShrink: 0 }} />
+                <span style={{ fontSize: 10, color: '#8899aa', flex: 1 }}>{node.name}</span>
+                <span style={{ fontSize: 9, color: color, textTransform: 'capitalize' }}>{node.stat}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const StatRow: React.FC<{
   meta: typeof STAT_META[0];
   value: number;
   remaining: number;
   onAdjust: (key: keyof GrudgeStats, delta: number) => void;
-}> = ({ meta, value, remaining, onAdjust }) => (
-  <div style={{
-    background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)',
-    borderRadius: 7, padding: '8px 10px', marginBottom: 6,
-  }}>
-    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 5 }}>
-      <div style={{ width: 8, height: 8, borderRadius: '50%', background: meta.color, flexShrink: 0 }} />
-      <span style={{ fontSize: 11, fontWeight: 800, color: meta.color, letterSpacing: '0.1em', width: 28 }}>{meta.abbr}</span>
-      <span style={{ fontSize: 11, color: '#aabbcc', flex: 1 }}>{meta.label}</span>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-        <button
-          onClick={() => onAdjust(meta.key, -1)}
-          disabled={value <= STAT_MIN}
-          style={{
-            width: 22, height: 22, borderRadius: 4, border: '1px solid rgba(255,255,255,0.12)',
-            background: 'rgba(255,255,255,0.05)', color: value <= STAT_MIN ? '#334455' : '#aabbcc',
-            cursor: value <= STAT_MIN ? 'default' : 'pointer', fontSize: 14, fontWeight: 700,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1,
-          }}
-        >−</button>
-        <span style={{ fontSize: 14, fontWeight: 800, color: meta.color, width: 18, textAlign: 'center' }}>{value}</span>
-        <button
-          onClick={() => onAdjust(meta.key, +1)}
-          disabled={value >= STAT_MAX || remaining <= 0}
-          style={{
-            width: 22, height: 22, borderRadius: 4, border: '1px solid rgba(255,255,255,0.12)',
-            background: 'rgba(255,255,255,0.05)',
-            color: (value >= STAT_MAX || remaining <= 0) ? '#334455' : '#aabbcc',
-            cursor: (value >= STAT_MAX || remaining <= 0) ? 'default' : 'pointer',
-            fontSize: 14, fontWeight: 700,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1,
-          }}
-        >+</button>
+}> = ({ meta, value, remaining, onAdjust }) => {
+  const nextCost   = costForNext(value);
+  const canIncrease = value < STAT_MAX && remaining >= nextCost;
+  const canDecrease = value > STAT_MIN;
+  const milestonePerks = value > 0
+    ? `${meta.abbr} ${value}: +perk`
+    : null;
+
+  return (
+    <div style={{
+      background: 'rgba(255,255,255,0.025)',
+      border: `1px solid ${value > 0 ? meta.color + '22' : 'rgba(255,255,255,0.06)'}`,
+      borderRadius: 7, padding: '8px 10px', marginBottom: 7,
+      transition: 'border-color 0.2s ease',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 5 }}>
+        <div style={{
+          width: 8, height: 8, borderRadius: '50%',
+          background: meta.color,
+          boxShadow: value > 0 ? `0 0 6px ${meta.color}88` : 'none',
+          flexShrink: 0,
+          transition: 'box-shadow 0.2s ease',
+        }} />
+        <span style={{ fontSize: 11, fontWeight: 800, color: meta.color, letterSpacing: '0.1em', width: 28 }}>{meta.abbr}</span>
+        <span style={{ fontSize: 11, color: '#aabbcc', flex: 1 }}>{meta.label}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          <button
+            onClick={() => onAdjust(meta.key, -1)}
+            disabled={!canDecrease}
+            style={{
+              width: 22, height: 22, borderRadius: 4, border: '1px solid rgba(255,255,255,0.12)',
+              background: 'rgba(255,255,255,0.05)', color: canDecrease ? '#aabbcc' : '#334455',
+              cursor: canDecrease ? 'pointer' : 'default',
+              fontSize: 14, fontWeight: 700,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1,
+            }}
+          >−</button>
+          <span style={{
+            fontSize: 14, fontWeight: 800, color: meta.color,
+            width: 18, textAlign: 'center',
+            textShadow: value > 0 ? `0 0 8px ${meta.color}66` : 'none',
+            transition: 'text-shadow 0.2s ease',
+          }}>
+            {value}
+          </span>
+          <button
+            onClick={() => onAdjust(meta.key, +1)}
+            disabled={!canIncrease}
+            style={{
+              width: 22, height: 22, borderRadius: 4, border: '1px solid rgba(255,255,255,0.12)',
+              background: 'rgba(255,255,255,0.05)',
+              color: canIncrease ? '#aabbcc' : '#334455',
+              cursor: canIncrease ? 'pointer' : 'default',
+              fontSize: 14, fontWeight: 700,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1,
+            }}
+          >+</button>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', gap: 3, marginBottom: 4 }}>
+        {Array.from({ length: STAT_MAX }).map((_, i) => (
+          <div key={i} style={{
+            flex: 1, height: 5, borderRadius: 3,
+            background: i < value ? meta.color : 'rgba(255,255,255,0.07)',
+            boxShadow: i < value ? `0 0 4px ${meta.color}44` : 'none',
+            transition: 'background 0.15s ease, box-shadow 0.15s ease',
+          }} />
+        ))}
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ fontSize: 9, color: '#445566', flex: 1 }}>{meta.desc}</div>
+        {value < STAT_MAX && (
+          <div style={{
+            fontSize: 9, color: remaining >= nextCost ? '#e8a030' : '#556677',
+            fontFamily: 'monospace', marginLeft: 8, flexShrink: 0,
+            background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
+            borderRadius: 4, padding: '1px 5px',
+          }}>
+            +1 = {nextCost}pt
+          </div>
+        )}
       </div>
     </div>
-    <div style={{ display: 'flex', gap: 3, marginBottom: 3 }}>
-      {Array.from({ length: STAT_MAX }).map((_, i) => (
-        <div key={i} style={{
-          flex: 1, height: 5, borderRadius: 3,
-          background: i < value ? meta.color : 'rgba(255,255,255,0.07)',
-          transition: 'background 0.1s ease',
-        }} />
-      ))}
-    </div>
-    <div style={{ fontSize: 10, color: '#445566', lineHeight: 1.4 }}>{meta.desc}</div>
-  </div>
-);
+  );
+};
 
 const BackgroundTab: React.FC<{
   selectedId: string;
@@ -786,7 +1017,7 @@ const BackgroundTab: React.FC<{
 }> = ({ selectedId, onChange }) => (
   <div>
     <div style={{ fontSize: 11, color: '#667788', marginBottom: 12, lineHeight: 1.6 }}>
-      Your background shapes your history and starting proficiencies. Stats are allocated separately.
+      Your origin shapes your history and starting proficiencies. Stats are allocated separately.
     </div>
     {BACKGROUNDS.map(bg => (
       <button key={bg.id} onClick={() => onChange(bg.id)} style={{
@@ -886,13 +1117,6 @@ const SectionLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   </div>
 );
 
-function getHairIcon(label: string): string {
-  const icons: Record<string, string> = {
-    Bald: '🧑', Buzzed: '✂️', Parted: '💇', Buns: '🎀', Long: '💁', Short: '💆', Beard: '🧔',
-  };
-  return icons[label] ?? '💇';
-}
-
 const CharacterSilhouette: React.FC<{ skinColor: string; hairColor: string; gender: Gender }> = ({ skinColor, hairColor, gender }) => (
   <div style={{ position: 'relative', width: 200, height: 360, userSelect: 'none' }}>
     <svg viewBox="0 0 220 380" style={{ width: '100%', height: '100%', filter: 'drop-shadow(0 0 18px rgba(200,120,40,0.2))' }}>
@@ -905,14 +1129,12 @@ const CharacterSilhouette: React.FC<{ skinColor: string; hairColor: string; gend
         </>
       )}
       <rect x="100" y="96" width="20" height="18" rx="4" fill={skinColor} />
-      {/* Shirt */}
       <path
         d={gender === 'female'
           ? 'M72 114 Q65 140 62 175 Q80 190 110 192 Q140 190 158 175 Q155 140 148 114 Q130 108 110 108 Q90 108 72 114Z'
           : 'M68 114 Q60 145 58 178 Q80 192 110 192 Q140 192 162 178 Q160 145 152 114 Q134 108 110 108 Q86 108 68 114Z'}
         fill="#2d3a2e"
       />
-      {/* Pants */}
       <path d="M63 192 Q60 230 62 310 Q72 314 86 310 Q92 270 110 250 Q128 270 134 310 Q148 314 158 310 Q160 230 157 192Z" fill="#3a3020" />
       <rect x="62" y="186" width="96" height="12" rx="3" fill="#2a1a0a" />
       <rect x="105" y="184" width="10" height="16" rx="2" fill="#c87820" />
