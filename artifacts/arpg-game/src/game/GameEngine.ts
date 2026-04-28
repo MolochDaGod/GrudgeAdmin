@@ -19,6 +19,7 @@ import { DebugPanel } from './DebugPanel';
 import { CombatFX } from './CombatFX';
 import { CharacterConfig, DEFAULT_CHARACTER_CONFIG } from './CharacterConfig';
 import { FogSystem } from './world/FogSystem';
+import { RainSystem } from './world/RainSystem';
 import { getFogOfWar } from './world/FogOfWar';
 import { getResourceSystem } from './world/ResourceSystem';
 import { getNPCManager } from './ai/NPCManager';
@@ -55,6 +56,7 @@ export class GameEngine {
   gamepad!: GamepadInput;
   debugPanel!: DebugPanel;
   fogSystem!: FogSystem;
+  rainSystem!: RainSystem;
 
   playerStats: PlayerStats;
   gameState: GameState;
@@ -121,7 +123,8 @@ export class GameEngine {
     // (player, enemies, props) BVH-raycast against the same world.
     setGroundScene(this.scene);
     // Fog aura — wraps the 100 m player bubble; also manages gloom atmosphere.
-    this.fogSystem = new FogSystem(this.scene);
+    this.fogSystem  = new FogSystem(this.scene);
+    this.rainSystem = new RainSystem(this.scene);
     // Initialise the resource system for this scene (singleton).
     getResourceSystem(this.scene);
     // Initialise the NPC manager's player-position array.
@@ -450,6 +453,9 @@ export class GameEngine {
     // ── Fog aura + gloom ─────────────────────────────────────────────────────
     this.fogSystem.update(dt, this.player.position, this.camera.position, nowSec);
 
+    // ── Rain ─────────────────────────────────────────────────────────────────
+    this.rainSystem.update(dt, this.camera.position, this.player.position.y);
+
     // ── Fog of war — reveal around player ────────────────────────────────────
     getFogOfWar().reveal(this.player.position.x, this.player.position.z);
 
@@ -617,6 +623,7 @@ export class GameEngine {
     document.removeEventListener('keydown', this.handleMenuKey);
     this.bullets.forEach(b => { this.scene.remove(b.mesh); (b.mesh.material as THREE.Material).dispose(); });
     this.bullets = [];
+    if (this.rainSystem) this.rainSystem.dispose();
     if (this.player) this.player.dispose();
     this.abilitySystem.dispose();
     if (this.enemyManager) this.enemyManager.dispose();
