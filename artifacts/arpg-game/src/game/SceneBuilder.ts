@@ -83,8 +83,10 @@ export class SceneBuilder {
     this.glbLocationsReady = this.glbLocations.loadAll(
       import.meta.env.BASE_URL,
       (loaded, total) => {
-        // 0.025 per GLB × 4 = 0.10 total loading budget for locations
-        this.assets.onProgress?.(loaded / total * 0.10, `locations (${loaded}/${total})`);
+        // Additive stage: locations occupy the 0.90–1.00 slice so progress
+        // never regresses after textures/characters reach ~1.0.
+        const stage = 0.90 + (loaded / total) * 0.10;
+        this.assets.onProgress?.(stage, `locations (${loaded}/${total})`);
       },
     );
     await this.glbLocationsReady;
