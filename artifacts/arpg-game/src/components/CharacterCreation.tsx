@@ -742,7 +742,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
           onClick={() => setShowPerkCatalog(false)}
         >
           <div style={{ width: 640, maxHeight: '80vh', overflow: 'auto' }} onClick={e => e.stopPropagation()}>
-            <PerkTierCatalog />
+            <PerkTierCatalog stats={config.stats} />
             <button
               onClick={() => setShowPerkCatalog(false)}
               style={{
