@@ -81,6 +81,8 @@ export class TerrainBuilder {
     arena.position.y = 0.02;
     arena.receiveShadow = true;
     arena.layers.enable(LAYERS.WORLD);
+    // Walkable surface — let GroundSampler raycasts find it.
+    arena.layers.enable(LAYERS.GROUND);
     this.scene.add(arena);
     this.arenaMesh = arena;
   }

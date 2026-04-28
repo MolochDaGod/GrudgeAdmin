@@ -15,6 +15,12 @@ export class SceneBuilder {
   private terrain: TerrainBuilder;
   private chunks: TerrainChunkManager;
   private markers: ArenaMarkers;
+  /** The shadow-casting key light. Repositioned each frame to keep the
+   *  shadow camera frustum centred on the player — see followPlayer(). */
+  private sun!: THREE.DirectionalLight;
+  /** Local offset from the player to the sun, preserves the warm-angle
+   *  morning-light look while the player roams. */
+  private sunOffset = new THREE.Vector3(50, 80, 50);
 
   constructor(scene: THREE.Scene, assets: AssetManager) {
     this.scene = scene;
@@ -58,6 +64,24 @@ export class SceneBuilder {
   }
 
   /** Stream terrain chunks around the player every frame. */
+  /**
+   * Repositions the sun + its shadow camera target to track the player.
+   * The sun keeps its high-angle morning offset (so the shadows stay long
+   * and warm), but the shadow frustum's centre moves with the action,
+   * which means our ±70m shadow camera always covers the player no
+   * matter how far they walk into the streamed terrain.
+   */
+  followPlayer(playerX: number, playerY: number, playerZ: number) {
+    if (!this.sun) return;
+    this.sun.target.position.set(playerX, playerY, playerZ);
+    this.sun.target.updateMatrixWorld();
+    this.sun.position.set(
+      playerX + this.sunOffset.x,
+      playerY + this.sunOffset.y,
+      playerZ + this.sunOffset.z,
+    );
+  }
+
   updateStreaming(playerX: number, playerZ: number) {
     this.chunks.update(playerX, playerZ);
   }
@@ -83,7 +107,10 @@ export class SceneBuilder {
     hemi.position.set(0, 50, 0);
     this.scene.add(hemi);
 
-    // KEY: warm sun
+    // KEY: warm sun. Both the light and its target follow the player at
+    // runtime (see `followPlayer()`), so the shadow camera frustum stays
+    // centred on the action — without this, shadows vanish as soon as
+    // the player walks past ±70m.
     const sun = new THREE.DirectionalLight(0xffb070, 1.6);
     sun.position.set(50, 80, 50);
     sun.castShadow = true;
@@ -100,6 +127,7 @@ export class SceneBuilder {
     sun.shadow.radius = 4;
     this.scene.add(sun);
     this.scene.add(sun.target);
+    this.sun = sun;
 
     // FILL: cool moon, opposite side, no shadows (cheap)
     const fill = new THREE.DirectionalLight(0x6688cc, 0.55);

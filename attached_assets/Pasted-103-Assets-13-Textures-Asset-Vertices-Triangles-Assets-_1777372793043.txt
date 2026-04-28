@@ -1,0 +1,174 @@
+103 Assets
+
+13 Textures
+
+Asset	Vertices	Triangles	Assets
+Vertices	Triangles
+Ammo .308
+200	376
+Apple
+64
+106
+Ammo 9mm
+436	824	Apple002
+54
+97
+Arrow
+74	80	Backpack2
+2.164
+3.970
+Backpack	1.430	2.604	Boat
+366
+624
+Bandage	68	126	Boots
+468
+676
+Baseball Bat	72	140	Bottle
+90
+176
+Baseball Bat Nails	360	572	Bottle001
+90
+176
+Bush	312	312	Bottle002
+100
+196
+Campfire	387	664	Bottle003
+90
+176
+Canteen	106	184	Bottle004
+110
+216
+Clock 9mm
+388	730	Branch001
+47
+90
+Compass	72	128	Branch002
+39
+74
+Crowbar	53	102	Bucket
+114
+202
+Cup	70	126	Candles
+281
+532
+Fire Axe	83	154	ChopedWood
+216
+364
+Flashlight	180	348	Cleaver
+93
+166
+Foodcan	90	176	ClimbingPick
+195
+378
+Foodcan Open	100	176	CoockingRack
+275
+534
+Grass	112	56	DirtCliff
+109
+173
+Hatchet	62	116	DryingRack
+224
+428
+Hunting Rifle	547	986	DuckTape
+76
+148
+Jerrycan	266	504	Fence001
+363
+706
+Knife	135	264	Fence002
+154
+300
+Machete	126	229	FirstAid
+152
+262
+Meat	97	190	Fish
+267
+475
+Oak Tree
+1.376	1.562	FishFile
+63
+122
+Pan	42	73	FishFileCoocked
+96
+188
+Pine Tree
+879	879	FishingRod
+265
+458
+Plant	10	6	FoodBackpack
+1.364
+2.497
+Plastic Bottle	120	236	GlowStick
+45
+80
+Radio	100	170	Hammer
+64
+116
+Recurve Bow
+192	354	Karabiner001
+126
+256
+Rock 001
+31	58	Karabiner002
+85
+166
+Rock 002
+30	56	Lighter
+207
+399
+Rock 003
+77	150	MakeshiftBed
+348
+552
+Rock 004
+67	130	Mushroom001
+64
+117
+Shelter	213	338	Mushroom002
+276
+496
+Sleeping Bag	135	226	Mushroom003
+64
+117
+Small Dry Grass
+80	40	Paddle
+35
+59
+Survivor Female
+2.957	5.659	Pickaxe
+78
+148
+Tent Blue
+144	185	Plant001
+135
+120
+Tent Green
+144	185	Plant002
+92
+88
+Torch	61	118	Plant003
+105
+84
+Tree Trunk1	182	328	Plant004
+105
+84
+
+
+
+Plant005
+105
+84
+Plant006	51	44
+Plant007	357	308
+PlateEmpty	39	74
+PlateFull	134	202
+PotLarge	156	264
+PotSmall	156	264
+Quiver	145	270
+Rock005	70	136
+Rock006	65	126
+Rock007	106	208
+Saw	108	210
+Shovle	145	278
+Survivor Male	1.892	3.674
+TreeTrunk	75	136

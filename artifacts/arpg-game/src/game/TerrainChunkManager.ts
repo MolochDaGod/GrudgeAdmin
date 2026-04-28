@@ -104,6 +104,15 @@ export class TerrainChunkManager {
     mesh.position.set(baseX, 0, baseZ);
     mesh.receiveShadow = true;
     mesh.layers.enable(LAYERS.WORLD);
+    // Walkable surface — GroundSampler downward-raycasts on this layer.
+    mesh.layers.enable(LAYERS.GROUND);
+    // Build the BVH once per chunk so per-frame ground queries stay
+    // O(log n) instead of O(n triangles). `buildBVHsForScene()` runs
+    // once at startup and won't see chunks streamed in later, so we do
+    // it inline here. `computeBoundsTree` is a prototype patch installed
+    // by `installBVH()` in BVHRaycast.ts.
+    type WithBVH = THREE.BufferGeometry & { computeBoundsTree?: () => void };
+    (geo as WithBVH).computeBoundsTree?.();
     this.scene.add(mesh);
     this.chunks.set(`${cx},${cz}`, { cx, cz, mesh });
   }

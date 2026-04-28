@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Enemy } from './types';
 import { AssetManager, ENEMY_DEFS } from './AssetManager';
 import { sampleTerrainHeight } from './TerrainBuilder';
+import { groundY as groundFloor } from './GroundSampler';
 
 const ENEMY_TYPE_KEYS = ENEMY_DEFS.map(d => d.key);
 
@@ -54,14 +55,17 @@ export class EnemyManager {
 
     const enemyTypeKey = ENEMY_TYPE_KEYS[Math.floor(Math.random() * ENEMY_TYPE_KEYS.length)];
     const group = new THREE.Group();
-    group.position.set(x, sampleTerrainHeight(x, z), z);
+    group.position.set(x, groundFloor(x, z), z);
 
     const loaded = this.assetManager?.cloneEnemyTemplate(enemyTypeKey);
 
     if (loaded) {
-      const { group: modelGroup, mixer, animations } = loaded;
+      const { group: modelGroup, mixer, animations, footOffsetY } = loaded;
 
-      modelGroup.position.y = 0;
+      // Plant feet at y=0 in the wrapper group's local frame. Without
+      // the bbox-derived offset the FBX hip origin lands at the terrain
+      // and the model is buried up to the waist.
+      modelGroup.position.y = footOffsetY;
       group.add(modelGroup);
 
       if (mixer && animations.length > 0) {
@@ -232,7 +236,10 @@ export class EnemyManager {
       // sink into hills or float over valleys when they wander out of the
       // flat arena. (Death animation overrides this — see _deathSinkY.)
       if (enemy.mesh.userData.deathTimer == null) {
-        pos.y = sampleTerrainHeight(pos.x, pos.z);
+        // BVH raycast against the actual terrain mesh — same source the
+        // player uses, so units never visually drift relative to each
+        // other on slopes or chunk seams.
+        pos.y = groundFloor(pos.x, pos.z);
       }
 
       if (enemy.state === 'attack') {

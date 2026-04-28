@@ -4,6 +4,25 @@ import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 
+/**
+ * Compute the Y offset needed to plant a model's lowest point at y=0
+ * inside its parent group. Returns `-bbox.min.y` so callers can do
+ * `model.position.y = footOffsetY` and have feet sit on the ground.
+ *
+ * Internally uses Box3.setFromObject which traverses every child mesh
+ * and accumulates world-space bounds, so any per-mesh translation/scale
+ * baked into the rig is included. Must be called *after* any group-level
+ * `.scale.setScalar(...)` so the bbox is in final units.
+ */
+function computeFootOffset(group: THREE.Object3D): number {
+  // Make sure transforms are flushed to world matrices before the bbox
+  // pass — Box3.setFromObject reads world matrices, not local positions.
+  group.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(group);
+  if (!isFinite(box.min.y)) return 0;
+  return -box.min.y;
+}
+
 export interface EnemyModelDef {
   key: string;
   fbxPath: string;
@@ -18,11 +37,20 @@ export interface LoadedEnemyTemplate {
   animations: THREE.AnimationClip[];
   scale: number;
   yOffset: number;
+  /**
+   * Distance to add to the model's local Y so its lowest point sits at
+   * y=0 in its parent group. Computed once from the model's bounding box
+   * after `.scale` has been applied. Without this, FBX/GLB rigs whose
+   * origin is at the hips end up half-buried when planted at the ground.
+   */
+  footOffsetY: number;
 }
 
 export interface LoadedPlayerTemplate {
   group: THREE.Group;
   animations: THREE.AnimationClip[];
+  /** See LoadedEnemyTemplate.footOffsetY. */
+  footOffsetY: number;
 }
 
 export interface TextureLoadOpts {
@@ -264,8 +292,13 @@ export class AssetManager {
         );
         for (const c of rest) if (c) merged.push(c);
 
-        this.playerTemplate = { group, animations: merged };
-        console.log('[AssetManager] Player locomotion loaded:', merged.map((c) => c.name).join(', '));
+        const footOffsetY = computeFootOffset(group);
+        this.playerTemplate = { group, animations: merged, footOffsetY };
+        console.log(
+          '[AssetManager] Player locomotion loaded:',
+          merged.map((c) => c.name).join(', '),
+          `(footOffsetY=${footOffsetY.toFixed(3)})`,
+        );
       } catch (err) {
         console.warn('[AssetManager] Player locomotion failed (using procedural fallback):', err);
       }
@@ -324,11 +357,15 @@ export class AssetManager {
             }
           });
 
+          // Measured *after* scale.setScalar above, so the bbox is in
+          // post-scale local units. Saves us from re-measuring per spawn.
+          const footOffsetY = computeFootOffset(fbx);
           this.enemyTemplates.set(def.key, {
             group: fbx,
             animations: fbx.animations,
             scale: def.scale,
             yOffset: def.yOffset,
+            footOffsetY,
           });
           resolve();
         },
@@ -420,7 +457,12 @@ export class AssetManager {
     });
   }
 
-  clonePlayerTemplate(): { group: THREE.Group; mixer: THREE.AnimationMixer | null; animations: THREE.AnimationClip[] } | null {
+  clonePlayerTemplate(): {
+    group: THREE.Group;
+    mixer: THREE.AnimationMixer | null;
+    animations: THREE.AnimationClip[];
+    footOffsetY: number;
+  } | null {
     if (!this.playerTemplate) return null;
     // SkeletonUtils.clone is required for SkinnedMesh — the default
     // Object3D.clone() copies bone Object3Ds but leaves the cloned
@@ -431,20 +473,33 @@ export class AssetManager {
     const mixer = this.playerTemplate.animations.length > 0
       ? new THREE.AnimationMixer(cloned)
       : null;
-    return { group: cloned, mixer, animations: this.playerTemplate.animations };
+    return {
+      group: cloned,
+      mixer,
+      animations: this.playerTemplate.animations,
+      footOffsetY: this.playerTemplate.footOffsetY,
+    };
   }
 
-  cloneEnemyTemplate(key: string): { group: THREE.Group; mixer: THREE.AnimationMixer | null; animations: THREE.AnimationClip[] } | null {
+  cloneEnemyTemplate(key: string): {
+    group: THREE.Group;
+    mixer: THREE.AnimationMixer | null;
+    animations: THREE.AnimationClip[];
+    footOffsetY: number;
+  } | null {
     const template = this.enemyTemplates.get(key);
     if (!template) return null;
-    const cloned = template.group.clone(true);
-    cloned.traverse((child) => {
-      if (child instanceof THREE.SkinnedMesh) {
-        child.bind(child.skeleton, child.bindMatrix);
-      }
-    });
+    // SkeletonUtils handles SkinnedMesh skeleton remapping automatically
+    // (see clonePlayerTemplate for why this matters). The previous manual
+    // re-bind worked for some FBX rigs but mis-rendered others.
+    const cloned = SkeletonUtils.clone(template.group) as THREE.Group;
     const mixer = template.animations.length > 0 ? new THREE.AnimationMixer(cloned) : null;
-    return { group: cloned, mixer, animations: template.animations };
+    return {
+      group: cloned,
+      mixer,
+      animations: template.animations,
+      footOffsetY: template.footOffsetY,
+    };
   }
 
   getLoadedEnemyKeys(): string[] {

@@ -5,6 +5,7 @@ import { EnemyManager } from './EnemyManager';
 import { AbilitySystem } from './AbilitySystem';
 import { AssetManager } from './AssetManager';
 import { installBVH, buildBVHsForScene } from './BVHRaycast';
+import { setGroundScene } from './GroundSampler';
 import { PerfMonitor } from './PerfMonitor';
 import { PlayerStats, GameState } from './types';
 import { INITIAL_PLAYER_STATS, KEYBINDS, ABILITIES } from './constants';
@@ -107,6 +108,9 @@ export class GameEngine {
     this.gamepad = new GamepadInput(canvas);
 
     this.scene = new THREE.Scene();
+    // Register the scene with the central ground sampler so all systems
+    // (player, enemies, props) BVH-raycast against the same world.
+    setGroundScene(this.scene);
     // Far plane = 240m. Together with FogExp2 set to fade by ~200m, this
     // gives a hard cap on what the GPU rasterises and pairs with the
     // chunked terrain (5×5 chunks ≈ 640m radius, plenty of headroom).
@@ -410,6 +414,13 @@ export class GameEngine {
     // the player hasn't crossed a chunk boundary, so this is essentially
     // free most frames.
     this.sceneBuilder?.updateStreaming(this.player.position.x, this.player.position.z);
+    // Keep the shadow-casting sun centred on the player so shadows don't
+    // pop out of view at ±70m from the world origin.
+    this.sceneBuilder?.followPlayer(
+      this.player.position.x,
+      this.player.position.y,
+      this.player.position.z,
+    );
     this.enemyManager.update(dt, this.player.position, this.wave);
 
     const activeWeapon = this.player.equippedWeapons[this.player.activeWeaponIndex];

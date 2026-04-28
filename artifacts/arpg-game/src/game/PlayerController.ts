@@ -5,6 +5,7 @@ import { AssetManager } from './AssetManager';
 import { Inventory } from './Inventory';
 import { ThirdPersonCamera, TUNING_THIRD_PERSON, TUNING_ARPG } from './ThirdPersonCamera';
 import { sampleTerrainHeight } from './TerrainBuilder';
+import { groundY as groundFloor } from './GroundSampler';
 import { LocomotionAnimator } from './LocomotionAnimator';
 
 /** Player capsule height — `this.position.y` sits this far above the feet. */
@@ -132,7 +133,15 @@ export class PlayerController {
         this.modelAnimations = loaded.animations;
 
         this.modelGroup.scale.setScalar(1.0);
-        this.modelGroup.position.y = 0;
+        // Plant feet at y=0 in playerGroup local space. The bbox-derived
+        // offset puts the model's lowest vertex on the ground instead of
+        // its hips (which is where Mixamo/FBX origins typically sit).
+        this.modelGroup.position.y = loaded.footOffsetY;
+        // Mixamo characters bind facing +Z, but our `getForwardDir`
+        // returns -Z (camera-style "into the screen") at yaw=0. Without
+        // this 180° flip the body would face away from the movement
+        // direction whenever the player presses W.
+        this.modelGroup.rotation.y = Math.PI;
         this.playerGroup.add(this.modelGroup);
 
         // Build the directional locomotion blender if we got a mixer +
@@ -728,7 +737,11 @@ export class PlayerController {
    * supporting jumps and arc'd falls.
    */
   private handleGravity(dt: number) {
-    const groundY = sampleTerrainHeight(this.position.x, this.position.z) + PLAYER_HEIGHT;
+    // Use the BVH-raycast ground sampler — it returns the actual visual
+    // surface height (terrain mesh triangles), which can drift slightly
+    // from the analytic noise at chunk seams. Falls back to analytic
+    // when no scene is registered or no surface is hit.
+    const groundY = groundFloor(this.position.x, this.position.z) + PLAYER_HEIGHT;
 
     if (!this.isGrounded) {
       this.jumpVelocity -= GRAVITY * dt;
@@ -789,7 +802,10 @@ export class PlayerController {
     // this the model gets buried whenever the player walks onto a hill,
     // because the body geometry is built with feet at local y=0.
     this.playerGroup.position.copy(this.position);
-    this.playerGroup.position.y = sampleTerrainHeight(this.position.x, this.position.z);
+    // Visual feet anchor to the actual rendered terrain surface, not the
+    // analytic noise — any tiny mismatch between the two (vertex shading
+    // interpolation, chunk seams) shows up as floating/sinking.
+    this.playerGroup.position.y = groundFloor(this.position.x, this.position.z);
     this.playerGroup.rotation.y = this.yaw;
 
     if (this.useRealModel) return;
@@ -852,7 +868,7 @@ export class PlayerController {
       // settles) it can be 0, which would put the camera underground. Sampling
       // the terrain here is also robust against any drift between the logical
       // y and the visual ground.
-      const groundY = sampleTerrainHeight(this.position.x, this.position.z);
+      const groundY = groundFloor(this.position.x, this.position.z);
       this.fpCamera.position.set(
         this.position.x,
         groundY + EYE_HEIGHT,

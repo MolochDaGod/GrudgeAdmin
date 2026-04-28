@@ -26,6 +26,13 @@ export const LAYERS = {
   VFX: 4,
   /** Debug visualizers (axes, BVH wireframes, hit volumes). */
   DEBUG: 5,
+  /**
+   * Walkable ground only — terrain chunks + arena floor. Strict subset of
+   * WORLD, used by GroundSampler so a downward raycast under a tree hits
+   * the dirt, not the canopy. Props/walls/rocks are deliberately excluded
+   * even though they render in WORLD for camera occlusion.
+   */
+  GROUND: 6,
 } as const;
 
 /** Tag a single object with a layer (single channel). Disables DEFAULT. */
@@ -66,3 +73,5 @@ export function buildMask(...layers: number[]): number {
 export const MASK_WORLD = buildMask(LAYERS.WORLD);
 /** Mask covering bullets' valid hit targets. */
 export const MASK_HITTABLE = buildMask(LAYERS.WORLD, LAYERS.ENEMIES);
+/** Mask covering walkable ground only — for foot-anchoring raycasts. */
+export const MASK_GROUND = buildMask(LAYERS.GROUND);
