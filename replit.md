@@ -36,6 +36,14 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
   - Player: Retro Survivors GLB (male_survivor_1.glb) with AnimationMixer support
   - Enemies: 6 Killers Pack FBX types (clown/doctor/masked/miner/scarecrow/seaexplorer) each with texture
   - Procedural fallback if model fails to load
+- **GPU Shader VFX — `src/game/NoiseSphereVFX.ts`:**
+  - Raymarched noise-sphere shader (adapted from Shadertoy fire-ball, optimised: 6 noise octaves / 12 march steps)
+  - Billboard PlaneGeometry that always faces camera; additive blending
+  - 7 presets: fire, ice, lightning, void, heal, damage, impact (all HDR-range uColor values)
+  - Fireball projectile now IS the noise sphere (replaces MeshBasicMaterial); fire trail spawns small flashes
+  - Berserker rage → red damage sphere burst; Lightning strike → lightning sphere at impact; Shield bash → white impact flash
+  - Damage taken from enemies → red damage flash at player position
+  - `flash()` for one-shot bursts, `kill()` for early cleanup, `dispose()` for GPU free
 - **Three.js Best Practices Applied:**
   - AssetManager: LoadingManager, GLTFLoader, FBXLoader, model template caching & cloning
   - MeshStandardMaterial (PBR) throughout, replacing MeshLambertMaterial

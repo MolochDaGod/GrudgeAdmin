@@ -134,7 +134,7 @@ export class GameEngine {
     this.assetManager.buildEnvironment();
     this.scene.environment = this.assetManager.envMap;
 
-    this.abilitySystem = new AbilitySystem(this.scene);
+    this.abilitySystem = new AbilitySystem(this.scene, this.camera);
     this.abilitySystem.onAbilityUsed = (id, remaining) => {
       this.onAbilityCooldown?.(id, remaining);
     };
@@ -519,6 +519,12 @@ export class GameEngine {
       this.player.takeDamage(enemyDamage);
       this.audio.play('damage');
       this.onStatsUpdate?.(this.playerStats);
+      // Noise sphere damage flash at player position
+      this.abilitySystem.flashNoiseSphere(
+        this.player.position.clone().add(new THREE.Vector3(0, 1, 0)),
+        'damage',
+        0.6,
+      );
     }
 
     const activeEnemies = this.enemyManager.enemies.filter(e => e.state !== 'dead');

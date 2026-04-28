@@ -2,22 +2,53 @@ import * as THREE from 'three';
 import { AbilityDef, Projectile, ParticleEffect } from './types';
 import { ABILITIES } from './constants';
 import { ExplosionVFX } from './ExplosionVFX';
+import { NoiseSphereVFX, NoiseSpherePreset } from './NoiseSphereVFX';
 
 export class AbilitySystem {
   scene: THREE.Scene;
+  camera: THREE.Camera;
   abilities: AbilityDef[];
   cooldowns: Record<string, number> = {};
   projectiles: Projectile[] = [];
   particles: ParticleEffect[] = [];
   explosions: ExplosionVFX;
+  noiseSpheres: NoiseSphereVFX;
 
   onAbilityUsed: ((id: string, remaining: number) => void) | null = null;
 
-  constructor(scene: THREE.Scene) {
-    this.scene = scene;
+  constructor(scene: THREE.Scene, camera: THREE.Camera) {
+    this.scene  = scene;
+    this.camera = camera;
     this.abilities = ABILITIES.map(a => ({ ...a }));
     this.abilities.forEach(a => { this.cooldowns[a.id] = 0; });
-    this.explosions = new ExplosionVFX(scene);
+    this.explosions  = new ExplosionVFX(scene);
+    this.noiseSpheres = new NoiseSphereVFX(scene);
+  }
+
+  /**
+   * Spawn a noise sphere at a world position.
+   * Returns the mesh — callers can reposition it (e.g. attach to a projectile).
+   */
+  spawnNoiseSphere(
+    pos: THREE.Vector3,
+    preset: NoiseSpherePreset,
+    radius = 1.0,
+    lifetime = 1.5,
+  ): THREE.Mesh {
+    return this.noiseSpheres.spawn(pos, { preset, radius, lifetime });
+  }
+
+  /**
+   * Immediately remove a noise sphere mesh from the scene and free its GPU
+   * resources. Call when a projectile hits before its natural lifetime ends.
+   */
+  killNoiseSphere(mesh: THREE.Mesh): void {
+    this.noiseSpheres.kill(mesh);
+  }
+
+  /** Spawn a brief flash at a world position — damage hits, impacts, etc. */
+  flashNoiseSphere(pos: THREE.Vector3, preset: NoiseSpherePreset, radius = 0.8): void {
+    this.noiseSpheres.flash(pos, preset, radius);
   }
 
   unlockAbility(abilityId: string) {
@@ -75,21 +106,21 @@ export class AbilitySystem {
   }
 
   private doFireball(pos: THREE.Vector3, fwd: THREE.Vector3, damage: number, onDamage: (d: number, aoe: boolean) => void) {
-    const geo = new THREE.SphereGeometry(0.25, 8, 8);
-    const mat = new THREE.MeshBasicMaterial({ color: 0xff6b35 });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.copy(pos).add(new THREE.Vector3(0, 1.4, 0));
+    const spawnPos = pos.clone().add(new THREE.Vector3(0, 1.4, 0));
 
-    // Glow
-    const glowGeo = new THREE.SphereGeometry(0.4, 8, 8);
-    const glowMat = new THREE.MeshBasicMaterial({ color: 0xff3300, transparent: true, opacity: 0.4 });
-    const glow = new THREE.Mesh(glowGeo, glowMat);
-    mesh.add(glow);
+    // Shader fire sphere billboard — the projectile mesh IS the noise sphere
+    const mesh = this.noiseSpheres.spawn(spawnPos, {
+      preset:   'fire',
+      radius:   0.55,
+      lifetime: 4.0,
+      fadeIn:   0.08,
+    });
 
-    const light = new THREE.PointLight(0xff6622, 3, 8);
+    // Environmental light cast by the fireball
+    const light = new THREE.PointLight(0xff6622, 4, 10);
     mesh.add(light);
 
-    this.scene.add(mesh);
+    this.scene.add(mesh);   // ensure in scene (spawn already adds it)
 
     const vel = fwd.clone().multiplyScalar(18).add(new THREE.Vector3(0, 1, 0));
     const projectile: Projectile = {
@@ -101,23 +132,34 @@ export class AbilitySystem {
     };
     this.projectiles.push(projectile);
 
-    // Trail
-    this.createTrail(mesh, 0xff6b35);
+    // Trail — small fire flashes every 60 ms
+    const interval = setInterval(() => {
+      if (!this.scene.children.includes(mesh)) { clearInterval(interval); return; }
+      this.noiseSpheres.flash(mesh.position.clone(), 'fire', 0.3);
+    }, 60);
+    setTimeout(() => clearInterval(interval), 3100);
   }
 
   private doShieldBash(pos: THREE.Vector3, fwd: THREE.Vector3, damage: number, onDamage: (d: number, aoe: boolean) => void) {
-    this.createImpactEffect(pos.clone().add(fwd.clone().multiplyScalar(2)).add(new THREE.Vector3(0, 1, 0)), 0x69f0ae);
+    const impactPos = pos.clone().add(fwd.clone().multiplyScalar(2)).add(new THREE.Vector3(0, 1, 0));
+    this.createImpactEffect(impactPos, 0x69f0ae);
+    // Noise sphere impact flash
+    this.noiseSpheres.flash(impactPos, 'impact', 0.9);
     onDamage(damage, false);
   }
 
   private doBerserkerEffect(pos: THREE.Vector3) {
     this.createSpinEffect(pos, 0xef5350);
+    // Large fire sphere burst around the player
+    this.noiseSpheres.spawn(pos.clone().add(new THREE.Vector3(0, 1, 0)), {
+      preset: 'damage', radius: 1.4, lifetime: 1.2, fadeIn: 0.06,
+    });
     // Red flame particles rising up
     const particleCount = 50;
     const geo = new THREE.BufferGeometry();
     const positions = new Float32Array(particleCount * 3);
     for (let i = 0; i < particleCount; i++) {
-      positions[i * 3] = pos.x + (Math.random() - 0.5);
+      positions[i * 3]     = pos.x + (Math.random() - 0.5);
       positions[i * 3 + 1] = pos.y + Math.random() * 3;
       positions[i * 3 + 2] = pos.z + (Math.random() - 0.5);
     }
@@ -129,24 +171,28 @@ export class AbilitySystem {
   }
 
   private doLightningStrike(pos: THREE.Vector3, fwd: THREE.Vector3, damage: number, onDamage: (d: number, aoe: boolean) => void) {
-    const strikePos = pos.clone().add(fwd.clone().multiplyScalar(8)).add(new THREE.Vector3(0, 0, 0));
+    const strikePos = pos.clone().add(fwd.clone().multiplyScalar(8));
 
     // Lightning bolt visual
-    const points = [];
+    const pts = [];
     for (let i = 0; i <= 8; i++) {
       const y = 20 - i * 2.5;
       const jitter = i < 8 ? (Math.random() - 0.5) * 0.8 : 0;
-      points.push(new THREE.Vector3(strikePos.x + jitter, y, strikePos.z + jitter));
+      pts.push(new THREE.Vector3(strikePos.x + jitter, y, strikePos.z + jitter));
     }
-    const geo = new THREE.BufferGeometry().setFromPoints(points);
-    const mat = new THREE.LineBasicMaterial({ color: 0xfff176, linewidth: 3 });
-    const bolt = new THREE.Line(geo, mat);
+    const geo  = new THREE.BufferGeometry().setFromPoints(pts);
+    const lmat = new THREE.LineBasicMaterial({ color: 0xfff176, linewidth: 3 });
+    const bolt = new THREE.Line(geo, lmat);
     this.scene.add(bolt);
 
     const light = new THREE.PointLight(0xfff176, 5, 20);
     light.position.copy(strikePos).setY(5);
     this.scene.add(light);
 
+    // Lightning noise sphere at impact
+    this.noiseSpheres.spawn(strikePos.clone().add(new THREE.Vector3(0, 0.5, 0)), {
+      preset: 'lightning', radius: 1.1, lifetime: 0.8, fadeIn: 0.04,
+    });
     this.createImpactEffect(strikePos, 0xfff176);
     onDamage(damage, false);
 
@@ -237,6 +283,8 @@ export class AbilitySystem {
           particles: 80,
           lifetime: 1.4,
         });
+        // If the projectile mesh was a noise sphere, kill it cleanly
+        this.noiseSpheres.kill(proj.mesh);
         this.scene.remove(proj.mesh);
         return false;
       }
@@ -244,6 +292,7 @@ export class AbilitySystem {
     });
 
     this.explosions.update(dt);
+    this.noiseSpheres.update(dt, this.camera);
 
     // Update particles
     this.particles = this.particles.filter(p => {
@@ -276,6 +325,8 @@ export class AbilitySystem {
             particles: 100,
             lifetime: 1.4,
           });
+          // Kill any noise-sphere that IS this projectile's mesh
+          this.noiseSpheres.kill(proj.mesh);
           this.scene.remove(proj.mesh);
           this.projectiles.splice(pi, 1);
           break;
@@ -289,8 +340,12 @@ export class AbilitySystem {
   }
 
   dispose() {
-    for (const proj of this.projectiles) this.scene.remove(proj.mesh);
+    for (const proj of this.projectiles) {
+      this.noiseSpheres.kill(proj.mesh);
+      this.scene.remove(proj.mesh);
+    }
     for (const p of this.particles) this.scene.remove(p.particles);
     this.explosions.dispose();
+    this.noiseSpheres.dispose();
   }
 }
