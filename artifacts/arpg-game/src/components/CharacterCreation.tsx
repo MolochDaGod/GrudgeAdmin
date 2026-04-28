@@ -1175,7 +1175,7 @@ const OutfitTab: React.FC<{
               transition: 'all 0.12s ease',
             }}
           >
-            <span style={{ fontSize: 22 }}>👕</span>
+            <span style={{ fontSize: 22 }}>{o.icon}</span>
             <span style={{
               fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase',
               color: selectedId === o.id ? '#e8a030' : '#8899aa', textAlign: 'center', lineHeight: 1.2,

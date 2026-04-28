@@ -271,6 +271,7 @@ export interface HairStyle {
 export interface OutfitPreset {
   id: string;
   label: string;
+  icon: string;
   gender: Gender;
   gltfPath: string;
   thumbnail?: string;
@@ -341,30 +342,30 @@ export const HAIR_STYLES: HairStyle[] = [
 ];
 
 export const FEMALE_OUTFITS: OutfitPreset[] = [
-  { id: 'Adventurer', label: 'Adventurer', gender: 'female', gltfPath: '/models/characters/female/Adventurer.gltf' },
-  { id: 'Casual',     label: 'Survivor',   gender: 'female', gltfPath: '/models/characters/female/Casual.gltf' },
-  { id: 'Formal',     label: 'Formal',     gender: 'female', gltfPath: '/models/characters/female/Formal.gltf' },
-  { id: 'Medieval',   label: 'Medieval',   gender: 'female', gltfPath: '/models/characters/female/Medieval.gltf' },
-  { id: 'Punk',       label: 'Punk',       gender: 'female', gltfPath: '/models/characters/female/Punk.gltf' },
-  { id: 'SciFi',      label: 'Sci-Fi',     gender: 'female', gltfPath: '/models/characters/female/SciFi.gltf' },
-  { id: 'Soldier',    label: 'Soldier',    gender: 'female', gltfPath: '/models/characters/female/Soldier.gltf' },
-  { id: 'Suit',       label: 'Elite',      gender: 'female', gltfPath: '/models/characters/female/Suit.gltf' },
-  { id: 'Witch',      label: 'Witch',      gender: 'female', gltfPath: '/models/characters/female/Witch.gltf' },
-  { id: 'Worker',     label: 'Engineer',   gender: 'female', gltfPath: '/models/characters/female/Worker.gltf' },
+  { id: 'Adventurer', label: 'Adventurer', icon: '⚔️',  gender: 'female', gltfPath: '/models/characters/female/Adventurer.gltf' },
+  { id: 'Casual',     label: 'Survivor',   icon: '🧥',  gender: 'female', gltfPath: '/models/characters/female/Casual.gltf' },
+  { id: 'Formal',     label: 'Formal',     icon: '👗',  gender: 'female', gltfPath: '/models/characters/female/Formal.gltf' },
+  { id: 'Medieval',   label: 'Medieval',   icon: '🏰',  gender: 'female', gltfPath: '/models/characters/female/Medieval.gltf' },
+  { id: 'Punk',       label: 'Punk',       icon: '⚡',  gender: 'female', gltfPath: '/models/characters/female/Punk.gltf' },
+  { id: 'SciFi',      label: 'Sci-Fi',     icon: '🚀',  gender: 'female', gltfPath: '/models/characters/female/SciFi.gltf' },
+  { id: 'Soldier',    label: 'Soldier',    icon: '🪖',  gender: 'female', gltfPath: '/models/characters/female/Soldier.gltf' },
+  { id: 'Suit',       label: 'Elite',      icon: '💼',  gender: 'female', gltfPath: '/models/characters/female/Suit.gltf' },
+  { id: 'Witch',      label: 'Witch',      icon: '🔮',  gender: 'female', gltfPath: '/models/characters/female/Witch.gltf' },
+  { id: 'Worker',     label: 'Engineer',   icon: '🔧',  gender: 'female', gltfPath: '/models/characters/female/Worker.gltf' },
 ];
 
 export const MALE_OUTFITS: OutfitPreset[] = [
-  { id: 'Adventurer',    label: 'Adventurer', gender: 'male', gltfPath: '/models/characters/male/Adventurer.gltf' },
-  { id: 'Beach',         label: 'Scout',      gender: 'male', gltfPath: '/models/characters/male/Beach.gltf' },
-  { id: 'Casual_2',      label: 'Survivor',   gender: 'male', gltfPath: '/models/characters/male/Casual_2.gltf' },
-  { id: 'Casual_Hoodie', label: 'Scavenger',  gender: 'male', gltfPath: '/models/characters/male/Casual_Hoodie.gltf' },
-  { id: 'Farmer',        label: 'Settler',    gender: 'male', gltfPath: '/models/characters/male/Farmer.gltf' },
-  { id: 'King',          label: 'Warlord',    gender: 'male', gltfPath: '/models/characters/male/King.gltf' },
-  { id: 'Punk',          label: 'Raider',     gender: 'male', gltfPath: '/models/characters/male/Punk.gltf' },
-  { id: 'Spacesuit',     label: 'Vanguard',   gender: 'male', gltfPath: '/models/characters/male/Spacesuit.gltf' },
-  { id: 'Suit',          label: 'Commander',  gender: 'male', gltfPath: '/models/characters/male/Suit.gltf' },
-  { id: 'Swat',          label: 'Enforcer',   gender: 'male', gltfPath: '/models/characters/male/Swat.gltf' },
-  { id: 'Worker',        label: 'Builder',    gender: 'male', gltfPath: '/models/characters/male/Worker.gltf' },
+  { id: 'Adventurer',    label: 'Adventurer', icon: '⚔️',  gender: 'male', gltfPath: '/models/characters/male/Adventurer.gltf' },
+  { id: 'Beach',         label: 'Scout',      icon: '🏖️', gender: 'male', gltfPath: '/models/characters/male/Beach.gltf' },
+  { id: 'Casual_2',      label: 'Survivor',   icon: '🧥',  gender: 'male', gltfPath: '/models/characters/male/Casual_2.gltf' },
+  { id: 'Casual_Hoodie', label: 'Scavenger',  icon: '🪝',  gender: 'male', gltfPath: '/models/characters/male/Casual_Hoodie.gltf' },
+  { id: 'Farmer',        label: 'Settler',    icon: '🌾',  gender: 'male', gltfPath: '/models/characters/male/Farmer.gltf' },
+  { id: 'King',          label: 'Warlord',    icon: '👑',  gender: 'male', gltfPath: '/models/characters/male/King.gltf' },
+  { id: 'Punk',          label: 'Raider',     icon: '💀',  gender: 'male', gltfPath: '/models/characters/male/Punk.gltf' },
+  { id: 'Spacesuit',     label: 'Vanguard',   icon: '🚀',  gender: 'male', gltfPath: '/models/characters/male/Spacesuit.gltf' },
+  { id: 'Suit',          label: 'Commander',  icon: '🕴️', gender: 'male', gltfPath: '/models/characters/male/Suit.gltf' },
+  { id: 'Swat',          label: 'Enforcer',   icon: '🛡️', gender: 'male', gltfPath: '/models/characters/male/Swat.gltf' },
+  { id: 'Worker',        label: 'Builder',    icon: '🔧',  gender: 'male', gltfPath: '/models/characters/male/Worker.gltf' },
 ];
 
 export const STARTING_MODEL: Record<Gender, string> = {
