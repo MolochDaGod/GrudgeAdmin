@@ -37,6 +37,7 @@ type Tab = 'identity' | 'appearance' | 'hair' | 'stats' | 'background';
 
 interface CharacterCreationProps {
   onComplete: (config: CharacterConfig) => void;
+  savedConfig?: CharacterConfig | null;
 }
 
 function hexToColor(hex: string): THREE.Color { return new THREE.Color(hex); }
@@ -78,7 +79,7 @@ function upgradeMaterials(scene: THREE.Group) {
   });
 }
 
-export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete }) => {
+export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete, savedConfig }) => {
   const canvasRef     = useRef<HTMLCanvasElement>(null);
   const rendererRef   = useRef<THREE.WebGLRenderer | null>(null);
   const sceneRef      = useRef<THREE.Scene | null>(null);
@@ -380,6 +381,22 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
               <span style={{ fontSize: 10, color: '#667788', fontWeight: 400 }}>/{STARTING_BUDGET}</span>
             </span>
           </div>
+          {savedConfig && (
+            <button
+              onClick={() => onComplete(savedConfig)}
+              style={{
+                background: 'rgba(30,60,90,0.7)',
+                color: '#7ecfff', border: '1px solid rgba(80,160,220,0.5)', borderRadius: 6,
+                padding: '9px 18px', fontSize: 12, fontWeight: 700,
+                letterSpacing: '0.1em', textTransform: 'uppercase', cursor: 'pointer',
+                boxShadow: '0 0 10px rgba(60,140,220,0.2)',
+                transition: 'box-shadow 0.2s ease',
+              }}
+              title={`Resume as ${savedConfig.name}`}
+            >
+              ↩ Load Previous Character
+            </button>
+          )}
           <button
             onClick={handleBeginSurvival}
             style={{
