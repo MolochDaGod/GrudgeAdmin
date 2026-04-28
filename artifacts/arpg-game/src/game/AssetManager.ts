@@ -255,47 +255,52 @@ export class AssetManager {
 
     return (async () => {
       try {
-        // First file is idle — it provides the skinned mesh.
-        const first = await loadOne(clipMap[0].path);
-        const group = first.scene;
+        // Load the actual visible character mesh (Survivor) AND the
+        // locomotion animation files in parallel. The Survivor GLB
+        // provides the skinned mesh + textures; the locomotion GLBs
+        // are stripped to just their animation clips. All share the
+        // standard Mixamo bone hierarchy, so clips bind cleanly.
+        const charPath = '/models/characters/male_survivor_1.glb';
+        const [character, ...animFiles] = await Promise.all([
+          loadOne(charPath),
+          ...clipMap.map((entry) => loadOne(entry.path).catch((err) => {
+            console.warn(`[AssetManager] Locomotion file ${entry.name} failed:`, err);
+            return null;
+          })),
+        ]);
+
+        const group = character.scene;
         group.traverse((child) => {
           if (child instanceof THREE.Mesh || child instanceof THREE.SkinnedMesh) {
             child.castShadow = true;
             child.receiveShadow = true;
             this.upgradeToStandard(child);
+            // Skinned meshes need their bounding sphere computed manually
+            // for raycasting / frustum culling to work after cloning.
+            if (child instanceof THREE.SkinnedMesh && child.geometry) {
+              child.geometry.computeBoundingBox();
+              child.geometry.computeBoundingSphere();
+            }
           }
         });
 
         const merged: THREE.AnimationClip[] = [];
-        // Take the first clip from idle.glb, rename it Idle.
-        if (first.animations[0]) {
-          const c = first.animations[0].clone();
-          c.name = 'Idle';
-          merged.push(this.stripRootMotion(c));
+        for (let i = 0; i < clipMap.length; i++) {
+          const entry = clipMap[i];
+          const file = animFiles[i];
+          // Prefer the standalone locomotion file; fall back to any
+          // animation that came embedded in the character GLB.
+          const src = file?.animations[0] ?? (i === 0 ? character.animations[0] : undefined);
+          if (!src) continue;
+          const cloned = src.clone();
+          cloned.name = entry.name;
+          merged.push(this.stripRootMotion(cloned));
         }
-
-        // Load the rest in parallel and pick clip[0] from each, rename.
-        const rest = await Promise.all(
-          clipMap.slice(1).map(async (entry) => {
-            try {
-              const g = await loadOne(entry.path);
-              const c = g.animations[0];
-              if (!c) return null;
-              const cloned = c.clone();
-              cloned.name = entry.name;
-              return this.stripRootMotion(cloned);
-            } catch (err) {
-              console.warn(`[AssetManager] Locomotion clip ${entry.name} failed:`, err);
-              return null;
-            }
-          }),
-        );
-        for (const c of rest) if (c) merged.push(c);
 
         const footOffsetY = computeFootOffset(group);
         this.playerTemplate = { group, animations: merged, footOffsetY };
         console.log(
-          '[AssetManager] Player locomotion loaded:',
+          `[AssetManager] Player loaded: ${charPath} +`,
           merged.map((c) => c.name).join(', '),
           `(footOffsetY=${footOffsetY.toFixed(3)})`,
         );

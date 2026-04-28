@@ -20,17 +20,17 @@ export interface CameraTuning {
 }
 
 export const TUNING_THIRD_PERSON: CameraTuning = {
-  idealOffset: new THREE.Vector3(0.6, 2.6, -4.0),
-  idealLookat: new THREE.Vector3(0, 1.5, 6),
-  follow: 6,
-  look: 8,
+  idealOffset: new THREE.Vector3(0.45, 1.85, -2.6),
+  idealLookat: new THREE.Vector3(0, 1.55, 3),
+  follow: 8,
+  look: 10,
 };
 
 export const TUNING_ARPG: CameraTuning = {
-  idealOffset: new THREE.Vector3(0, 7.5, -5.5),
-  idealLookat: new THREE.Vector3(0, 0.5, 4),
-  follow: 5,
-  look: 6,
+  idealOffset: new THREE.Vector3(0, 4.0, -3.8),
+  idealLookat: new THREE.Vector3(0, 1.2, 2),
+  follow: 6,
+  look: 7,
 };
 
 export class ThirdPersonCamera {

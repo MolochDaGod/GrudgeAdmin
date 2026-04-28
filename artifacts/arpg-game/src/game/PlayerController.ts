@@ -61,9 +61,9 @@ export class PlayerController {
   activeWeaponIndex: 0 | 1 = 0;
   weaponSwapCooldown: number = 0;
 
-  cameraMode: CameraMode = 'arpg';
+  cameraMode: CameraMode = 'third-person';
   cameraModes: CameraMode[] = ['first-person', 'third-person', 'arpg'];
-  cameraModeIndex: number = 2;
+  cameraModeIndex: number = 1;
 
   cameraAngleH: number = 0;
   cameraAngleV: number = 0.3;
@@ -137,6 +137,14 @@ export class PlayerController {
         // offset puts the model's lowest vertex on the ground instead of
         // its hips (which is where Mixamo/FBX origins typically sit).
         this.modelGroup.position.y = loaded.footOffsetY;
+        // One-time sanity log so we can see the actual rendered size of
+        // the player model relative to the world (1 unit ≈ 1 metre).
+        const bb = new THREE.Box3().setFromObject(this.modelGroup);
+        const sz = new THREE.Vector3(); bb.getSize(sz);
+        console.log(
+          `[PlayerController] Model bbox: ${sz.x.toFixed(2)} × ${sz.y.toFixed(2)} × ${sz.z.toFixed(2)} m`,
+          `(footOffsetY=${loaded.footOffsetY.toFixed(2)})`,
+        );
         // Mixamo characters bind facing +Z, but our `getForwardDir`
         // returns -Z (camera-style "into the screen") at yaw=0. Without
         // this 180° flip the body would face away from the movement
