@@ -4,6 +4,7 @@ import { CameraMode, PlayerStats, WeaponStats } from './types';
 import { WEAPONS, KEYBINDS } from './constants';
 import { AssetManager } from './AssetManager';
 import { ANIM, PRIMARY_ATTACK_CLIP, BLOCK_CLIP } from './AnimationRegistry';
+import { BackpackRenderer } from './BackpackRenderer';
 import { Inventory } from './Inventory';
 import { ThirdPersonCamera, TUNING_THIRD_PERSON, TUNING_ARPG } from './ThirdPersonCamera';
 import { sampleTerrainHeight } from './TerrainBuilder';
@@ -98,6 +99,7 @@ export class PlayerController {
   private currentAnimAction: THREE.AnimationAction | null = null;
   private useRealModel: boolean = false;
   private locomotion: LocomotionAnimator | null = null;
+  private backpack: BackpackRenderer | null = null;
   // Most recent locomotion input — set every frame in handleMovement so
   // updateLocomotion can blend without reading keys twice.
   private lastLocoForward: number = 0;
@@ -191,6 +193,14 @@ export class PlayerController {
     this.buildWeaponMesh();
     this.loadFPHands();
     this.setupInput();
+
+    if (this.inventory) {
+      this.backpack = new BackpackRenderer(
+        this.scene,
+        this.playerGroup,
+        this.inventory,
+      );
+    }
   }
 
   private playAnimation(name: string) {
@@ -752,6 +762,7 @@ export class PlayerController {
     }
     if (this.modelMixer) this.modelMixer.update(dt);
     if (this.fpHandsMixer) this.fpHandsMixer.update(dt);
+    this.backpack?.tick(dt, this.position, this.yaw);
   }
 
   private handleMouse(dt: number) {
