@@ -221,7 +221,7 @@ export class GameEngine {
     const abilityId = abilityKeys[e.code];
     if (!abilityId) return;
 
-    const fwd = this.player.getForwardDir().negate();
+    const fwd = this.player.getForwardDir();
 
     this.audio.play('cast');
 
@@ -296,7 +296,7 @@ export class GameEngine {
     if (!this.player) return;
     const weapon = this.player.equippedWeapons[this.player.activeWeaponIndex];
     const isShotgun = weapon.id === 'hellfire_shotgun';
-    const dir = this.player.getForwardDir().negate();
+    const dir = this.player.getForwardDir();
     if (spread > 0) {
       dir.x += (Math.random() - 0.5) * spread;
       dir.z += (Math.random() - 0.5) * spread;
@@ -446,7 +446,7 @@ export class GameEngine {
     // Per-combo-step parameters (arc, range, damage) come from the player.
     if (!isGun && this.player.isAttacking && this.player.meleeHitPending
         && this.player.attackTimer < this.player.attackAnimTimer * 0.6) {
-      const fwd = this.player.getForwardDir().negate();
+      const fwd = this.player.getForwardDir();
       const combo = this.player.getComboParams();
       const isHeavy = activeWeapon.type === 'axe' || activeWeapon.type === 'mace' || activeWeapon.range >= 3;
       const knockback = (isHeavy ? 7 : 3) * (combo.isFinisher ? 1.6 : 1);

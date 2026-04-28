@@ -487,7 +487,9 @@ export class PlayerController {
     const dx = (this.keys[KEYBINDS.MOVE_RIGHT] ? 1 : 0) - (this.keys[KEYBINDS.MOVE_LEFT] ? 1 : 0);
     const dz = (this.keys[KEYBINDS.MOVE_FORWARD] ? -1 : 0) + (this.keys[KEYBINDS.MOVE_BACKWARD] ? 1 : 0);
     this.rollDir.copy(forward.multiplyScalar(-dz)).add(right.multiplyScalar(dx));
-    if (this.rollDir.lengthSq() < 0.01) this.rollDir.copy(this.getForwardDir().negate());
+    // No directional input → default dodge is a quick step in the
+    // direction the player is currently facing/aiming (forward).
+    if (this.rollDir.lengthSq() < 0.01) this.rollDir.copy(this.getForwardDir());
     this.rollDir.normalize();
     this.stats.stamina = Math.max(0, this.stats.stamina - 20);
     this.onStatChange?.();
@@ -521,7 +523,9 @@ export class PlayerController {
     // (matches the GS feel in the reference). Decayed by friction in update().
     const isHeavy = weapon.type === 'axe' || weapon.type === 'mace' || weapon.range >= 3;
     const lungeSpeed = isHeavy ? 9 : 6;
-    this.lungeVelocity.copy(this.getForwardDir()).multiplyScalar(-lungeSpeed); // forward = -getForwardDir
+    // getForwardDir() now returns true forward (camera-into-screen),
+    // so just multiply by +lungeSpeed.
+    this.lungeVelocity.copy(this.getForwardDir()).multiplyScalar(lungeSpeed);
     this.lungeTimer = attackDuration * 0.4;
 
     this.playAnimation('Attack');
