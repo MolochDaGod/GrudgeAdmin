@@ -441,6 +441,11 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
 
   const activeBg = BACKGROUNDS.find(b => b.id === config.backgroundId);
 
+  const outfitList = config.gender === 'female' ? FEMALE_OUTFITS : MALE_OUTFITS;
+  const activeOutfitLabel = config.outfitId === 'none'
+    ? (BODY_TYPES.find(bt => bt.id === config.bodyProportion && bt.gender === config.gender)?.label ?? 'Default')
+    : (outfitList.find(o => o.id === config.outfitId)?.label ?? 'Default');
+
   const tabs: { id: Tab; label: string; icon: string }[] = [
     { id: 'identity',   label: 'Identity',   icon: '👤' },
     { id: 'appearance', label: 'Looks',       icon: '🎨' },
@@ -482,7 +487,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
             <div style={{ fontSize: 14, fontWeight: 700, color: '#e8d5b0' }}>{nameInput || 'Survivor'}</div>
             <div style={{ fontSize: 10, color: '#8899aa' }}>
               {config.gender === 'female' ? '♀ ' : '♂ '}
-              {activeBg?.label ?? 'No Origin'} · {heightLabel(config.heightCm)} · {buildLabel(config.build)}
+              {activeBg?.label ?? 'No Origin'} · {heightLabel(config.heightCm)} · {buildLabel(config.build)} · {activeOutfitLabel}
             </div>
           </div>
           <div style={{
