@@ -55,8 +55,19 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
   - `src/game/world/RoadSystem.ts` — Infinite Lands–style spline road system: A* on 48m grid (slope/water cost), CatmullRomCurve3 smoothing, terrain-hugging ribbon mesh
   - `sampleTerrainHeight()` in TerrainBuilder.ts now proxies to `worldHeight()` from WorldGen
 - Models location: `artifacts/arpg-game/public/models/`
-  - `characters/` - 4 Retro Survivor GLBs
-  - `enemies/clown|doctor|masked|miner|scarecrow|seaexplorer/` - FBX + texture.png
+  - `characters/` — 4 Retro Survivor GLBs + Casual M/F GLTF
+  - `enemies/` — Enemy GLBs
+  - `fists_fp.glb` — First-person fist hands model (active, loaded in PlayerController)
+  - `animations/universal/UAL1_Standard.glb` + `UAL2_Standard.glb` — Universal Animation Libraries
+  - `environment/kaykit_dungeon/` — 185 KayKit dungeon prop GLBs (walls, tiles, chests, weapons, scaffolds…)
+  - `props/resources/` — 76 KayKit ResourceBits GLTF (metals/fuel/wood/stone/textiles)
+  - `props/tools/` — 49 KayKit RPGTools GLTF (crafting tools/items)
+  - `props/containers/` — 8 BuildMaterials GLBs (barrel/chest/crate)
+  - `weapons/animated/knife|pistol|rifle/scene.gltf` — FP viewmodel GLTFs with PBR textures
+  - `weapons/` — Stylized_Guns.fbx + textures
+  - `survival/` — Survival item GLBs
+  - `hairstyles/` — ~12 hair mesh GLBs
+- **Full asset catalog:** `artifacts/arpg-game/ASSET_CATALOG.md` — documents all 40 source archives, what's web-ready, what needs conversion, and file locations within `public/`.
 
 ### API Server (`artifacts/api-server`)
 - Express 5 backend

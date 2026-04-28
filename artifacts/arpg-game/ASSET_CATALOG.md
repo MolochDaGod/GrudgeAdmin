@@ -1,0 +1,497 @@
+# Grudge Nexus — Asset Catalog
+*Last updated: April 28, 2026*
+
+All archives from `attached_assets/` have been extracted and cataloged here.
+Assets that are **web-ready** (GLB/GLTF) have been copied into `public/models/` and `public/icons/`.
+Assets in FBX/BLEND format are documented as **source-only** — they require conversion before use in Three.js.
+
+---
+
+## Table of Contents
+1. [In-Game Models (Currently Active)](#in-game-models-currently-active)
+2. [Characters](#characters)
+3. [Animations](#animations)
+4. [Environment & Props](#environment--props)
+5. [Weapons](#weapons)
+6. [Monsters / NPCs](#monsters--npcs)
+7. [Icons & UI Sprites](#icons--ui-sprites)
+8. [VFX](#vfx)
+9. [Raw Source Packs (Needs Conversion)](#raw-source-packs-needs-conversion)
+10. [Unconvertible / Reference Only](#unconvertible--reference-only)
+
+---
+
+## In-Game Models (Currently Active)
+**Location:** `public/models/`
+
+| File | Type | Description |
+|------|------|-------------|
+| `characters/Casual.gltf` | Character | Female survivor (default character creation preview) |
+| `characters/Casual_2.gltf` | Character | Male survivor (default character creation preview) |
+| `characters/male_survivor_1.glb` | Character | Male Survivor variant 1 – used in MainPanel preview |
+| `characters/Female Survivor 1.glb` | Character | Retro low-poly female survivor, 512×512 texture |
+| `characters/Female Survivor 2.glb` | Character | Retro low-poly female survivor variant 2 |
+| `characters/Male Survivor 1.glb` | Character | Retro low-poly male survivor |
+| `characters/Male Survivor 2.glb` | Character | Retro low-poly male survivor variant 2 |
+| `hairstyles/` | Hair meshes | ~12 hairstyle GLBs for CharacterCreation |
+| `animations/` | Locomotion | Mixamo FBX + GLB: Idle, Walk, Run, Strafe ×4, Turn ×2, Jump |
+| `base/` | Base mesh | Nude base rig used for outfit preview |
+| `enemies/` | Enemies | Spider, zombie-type enemy GLBs |
+| `weapons/` | Weapons | Stylized swords, axes, staffs |
+| `Stylized_Guns.fbx` | Weapons | Stylized gun pack (FBX, has BaseColor/Normal/Roughness PNG textures) |
+| `fists_fp.glb` | FP Hands | First-person hands + animations for FP combat mode |
+| `survival/` | Survival props | Loot, crafting objects |
+
+---
+
+## Characters
+
+### Retro Survivors Pack ★ Web-Ready GLB
+**Source:** `attached_assets/Retro_Survivors_(3)_1776383056875.zip`
+**Copied to:** `public/models/characters/`
+**Quality:** Low-poly stylized, 512×512 texture atlas per model
+**Poly count:** ~2 000–4 000 tris each
+
+| File | Gender | Texture |
+|------|--------|---------|
+| `Female Survivor 1 .glb` | F | `F Surv 1 512x512.png` |
+| `Female Survivor 2 .glb` | F | `F Surv 2 512x512.png` |
+| `Male Survivor 1 .glb` | M | `Surv 1 512x512.png` |
+| `Male Survivor 2 .glb` | M | `Surv 2 512x512.png` |
+
+---
+
+### Universal Base Characters ★ Source (GLTF/FBX)
+**Source:** `attached_assets/Universal_Base_Characters[Standard]_1777381797465.zip` (128 MB)
+**Status:** Source files, **not copied** to game yet (large — copy selectively)
+**Quality:** High-quality humanoid base with proper UVs, suitable for rigging
+**Formats:** `.gltf` (Godot/UE) + `.fbx` (Unity)
+
+| Model | Notes |
+|-------|-------|
+| `Superhero_Female_FullBody.gltf` | Full body female base, 18 hairstyle variants available |
+| `Superhero_Male_FullBody.gltf` | Full body male base, same hairstyle set |
+| **Hairstyles (shared M+F):** | Eyebrows_Female, Eyebrows_Regular, Hair_Beard, Hair_Buns, Hair_Buzzed, Hair_BuzzedFemale, Hair_Long, Hair_SimpleParted |
+
+> **Note:** Files are in `/tmp/asset_catalog/Universal_Base_Characters[Standard]/` — copy needed gltf files to `public/models/characters/universal_base/`.
+
+---
+
+### Ultimate Modular Men & Women ★ Source (FBX/GLTF)
+**Source:** `Ultimate_Modular_Men-_Feb_2022-20260428T125922Z-3-001_1777381802126.zip` (54 MB)
+         `Ultimate_Modular_Women_-_April_2022-20260428T125619Z-3-001_1777381136515.zip` (45 MB)
+**Status:** Source files in `/tmp/asset_catalog/`
+**Quality:** AAA-grade modular body part system, PBR textures
+**Formats:** `.gltf` (11 M / 10 F) + `.fbx` (72 M / 66 F) + `.blend` (25 M / 22 F)
+**Use case:** Full modular character customization — swap heads, torso, legs, arms per character.
+
+---
+
+### Low-Poly Character Customization Pack ★ Source (FBX)
+**Source:** `Low_Poly_-_Character_Customization_1776387704792.zip` (10 MB)
+**Status:** Source FBX — not web-ready
+**Content:** 40 FBX modular body parts + 145 PNG textures
+**Use case:** Alternative low-poly character builder
+
+---
+
+### Female / Male Lowpoly Mesh (7z)
+**Source:** `Female_Lowpoly_Mesh_1776382341990.7z`, `Male_lowpoly_Mesh_1776382339892.7z`
+**Extracted to:** `/tmp/asset_catalog/Female_Lowpoly_Mesh/`, `/tmp/asset_catalog/Male_Lowpoly_Mesh/`
+**Quality:** Very low-poly base mesh, useful as collision/LOD
+**Status:** Source only — inspect and convert if needed
+
+---
+
+## Animations
+
+### Mixamo Locomotion Set ★ In-Game Now
+**Location:** `public/models/animations/`
+**Format:** FBX + GLB pairs
+**Clips:** idle, walking, standard_run, left_strafe, right_strafe, left_strafe_walking, right_strafe_walking, left_turn_90, right_turn_90, jump
+
+---
+
+### Universal Animation Library 1 ★ Web-Ready GLB
+**Source:** `Universal_Animation_Library[Standard]_(2)_1777382065366.zip` (8 MB)
+**Copied to:** `public/models/animations/universal/UAL1_Standard.glb` (7.7 MB)
+**Format:** Single GLB with many named animation clips embedded
+**Rigged to:** Universal Base Characters skeleton (compatible with UAL2)
+**Clip count:** Large library — covers full locomotion, combat, social, and death animations
+**Use:** Retarget to any humanoid model; load clips by name in Three.js AnimationMixer
+
+---
+
+### Universal Animation Library 2 (Female) ★ Web-Ready GLB
+**Source:** `Universal_Animation_Library_2[Standard]_(2)_1777382045327.zip` (10 MB)
+**Copied to:** `public/models/animations/universal/UAL2_Standard.glb` (7.7 MB)
+**Includes:** Female mannequin (`Mannequin_F.glb`) + full animation set
+**Use:** Female-specific animation variants (hip walk, etc.)
+
+---
+
+### First-Person Fists Animations ★ In-Game Now
+**File:** `public/models/fists_fp.glb` (23 MB)
+**Source:** `fists_2025__first_person_animations_1777385383051.glb`
+**Clips:** Idle + Punch (confirmed loaded in PlayerController `loadFPHands()`)
+**Use:** Active — plays in first-person camera mode on LMB attack
+
+---
+
+## Environment & Props
+
+### KayKit Dungeon Pack ★ Web-Ready GLB (185 meshes)
+**Source:** `KayKit_Dungeon_Pack_1.0_1776382336084.zip` (86 MB)
+**Copied to:** `public/models/environment/kaykit_dungeon/` (185 GLBs)
+**Quality:** Stylized low-poly dungeon + RPG props, consistent art style
+**Texture:** Atlas-based (shared per pack, minimal draw calls)
+**License:** KayKit standard (attribution required)
+
+**Categories:**
+- **Tiles/Floors:** tileBrickA/B (small/medium/large), tileSpikes, floorDecoration variants (10 meshes)
+- **Walls:** wall, wallCorner, wallSingle, wallSplit, wallIntersection, wallDecorationA/B, wall_door, wall_window, wall_gate, wall_broken variants (18 meshes)
+- **Stairs / Platforms:** stairs, stairs_wide, scaffold variants S/M/L/High/Low + corner + railing (38 meshes)
+- **Containers:** barrel, barrelDark, chest_common/rare/uncommon + mimic variants, crate, crateDark (14 meshes)
+- **Furniture:** bench, bookcase (6 variants), bookOpenA/B, chair, stool, tableLarge/Medium/Small (15 meshes)
+- **Weapons/Loot Props:** arrow, axe/axeDouble/crossbow/dagger/hammer/shield/staff/sword (common/uncommon/rare each), weaponRack, quiver variants (40+ meshes)
+- **Potions/Items:** potionSmall/Medium/Large (red/green/blue), coin, coins (S/M/L), artifact, spellBook (18 meshes)
+- **Environment:** banner, pillar/broken, torch, torchWall, door, door_gate, trapdoor, bricks, bucket, mug, pot variants (20 meshes)
+- **Books:** bookA–F, bookOpenA/B (8 meshes)
+
+---
+
+### KayKit ResourceBits ★ Web-Ready GLTF (76 meshes)
+**Source:** `resources_1776382358835.zip` (8 MB)
+**Copied to:** `public/models/props/resources/` (76 GLTF files)
+**Quality:** Low-poly, atlas-textured, stylized
+**Use:** Crafting resources, loot drops, world props
+
+**Includes:**
+- **Metals:** Copper/Iron/Gold/Silver — Bar, Bars, Stack_S/M/L, Nugget_S/M/L, Nuggets (9 each × 4 metals = 36)
+- **Fuel:** Barrel/Dirty/Barrels/Jerrycan × 3 variants A/B/C (12)
+- **Wood:** Log_A/B, Stack, Plank_A/B/C, Planks_S/M/L (9)
+- **Stone:** Brick, Stack_S/M/L, Chunks_S/L (5)
+- **Textiles:** Textiles_A/B/C, Stack_S/L, Stack_Large_Colored (6)
+- **Parts:** Cog, Pile_S/M/L (4)
+- **Other:** Pallet_Wood, Pallet_Covered_A/B (3)
+
+---
+
+### KayKit RPG Tools ★ Web-Ready GLTF (49 meshes)
+**Source:** `tools_1776382369990.zip` (7 MB)
+**Copied to:** `public/models/props/tools/` (49 GLTF)
+**Includes:** anvil, axe, blueprint, bucket_metal, chisel, compass, file, grindstone, hammer, handdrill, handplane, journal_closed/open, knife, lantern, magnifying_glass, mallet, map, and more
+
+---
+
+### Build Materials — Containers ★ Web-Ready GLB (8 meshes)
+**Source:** `buildmaterials_1776382399594.zip` (1.3 MB)
+**Copied to:** `public/models/props/containers/`
+
+| File | Description |
+|------|-------------|
+| `Barrel_closed.glb` | Sealed wooden barrel |
+| `Barrel_open.glb` | Open barrel |
+| `Sack_flour.glb` | Flour sack |
+| `Wicker_basket.glb` | Wicker basket |
+| `Wooden_chest_closed.glb` | Classic treasure chest |
+| `Wooden_chest_open.glb` | Open treasure chest |
+| `Wooden_crate_closed.glb` | Wooden crate |
+| `Wooden_crate_open.glb` | Open crate |
+
+---
+
+### Craftpix Environment Props ★ Source (FBX, needs conversion)
+**Source:** `craftpix-908976-environment-props-3d-low-poly-pack_1777385264023.zip` (685 KB)
+**Status:** FBX — needs conversion to GLTF/GLB
+**Quality:** Low-poly stylized, single shared texture PNG
+**Meshes (23):** barrel, barrel_2, boat, box, bridge, bucket, Bulletin_board, cart_1/2/3 (+ wheel variants), Fense_1/2, gallows, gate_1/2, Ledder (ladder), pads, pointer_1/2, warning_bell
+**Texture:** Single 1 texture atlas (`Texture/Texture.png`)
+
+---
+
+### Raft
+**Source:** `raft_1776382374708.zip` (4 MB)
+**Status:** GLB + FBX + OBJ available
+**Content:** 1 raft mesh, multi-format. GLB is directly usable.
+**Location:** `/tmp/asset_catalog/raft/`
+> Copy `raft.glb` to `public/models/environment/` if needed.
+
+---
+
+### DEMO Lords of Pain — Isometric Sprites
+**Source:** `(DEMO)_Lords_Of_Pain_-_Old_School_Isometric_Assets_1776387727761.zip` (8.6 MB)
+**Status:** 539 PNG sprites — 2D isometric assets
+**Use:** UI icons, map tiles, or sprite-based elements — not suitable for 3D world
+
+---
+
+## Weapons
+
+### Animated Weapon Viewmodels ★ Web-Ready GLTF
+**Source:** `knife_animated`, `pistol_animated`, `rifle_animated` zips (19–26 MB each)
+**Copied to:** `public/models/weapons/animated/<weapon>/`
+**Format:** `.gltf` + `.bin` + PBR texture pack (baseColor, metallicRoughness, normal)
+**Quality:** High-quality first-person viewmodels with PBR textures (1024×1024)
+**Note:** These include ARMS + weapon mesh — designed for FP view
+
+| Weapon | Arms Texture | Weapon Texture | Animations |
+|--------|-------------|----------------|------------|
+| `knife/scene.gltf` | `arms_baseColor.png` | `knife_baseColor.png` | Yes (embedded) |
+| `pistol/scene.gltf` | `arms_baseColor.png` | `pistol1_baseColor.png` | Yes (embedded) |
+| `rifle/scene.gltf` | `arms_baseColor.png` | `rifle1_baseColor.png` | Yes (embedded) |
+
+> **Integration tip:** Load these instead of `fists_fp.glb` when specific weapon viewmodels are needed. All have matching arm textures for seamless blending.
+
+---
+
+### Stylized Guns (FBX + Textures) ★ In-Game Source
+**File:** `public/models/Stylized_Guns.fbx` (currently in game folder)
+**Textures:** `Stylized_Guns_BaseColor.png`, `Stylized_Guns_Normal.png`, `Stylized_Guns_Roughness.png`
+**Status:** FBX in public folder — Three.js can load via FBXLoader
+
+---
+
+### Max Weapon Pack 1 (Wp-Pack) ★ Source FBX
+**Source:** `Max'Wp-Pack_1777372798401.zip` (15 MB)
+**Format:** FBX — needs conversion or runtime FBXLoader
+**Quality:** Realistic low-poly survival weapons, no textures included (untextured)
+
+| Category | Models |
+|----------|--------|
+| **Melee** | Axe, Bat, Crewdriver, Crowbar, Frying-pan, Knife-A, Knife-B, Pickaxe, Shovel |
+| **Pistols** | MS-C96, Revolver-A, Revolver-B |
+| **Rifles** | AHKN-LV, PTSK, TMS-1909 |
+| **Shotguns** | CSO, PMPSG, SASG |
+| **SMGs** | LCHSTRGN, M3GG, R2014-2806 |
+| **Specials** | Bazooka, CrossBow, Gatling |
+| **Ammo** | 8 bullet types (BLT-308/357/45ACP/556/762/9mm/CHV/SLG), cartridges (full+empty) |
+| **Explosives** | Dynamite, Grenade-01 to -04, Molotov |
+| **Arrows/Rockets** | Arrow, Box, CLP-9mm, RCKT-A/B |
+
+---
+
+### Max Weapon Pack 2 (Wp-Pack-2) ★ Source FBX
+**Source:** `Wp-Pack-2_1777372800526.zip` (13 MB)
+**Format:** FBX (88 models) + blend file
+**Quality:** Modular weapon system — same weapons as Pack 1 but with **length variants** (Short/Medium/Long/Twisted)
+**New in Pack 2:**
+- Pistols with 3–4 barrel length variants
+- BoltAction Rifles (A/B × Long/Medium/Short)
+- Lever Rifles, Revolver Rifles
+- Pump/Lever/Hunter/Semi-auto/Carabine Shotguns
+- 4 scope attachments (Scope1–4)
+- PPSH (drum + standard), Lanchester Gun
+
+> **Integration note:** Wp-Pack-2 is strictly a superset of Pack 1 with more modular variants. Use Pack 2 for weapons that need visual progression (crafting upgrades, durability worn look).
+
+---
+
+### Free Stylized Guns 3D ★ Source (FBX + Textures)
+**Source:** `Free_Stylized_Guns_3D_Models_1776387693634.zip` (87 MB)
+**Format:** 1 FBX (multi-mesh scene) + 56 PNG textures + 1 BLEND
+**Quality:** Stylized cartoony, PBR-ready textures
+**Use:** Best for arcade-style or stylized game aesthetic
+
+---
+
+## Monsters / NPCs
+
+### Battle Monsters Pack ★ Source FBX + Animations
+**Source:** `battle_monsters_1776394675473.zip` (44 MB)
+**Format:** FBX — 10 creature meshes + per-creature animation sets
+**Status:** Source only — convert each FBX to GLB for runtime use
+
+| Monster | Animations Available |
+|---------|---------------------|
+| `bug/bug.FBX` | alerted_forward, alerted_left (+ more) |
+| `diatryma/diatryma.FBX` | Full set |
+| `dragonewt/dragonewt.FBX` | Full set |
+| `fish/fish.FBX` | Swim variants |
+| `horns/horns.FBX` | Full set |
+| `mini_wyvern/mini_wyvern.FBX` | Full set |
+| `needles/needles.FBX` | Full set |
+| `plant_monster/plant.FBX` | Full set |
+| `sloth/sloth.FBX` | Full set |
+| `undead_serpent/serpent.FBX` | alerted_fwd/left/right, bite, death_float, die (4 dirs), idle, idle2, slash, stagger (4 dirs), swim, swim_fast |
+
+> **Each monster has:** alerted, idle, attack, die, stagger animations. The undead_serpent is the most complete with 18 clips.
+
+---
+
+### GLB Character Pack (Modular Base Bodies)
+**Source:** `GLB_Files_1776387721819.zip` (172 MB)
+**Content:** 9 nested zip bundles, each with `base_basic_pbr.glb` + `base_basic_shaded.glb`
+**Variants:** cdias, Fbw, Fdwwat, fwo, fwwhh, fwws, gfcwcf, grdlc, Wioga (9 body variants)
+**Quality:** Two shader modes per body: PBR (realistic) and Shaded (toon/flat)
+**Status:** Extracted to `/tmp/asset_catalog/GLB_nested/`
+> Copy specific variants to `public/models/characters/base_variants/` as needed
+
+---
+
+### Killers Pack (RAR — failed extraction)
+**Source:** `Killers_Pack_By_Dime_1776386309713.rar` (99 MB)
+**Status:** RAR extraction failed (may be password-protected or corrupted)
+**Action needed:** Try alternative RAR tool or check if password-protected
+
+---
+
+## Icons & UI Sprites
+
+### Hero Achievement RPG Icons ★ Web-Ready PNG (30 icons)
+**Source:** `hero-achievement-rpg-icons_1777387321558.zip` (131 MB uncompressed)
+**Copied to:** `public/icons/achievements/` (30 PNG files: `1.png` through `30.png`)
+**Also includes:** Source PSD (`RPG Weapon achievements icons.psd`)
+**Quality:** High-resolution RPG achievement/weapon icons
+**Use:** Achievement system, ability icons, inventory item icons, skill tree
+**Note:** Files are numbered 1–30 — preview the PSD to see which icon is which number before assigning in code.
+
+---
+
+### DEMO Lords of Pain — 2D Isometric Sprites
+**Source:** `(DEMO)_Lords_Of_Pain_-_Old_School_Isometric_Assets_1776387727761.zip` (8.6 MB)
+**Content:** 539 PNG sprites — classic isometric game tiles and characters
+**Use:** 2D map, UI elements, or inventory icons (not 3D world)
+
+---
+
+## VFX
+
+### Magic Projectiles VFX
+**Source:** `MagicProjectilesVFX_1776394729267.zip` (604 KB)
+**Content:** 1 PNG sprite sheet + 128 PNG individual frames (animated)
+**Use:** Spell projectiles, abilities, particle effects in UI/game
+**Format:** PNG sprite frames — requires sprite animation playback system
+
+---
+
+### Portal
+**Source:** `portal_1776394741169.zip` (248 KB)
+**Content:** 15 files — 1 PNG texture + metadata files
+**Use:** Portal/teleport VFX reference
+
+---
+
+### Toon Shading Reference
+**Source:** `toonshading_1776394745319.zip` (8 KB)
+**Content:** Shader reference material only — no meshes
+
+---
+
+## Raw Source Packs (Needs Conversion)
+
+### ARPG WebGL Reference Build
+**Source:** `ARPG_1.21.8_WebGL_1776387483499.zip` (110 MB × 2 copies)
+**Content:** Full compiled Unity WebGL build of reference ARPG game
+**Use:** Play reference — do NOT copy assets directly; used to study game design
+
+### MDA Hatchery CP1
+**Source:** `MDA_Hatchery_CP1_1776394675472.zip` (105 MB)
+**Content:** Large Unity/Blender scene package
+
+### Blend Files (Blender Source)
+**Source:** `Blend_Files_1776387672266.zip` (38 MB × 2 copies)
+**Content:** 6 `.blend` files — Blender source scenes
+**Use:** Open in Blender 3.x+ to export to GLTF
+
+### Classic 64 Asset Pack (failed extraction)
+**Source:** `-_Classic_64_Asset_Pack_0.6_1776394734771.zip` (27 MB)
+**Status:** Extraction produced 0 files — may be nested or requires password
+
+### Horror Game Floor Generator
+**Source:** `horror-game-floor-generator-free_1776387690175.zip` (67 MB)
+**Content:** Floor mesh generator (Unity package + shaders)
+**Use:** Not directly usable — Unity-specific tooling
+
+### ActionCharacter APKs
+**Source:** `ActionCharacter_1776415754548.apk`, `ActionCharacter_GuzmanAssets_Placeholders_1776415718552.apk`
+**Content:** Android APK builds — reference applications only
+
+### Testing Overhead
+**Source:** `TestingOverhead_1776415713497.zip` (67 MB)
+**Content:** Overhead camera testing build
+
+### Just Survive (RAR — needs re-extraction)
+**Source:** `Just_Survive_1777372821168.rar` + `Just_Survive_1777383717329.rar` (23 MB each, duplicates)
+**Status:** Failed extraction — RAR may need `unrar` native tool or password
+**Content:** Likely a survival game reference or asset pack based on name
+
+---
+
+## Unconvertible / Reference Only
+
+| File | Type | Notes |
+|------|------|-------|
+| `mainpanel_1777385016494.html` | HTML Reference | MainPanel UI design reference (dark stone/gold theme) |
+| `UIlayer_1777385016494.html` | HTML Reference | HUD/overlay UI design reference |
+| `bosslogo_1777385024721.png` | Branding | Boss logo — used as favicon + MainPanel logo |
+| `Pasted-*.txt` | Text notes | Various design notes and references |
+| `image_*.png` | Reference images | Screenshots/mockups from design process |
+| `19dc7a*.png` | Reference images | Design reference screenshots |
+
+---
+
+## Project Public Folder Structure
+
+```
+public/
+├── bosslogo.png                    ← favicon + entrance logo
+├── favicon.svg                     ← legacy (replaced by bosslogo.png)
+├── models/
+│   ├── fists_fp.glb               ← FP hands (ACTIVE)
+│   ├── Stylized_Guns.fbx          ← Stylized guns source
+│   ├── Stylized_Guns_*.png        ← Gun textures
+│   ├── animations/
+│   │   ├── universal/
+│   │   │   ├── UAL1_Standard.glb  ← Universal Animation Library 1
+│   │   │   └── UAL2_Standard.glb  ← Universal Animation Library 2 (female)
+│   │   ├── idle.glb, walking.glb, standard_run.glb
+│   │   ├── left_strafe.glb, right_strafe.glb
+│   │   ├── left_strafe_walking.glb, right_strafe_walking.glb
+│   │   ├── left_turn_90.glb, right_turn_90.glb
+│   │   └── jump.glb
+│   ├── base/                      ← Nude base mesh + materials
+│   ├── characters/                ← Player models + Retro Survivors
+│   ├── enemies/                   ← Enemy GLBs
+│   ├── environment/
+│   │   └── kaykit_dungeon/        ← 185 dungeon prop GLBs ★ NEW
+│   ├── hairstyles/                ← Hair mesh variants
+│   ├── monsters/                  ← (empty — FBX source only)
+│   ├── props/
+│   │   ├── containers/            ← 8 barrel/chest/crate GLBs ★ NEW
+│   │   ├── resources/             ← 76 KayKit resource GLTF ★ NEW
+│   │   └── tools/                 ← 49 KayKit tool GLTF ★ NEW
+│   ├── survival/                  ← Survival item models
+│   └── weapons/
+│       ├── animated/
+│       │   ├── knife/scene.gltf   ← FP knife viewmodel + PBR textures ★ NEW
+│       │   ├── pistol/scene.gltf  ← FP pistol viewmodel + PBR textures ★ NEW
+│       │   └── rifle/scene.gltf   ← FP rifle viewmodel + PBR textures ★ NEW
+│       └── (other weapon GLBs)
+└── icons/
+    └── achievements/              ← 30 RPG achievement PNGs (1.png–30.png) ★ NEW
+```
+
+---
+
+## Priority Recommendations
+
+### Immediately usable (web-ready, already copied):
+1. **KayKit Dungeon Pack** (`public/models/environment/kaykit_dungeon/`) — 185 GLBs covering all dungeon prop/tile/weapon needs
+2. **KayKit Resources** (`public/models/props/resources/`) — 76 loot/crafting resource GLTFs
+3. **KayKit Tools** (`public/models/props/tools/`) — 49 tool/item GLTFs for crafting
+4. **Build Containers** (`public/models/props/containers/`) — 8 barrel/chest/crate GLBs
+5. **Animated Weapons** (`public/models/weapons/animated/`) — knife, pistol, rifle FP viewmodels with PBR textures
+6. **Universal Animations** (`public/models/animations/universal/`) — UAL1 + UAL2 rich animation libraries
+7. **Achievement Icons** (`public/icons/achievements/`) — 30 RPG icons
+
+### Needs conversion (high value, convert when needed):
+1. **Battle Monsters** — 10 FBX creatures with full animation sets → convert to GLB via Blender/gltf-pipeline
+2. **Modular Characters** (Ultimate Modular Men/Women) — high-quality modular body system
+3. **Weapon Packs** (Max Wp-Pack 1 + 2) — survival weapon library (Axe, Crowbar, Grenades, etc.)
+4. **Craftpix Props** — boat, bridge, gallows, carts (good open-world props)
+
+### Requires investigation:
+1. **Killers Pack RAR** — 99 MB, extraction failed
+2. **Just Survive RARs** — may need password or native unrar
+3. **Classic 64 Pack** — extraction returned 0 files
