@@ -7,7 +7,8 @@
     "dev": "vite --config vite.config.ts --host 0.0.0.0",
     "build": "vite build --config vite.config.ts",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "gen:asset-manifest": "node --input-type=module <<'EOF'\nimport fs from 'fs'; import path from 'path'; import crypto from 'crypto';\nconst NS='6ba7b810-9dad-11d1-80b4-00c04fd430c8'.replace(/-/g,'');\nfunction v5(name){const b=Buffer.from(NS,'hex');const h=crypto.createHash('sha1');h.update(b);h.update(Buffer.from(name));const d=h.digest();d[6]=(d[6]&0x0f)|0x50;d[8]=(d[8]&0x3f)|0x80;const x=d.toString('hex');return[x.slice(0,8),x.slice(8,12),x.slice(12,16),x.slice(16,20),x.slice(20,32)].join('-');}\nfunction walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);}\nconst types={'gltf':'model_gltf','glb':'model_gltf','fbx':'model_fbx','png':'texture_png','jpg':'texture_jpg','bin':'bin'};\nconst all=walk('public').filter(p=>{const e=p.split('.').pop();return types[e];});\nconst m={};\nfor(const f of all){const rel=f.replace(/\\\\/g,'/').replace(/^\\/*/,'');const ext=rel.split('.').pop();const id=v5(rel);m[id]={id,name:path.basename(rel,'.'+ext),path:'/'+rel,type:types[ext]||'unknown',category:rel.split('/').slice(1,-1).join('/')};}\nfs.writeFileSync('src/game/asset-manifest.json',JSON.stringify(m,null,2));\nconsole.log('Manifest: '+Object.keys(m).length+' assets');\nEOF"
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.3.0",
@@ -54,6 +55,7 @@
     "@types/react-dom": "catalog:",
     "@types/stats.js": "^0.17.4",
     "@types/three": "^0.183.1",
+    "@types/uuid": "^11.0.0",
     "@vitejs/plugin-react": "catalog:",
     "@workspace/api-client-react": "workspace:*",
     "class-variance-authority": "catalog:",
@@ -91,6 +93,8 @@
     "procedural-gl": "^1.0.19",
     "stats.js": "^0.17.0",
     "three-mesh-bvh": "^0.9.9",
-    "troika-three-text": "^0.52.4"
+    "troika-three-text": "^0.52.4",
+    "uuid": "^14.0.0",
+    "yuka": "^0.7.8"
   }
 }

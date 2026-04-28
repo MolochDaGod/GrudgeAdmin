@@ -1,6 +1,61 @@
 # Grudge Nexus — Asset Catalog
 *Last updated: April 28, 2026*
 
+---
+
+## Core Systems (April 28, 2026 session)
+
+### Skills Created
+| Skill | Location | Summary |
+|-------|----------|---------|
+| `tundra-terrain-shader` | `.agents/skills/tundra-terrain-shader/SKILL.md` | Frozen wasteland GLSL shader for tundra biome — triangle noise, ice SSS, crystalline spec, frost cracks, animated ice-storm fog |
+| `raymarching-math` | `.agents/skills/raymarching-math/SKILL.md` | FPI sphere-trace for terrain collision, LOS queries, slope math, GLSL SDF primitives |
+
+### New Source Modules
+| Module | Path | Purpose |
+|--------|------|---------|
+| `TerrainRaycast` | `src/game/math/TerrainRaycast.ts` | CPU-side FPI heightfield raycaster — `terrainRaycast()`, `downCast()`, `hasLOS()`, `terrainSlope()` |
+| `SpatialTracker` | `src/game/SpatialTracker.ts` | 2D grid spatial partitioning for all entities — O(1) insert/remove, O(k) radius query, singleton factory |
+| `NPCBrain` | `src/game/ai/NPCBrain.ts` | YUKA Vehicle + goal stack + sentiment map. Goals: IDLE, WANDER, GOTO, VENDOR, SLEEP, ATTACK, INTERPOSE, FLEE. Flocking, seek, arrive, flee, wander behaviors |
+| `NPCManager` | `src/game/ai/NPCManager.ts` | World-level NPC lifecycle — YUKA EntityManager, flock groups, 100m render culling, day/night routing, sentiment dispersal, scriptable day-phase rules |
+| `BuildingSystem` | `src/game/buildings/BuildingSystem.ts` | Procedural multi-story buildings — archetypes (outpost/tradingPost/tower/grandHall), per-floor zones (vendor/camp/storage/shrine), stairs, windows, doors, NPC population |
+| `AssetRegistry` | `src/game/AssetRegistry.ts` | UUID-keyed asset catalog + cache-aware loader — lookup by id/path/name/category, prewarm batches, remote URL override for object storage CDN |
+| `yuka.d.ts` | `src/types/yuka.d.ts` | TypeScript type declarations for YUKA 0.7.8 |
+
+### Building Archetypes
+| Key | Floors | Floor 1 | Upper Floors |
+|-----|--------|---------|-------------|
+| `outpost` | 2 | 1 friendly vendor | 1 camp (2 neutral) |
+| `tradingPost` | 3 | 2 friendly vendors | storage + guard camp (3) |
+| `tower` | 4 | empty | 2 hostile camps + shrine |
+| `grandHall` | 3 | 5 vendors (mix) | 2 neutral camps |
+
+### NPC AI Goals
+| Goal | Trigger | Behavior |
+|------|---------|----------|
+| IDLE | default between tasks | stand still N seconds |
+| WANDER | day / no assignment | YUKA WanderBehavior within area |
+| GOTO | routing | YUKA ArriveBehavior to target, stuck detection |
+| VENDOR | floor 1 vendor zone | stand at stall, maxSpeed=0.8 |
+| SLEEP | night phase | maxSpeed=0, 8h duration |
+| ATTACK | threat detected via LOS | SeekBehavior at run speed |
+| INTERPOSE | defend order | ArriveBehavior to midpoint of two agents |
+| FLEE | fear/retreat | FleeBehavior, 8s duration |
+
+### Object Storage
+- Bucket provisioned: `replit-objstore-e1525d32-fd56-4de9-a931-00ac73c62c1d`
+- Asset manifest: `src/game/asset-manifest.json` — 482 assets, UUID v5 keys
+- Regenerate: `pnpm --filter @workspace/arpg-game run gen:asset-manifest`
+
+### Packages Added
+| Package | Version | Use |
+|---------|---------|-----|
+| `yuka` | 0.7.8 | AI steering behaviors (seek, arrive, flee, wander, flock, interpose) |
+| `uuid` | ^14.0.0 | UUID v4 generation for building instance IDs |
+
+---
+
+
 All archives from `attached_assets/` have been extracted and cataloged here.
 Assets that are **web-ready** (GLB/GLTF) have been copied into `public/models/` and `public/icons/`.
 Assets in FBX/BLEND format are documented as **source-only** — they require conversion before use in Three.js.

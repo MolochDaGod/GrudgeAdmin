@@ -1,0 +1,3376 @@
+{
+  "ccb09579-f0e6-55bc-b599-e4929f26d866": {
+    "id": "ccb09579-f0e6-55bc-b599-e4929f26d866",
+    "name": "idle",
+    "path": "/models/animations/idle.glb",
+    "type": "model_gltf",
+    "category": "animations"
+  },
+  "9991fbee-062a-5abf-a3ff-cad16afedbc9": {
+    "id": "9991fbee-062a-5abf-a3ff-cad16afedbc9",
+    "name": "jump",
+    "path": "/models/animations/jump.glb",
+    "type": "model_gltf",
+    "category": "animations"
+  },
+  "09f9241e-daad-593f-a408-49d2fcc080b4": {
+    "id": "09f9241e-daad-593f-a408-49d2fcc080b4",
+    "name": "left_strafe",
+    "path": "/models/animations/left_strafe.glb",
+    "type": "model_gltf",
+    "category": "animations"
+  },
+  "ab3190e8-cd97-5473-b42c-98c91fec2acd": {
+    "id": "ab3190e8-cd97-5473-b42c-98c91fec2acd",
+    "name": "left_strafe_walk",
+    "path": "/models/animations/left_strafe_walk.glb",
+    "type": "model_gltf",
+    "category": "animations"
+  },
+  "a93c3a2c-ebea-5537-90d4-f8acb2736038": {
+    "id": "a93c3a2c-ebea-5537-90d4-f8acb2736038",
+    "name": "left_turn",
+    "path": "/models/animations/left_turn.glb",
+    "type": "model_gltf",
+    "category": "animations"
+  },
+  "5f2d5693-1c51-5ce8-a9f4-bbc25967b1c2": {
+    "id": "5f2d5693-1c51-5ce8-a9f4-bbc25967b1c2",
+    "name": "right_strafe",
+    "path": "/models/animations/right_strafe.glb",
+    "type": "model_gltf",
+    "category": "animations"
+  },
+  "684f06ab-d281-5519-9e46-a5df1326221d": {
+    "id": "684f06ab-d281-5519-9e46-a5df1326221d",
+    "name": "right_strafe_walk",
+    "path": "/models/animations/right_strafe_walk.glb",
+    "type": "model_gltf",
+    "category": "animations"
+  },
+  "d065a27f-5d02-5673-92e0-66333f279621": {
+    "id": "d065a27f-5d02-5673-92e0-66333f279621",
+    "name": "right_turn",
+    "path": "/models/animations/right_turn.glb",
+    "type": "model_gltf",
+    "category": "animations"
+  },
+  "e4ec54c8-4add-5141-a5b4-b90e89091611": {
+    "id": "e4ec54c8-4add-5141-a5b4-b90e89091611",
+    "name": "run",
+    "path": "/models/animations/run.glb",
+    "type": "model_gltf",
+    "category": "animations"
+  },
+  "b2b76dba-bca9-5439-930a-f385e5d9a94c": {
+    "id": "b2b76dba-bca9-5439-930a-f385e5d9a94c",
+    "name": "UAL1_Standard",
+    "path": "/models/animations/UAL1_Standard.glb",
+    "type": "model_gltf",
+    "category": "animations"
+  },
+  "65ca9d5b-920a-53af-8f12-3b1950eeb506": {
+    "id": "65ca9d5b-920a-53af-8f12-3b1950eeb506",
+    "name": "UAL2_Standard",
+    "path": "/models/animations/UAL2_Standard.glb",
+    "type": "model_gltf",
+    "category": "animations"
+  },
+  "cbca1958-cde0-5e18-9bb6-a844e22d8624": {
+    "id": "cbca1958-cde0-5e18-9bb6-a844e22d8624",
+    "name": "UAL1_Standard",
+    "path": "/models/animations/universal/UAL1_Standard.glb",
+    "type": "model_gltf",
+    "category": "animations/universal"
+  },
+  "6d47d320-e531-579a-9575-25596747609f": {
+    "id": "6d47d320-e531-579a-9575-25596747609f",
+    "name": "UAL2_Standard",
+    "path": "/models/animations/universal/UAL2_Standard.glb",
+    "type": "model_gltf",
+    "category": "animations/universal"
+  },
+  "593653e7-b6ab-523d-bbf3-090533048dbc": {
+    "id": "593653e7-b6ab-523d-bbf3-090533048dbc",
+    "name": "walking",
+    "path": "/models/animations/walking.glb",
+    "type": "model_gltf",
+    "category": "animations"
+  },
+  "ec25d676-47f5-5bc2-b37d-7405482f5abf": {
+    "id": "ec25d676-47f5-5bc2-b37d-7405482f5abf",
+    "name": "backpack",
+    "path": "/models/backpack.glb",
+    "type": "model_gltf",
+    "category": "models"
+  },
+  "ddb56f73-dd35-585a-890f-204de4c785ad": {
+    "id": "ddb56f73-dd35-585a-890f-204de4c785ad",
+    "name": "Superhero_Female_FullBody",
+    "path": "/models/base/Superhero_Female_FullBody.gltf",
+    "type": "model_gltf",
+    "category": "base"
+  },
+  "1bb19296-fd83-56a9-8180-47f14f1ad5ac": {
+    "id": "1bb19296-fd83-56a9-8180-47f14f1ad5ac",
+    "name": "Superhero_Male_FullBody",
+    "path": "/models/base/Superhero_Male_FullBody.gltf",
+    "type": "model_gltf",
+    "category": "base"
+  },
+  "09ffe7b8-b01e-5620-b513-e2518752caa6": {
+    "id": "09ffe7b8-b01e-5620-b513-e2518752caa6",
+    "name": "Adventurer",
+    "path": "/models/characters/female/Adventurer.gltf",
+    "type": "model_gltf",
+    "category": "characters/female"
+  },
+  "7ffd9066-740f-5ff2-97dd-e6368198f678": {
+    "id": "7ffd9066-740f-5ff2-97dd-e6368198f678",
+    "name": "Casual",
+    "path": "/models/characters/female/Casual.gltf",
+    "type": "model_gltf",
+    "category": "characters/female"
+  },
+  "1a2bf534-4f6e-52b6-bb43-6ed9f91b7e4c": {
+    "id": "1a2bf534-4f6e-52b6-bb43-6ed9f91b7e4c",
+    "name": "Formal",
+    "path": "/models/characters/female/Formal.gltf",
+    "type": "model_gltf",
+    "category": "characters/female"
+  },
+  "5506786b-735c-5ddd-b27f-27f933c320ce": {
+    "id": "5506786b-735c-5ddd-b27f-27f933c320ce",
+    "name": "Medieval",
+    "path": "/models/characters/female/Medieval.gltf",
+    "type": "model_gltf",
+    "category": "characters/female"
+  },
+  "2f05977e-d15f-5c0b-a300-67f84ca89e23": {
+    "id": "2f05977e-d15f-5c0b-a300-67f84ca89e23",
+    "name": "Punk",
+    "path": "/models/characters/female/Punk.gltf",
+    "type": "model_gltf",
+    "category": "characters/female"
+  },
+  "8a89074f-475f-5943-bb7d-a5ed9dfc5049": {
+    "id": "8a89074f-475f-5943-bb7d-a5ed9dfc5049",
+    "name": "SciFi",
+    "path": "/models/characters/female/SciFi.gltf",
+    "type": "model_gltf",
+    "category": "characters/female"
+  },
+  "7bee80fd-d628-5689-98e0-60942b19c6f8": {
+    "id": "7bee80fd-d628-5689-98e0-60942b19c6f8",
+    "name": "Soldier",
+    "path": "/models/characters/female/Soldier.gltf",
+    "type": "model_gltf",
+    "category": "characters/female"
+  },
+  "d7fa4fa8-dbe7-5313-bbc3-5db082a2a74a": {
+    "id": "d7fa4fa8-dbe7-5313-bbc3-5db082a2a74a",
+    "name": "Suit",
+    "path": "/models/characters/female/Suit.gltf",
+    "type": "model_gltf",
+    "category": "characters/female"
+  },
+  "fc917330-e0f8-5f94-9f53-9f13da0ff951": {
+    "id": "fc917330-e0f8-5f94-9f53-9f13da0ff951",
+    "name": "female_survivor_1",
+    "path": "/models/characters/female_survivor_1.glb",
+    "type": "model_gltf",
+    "category": "characters"
+  },
+  "b0a54994-3d7b-5420-b3c1-6d6e72224b3f": {
+    "id": "b0a54994-3d7b-5420-b3c1-6d6e72224b3f",
+    "name": "female_survivor_2",
+    "path": "/models/characters/female_survivor_2.glb",
+    "type": "model_gltf",
+    "category": "characters"
+  },
+  "0b139881-d1d6-5cb8-a9e8-89995723553a": {
+    "id": "0b139881-d1d6-5cb8-a9e8-89995723553a",
+    "name": "Witch",
+    "path": "/models/characters/female/Witch.gltf",
+    "type": "model_gltf",
+    "category": "characters/female"
+  },
+  "2c4c1ea1-adbc-5033-9b45-fc1273ab8add": {
+    "id": "2c4c1ea1-adbc-5033-9b45-fc1273ab8add",
+    "name": "Worker",
+    "path": "/models/characters/female/Worker.gltf",
+    "type": "model_gltf",
+    "category": "characters/female"
+  },
+  "f2f8adc9-4071-5b04-b0cf-6b5a8a0d5aad": {
+    "id": "f2f8adc9-4071-5b04-b0cf-6b5a8a0d5aad",
+    "name": "Adventurer",
+    "path": "/models/characters/male/Adventurer.gltf",
+    "type": "model_gltf",
+    "category": "characters/male"
+  },
+  "002f47a0-a63d-5ab1-916c-9f8107316c15": {
+    "id": "002f47a0-a63d-5ab1-916c-9f8107316c15",
+    "name": "Beach",
+    "path": "/models/characters/male/Beach.gltf",
+    "type": "model_gltf",
+    "category": "characters/male"
+  },
+  "0492d9aa-5a87-565b-a191-bc55d2f83d01": {
+    "id": "0492d9aa-5a87-565b-a191-bc55d2f83d01",
+    "name": "Casual_2",
+    "path": "/models/characters/male/Casual_2.gltf",
+    "type": "model_gltf",
+    "category": "characters/male"
+  },
+  "c5a1a0b5-c1ff-58ea-816a-76717d3e8c9c": {
+    "id": "c5a1a0b5-c1ff-58ea-816a-76717d3e8c9c",
+    "name": "Casual_Hoodie",
+    "path": "/models/characters/male/Casual_Hoodie.gltf",
+    "type": "model_gltf",
+    "category": "characters/male"
+  },
+  "4f7519d3-3462-5197-8e7e-604c489621d2": {
+    "id": "4f7519d3-3462-5197-8e7e-604c489621d2",
+    "name": "Farmer",
+    "path": "/models/characters/male/Farmer.gltf",
+    "type": "model_gltf",
+    "category": "characters/male"
+  },
+  "77202a1d-0aff-537f-89f8-bd368ee3b3c9": {
+    "id": "77202a1d-0aff-537f-89f8-bd368ee3b3c9",
+    "name": "King",
+    "path": "/models/characters/male/King.gltf",
+    "type": "model_gltf",
+    "category": "characters/male"
+  },
+  "eabdd7d9-0210-5877-a564-e6149e8935f4": {
+    "id": "eabdd7d9-0210-5877-a564-e6149e8935f4",
+    "name": "Punk",
+    "path": "/models/characters/male/Punk.gltf",
+    "type": "model_gltf",
+    "category": "characters/male"
+  },
+  "b904e5ce-8b73-528d-bffd-af94fdb06113": {
+    "id": "b904e5ce-8b73-528d-bffd-af94fdb06113",
+    "name": "Spacesuit",
+    "path": "/models/characters/male/Spacesuit.gltf",
+    "type": "model_gltf",
+    "category": "characters/male"
+  },
+  "b419c4fe-a0cb-527c-9949-dbadc775d4dd": {
+    "id": "b419c4fe-a0cb-527c-9949-dbadc775d4dd",
+    "name": "Suit",
+    "path": "/models/characters/male/Suit.gltf",
+    "type": "model_gltf",
+    "category": "characters/male"
+  },
+  "2932904c-d6b3-5f27-ab7b-aa6c42b5f9be": {
+    "id": "2932904c-d6b3-5f27-ab7b-aa6c42b5f9be",
+    "name": "male_survivor_1",
+    "path": "/models/characters/male_survivor_1.glb",
+    "type": "model_gltf",
+    "category": "characters"
+  },
+  "d0b6a9d2-9dd2-50b5-9dd9-9c6e07191ef3": {
+    "id": "d0b6a9d2-9dd2-50b5-9dd9-9c6e07191ef3",
+    "name": "male_survivor_2",
+    "path": "/models/characters/male_survivor_2.glb",
+    "type": "model_gltf",
+    "category": "characters"
+  },
+  "ebb97790-49a8-5f95-9615-71fcb506debf": {
+    "id": "ebb97790-49a8-5f95-9615-71fcb506debf",
+    "name": "Swat",
+    "path": "/models/characters/male/Swat.gltf",
+    "type": "model_gltf",
+    "category": "characters/male"
+  },
+  "7f6890d7-3d29-5eaf-8e6f-e7fdcd209ec5": {
+    "id": "7f6890d7-3d29-5eaf-8e6f-e7fdcd209ec5",
+    "name": "Worker",
+    "path": "/models/characters/male/Worker.gltf",
+    "type": "model_gltf",
+    "category": "characters/male"
+  },
+  "efce224f-0e45-5675-b371-9c75060d0642": {
+    "id": "efce224f-0e45-5675-b371-9c75060d0642",
+    "name": "clown",
+    "path": "/models/enemies/clown/clown.fbx",
+    "type": "model_fbx",
+    "category": "enemies/clown"
+  },
+  "d0dfb9ae-dff1-5b68-9f0b-1e52193022c0": {
+    "id": "d0dfb9ae-dff1-5b68-9f0b-1e52193022c0",
+    "name": "doctor",
+    "path": "/models/enemies/doctor/doctor.fbx",
+    "type": "model_fbx",
+    "category": "enemies/doctor"
+  },
+  "af9e528c-e92c-572a-8962-8ce4e4d1429c": {
+    "id": "af9e528c-e92c-572a-8962-8ce4e4d1429c",
+    "name": "masked",
+    "path": "/models/enemies/masked/masked.fbx",
+    "type": "model_fbx",
+    "category": "enemies/masked"
+  },
+  "cf65b141-6ea3-5e05-8a92-81eca5f39bbc": {
+    "id": "cf65b141-6ea3-5e05-8a92-81eca5f39bbc",
+    "name": "miner",
+    "path": "/models/enemies/miner/miner.fbx",
+    "type": "model_fbx",
+    "category": "enemies/miner"
+  },
+  "39852db1-3a77-59c7-b09b-ed47a4f210b0": {
+    "id": "39852db1-3a77-59c7-b09b-ed47a4f210b0",
+    "name": "scarecrow",
+    "path": "/models/enemies/scarecrow/scarecrow.fbx",
+    "type": "model_fbx",
+    "category": "enemies/scarecrow"
+  },
+  "8fa0f85f-b15d-5dbd-8218-2e6ff0bb7d42": {
+    "id": "8fa0f85f-b15d-5dbd-8218-2e6ff0bb7d42",
+    "name": "seaexplorer",
+    "path": "/models/enemies/seaexplorer/seaexplorer.fbx",
+    "type": "model_fbx",
+    "category": "enemies/seaexplorer"
+  },
+  "bd0a22a4-86f4-55db-840b-9a1b6492d6e7": {
+    "id": "bd0a22a4-86f4-55db-840b-9a1b6492d6e7",
+    "name": "arrow.gltf",
+    "path": "/models/environment/kaykit_dungeon/arrow.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "fde4fa96-080f-5674-9711-1c89443bf4a3": {
+    "id": "fde4fa96-080f-5674-9711-1c89443bf4a3",
+    "name": "artifact.gltf",
+    "path": "/models/environment/kaykit_dungeon/artifact.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "5688861f-7066-527f-bdb7-6f75a193b1cd": {
+    "id": "5688861f-7066-527f-bdb7-6f75a193b1cd",
+    "name": "axe_common.gltf",
+    "path": "/models/environment/kaykit_dungeon/axe_common.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "11cd49b4-0ff4-535d-82a2-b12aee0cd408": {
+    "id": "11cd49b4-0ff4-535d-82a2-b12aee0cd408",
+    "name": "axeDouble_common.gltf",
+    "path": "/models/environment/kaykit_dungeon/axeDouble_common.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "ebdbb58f-8f1d-5196-8ae8-c80917aade7b": {
+    "id": "ebdbb58f-8f1d-5196-8ae8-c80917aade7b",
+    "name": "axeDouble_rare.gltf",
+    "path": "/models/environment/kaykit_dungeon/axeDouble_rare.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "8568b898-19fa-5d08-801f-a57dc3105afc": {
+    "id": "8568b898-19fa-5d08-801f-a57dc3105afc",
+    "name": "axeDouble_uncommon.gltf",
+    "path": "/models/environment/kaykit_dungeon/axeDouble_uncommon.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "27a0c772-41e3-5e24-b82b-3fdc53cc52fa": {
+    "id": "27a0c772-41e3-5e24-b82b-3fdc53cc52fa",
+    "name": "axe_rare.gltf",
+    "path": "/models/environment/kaykit_dungeon/axe_rare.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "7dd70bb7-c916-590a-94e1-03c09361088b": {
+    "id": "7dd70bb7-c916-590a-94e1-03c09361088b",
+    "name": "axe_uncommon.gltf",
+    "path": "/models/environment/kaykit_dungeon/axe_uncommon.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "54025036-b7ef-5f95-a885-c965495df2d1": {
+    "id": "54025036-b7ef-5f95-a885-c965495df2d1",
+    "name": "banner.gltf",
+    "path": "/models/environment/kaykit_dungeon/banner.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "2a84db9e-fca9-5fb3-a2c3-22117fa6d0c7": {
+    "id": "2a84db9e-fca9-5fb3-a2c3-22117fa6d0c7",
+    "name": "barrelDark.gltf",
+    "path": "/models/environment/kaykit_dungeon/barrelDark.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "8d7eee38-1ef1-5dd1-a1b1-055dcaf745d6": {
+    "id": "8d7eee38-1ef1-5dd1-a1b1-055dcaf745d6",
+    "name": "barrel.gltf",
+    "path": "/models/environment/kaykit_dungeon/barrel.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "2718977d-68a7-5d51-ba5d-dde40a18e59f": {
+    "id": "2718977d-68a7-5d51-ba5d-dde40a18e59f",
+    "name": "bench.gltf",
+    "path": "/models/environment/kaykit_dungeon/bench.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "84b72874-bdc3-57a4-8a6c-06770ae0eb6d": {
+    "id": "84b72874-bdc3-57a4-8a6c-06770ae0eb6d",
+    "name": "bookA.gltf",
+    "path": "/models/environment/kaykit_dungeon/bookA.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "3915da16-7db4-5bd0-885a-585bee7264ab": {
+    "id": "3915da16-7db4-5bd0-885a-585bee7264ab",
+    "name": "bookB.gltf",
+    "path": "/models/environment/kaykit_dungeon/bookB.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "1c8d0648-948b-5d99-8340-da87df82068f": {
+    "id": "1c8d0648-948b-5d99-8340-da87df82068f",
+    "name": "bookcase_broken.gltf",
+    "path": "/models/environment/kaykit_dungeon/bookcase_broken.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "491f16a4-aad9-5440-b7b5-688da0610654": {
+    "id": "491f16a4-aad9-5440-b7b5-688da0610654",
+    "name": "bookcaseFilled_broken.gltf",
+    "path": "/models/environment/kaykit_dungeon/bookcaseFilled_broken.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "05f9dc7a-7d3d-5dac-b12a-615621342802": {
+    "id": "05f9dc7a-7d3d-5dac-b12a-615621342802",
+    "name": "bookcaseFilled.gltf",
+    "path": "/models/environment/kaykit_dungeon/bookcaseFilled.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "700dddea-d146-5b29-a980-6658d9f3b4a0": {
+    "id": "700dddea-d146-5b29-a980-6658d9f3b4a0",
+    "name": "bookcase.gltf",
+    "path": "/models/environment/kaykit_dungeon/bookcase.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "2f5efd78-72d5-5e22-b73a-37a1c34ed16e": {
+    "id": "2f5efd78-72d5-5e22-b73a-37a1c34ed16e",
+    "name": "bookcaseWide_broken.gltf",
+    "path": "/models/environment/kaykit_dungeon/bookcaseWide_broken.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "8a822bff-bb9d-5ba2-ba53-321f89a2b297": {
+    "id": "8a822bff-bb9d-5ba2-ba53-321f89a2b297",
+    "name": "bookcaseWideFilled_broken.gltf",
+    "path": "/models/environment/kaykit_dungeon/bookcaseWideFilled_broken.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "1d6c6439-d558-5be8-b40e-f73133eb566a": {
+    "id": "1d6c6439-d558-5be8-b40e-f73133eb566a",
+    "name": "bookcaseWideFilled.gltf",
+    "path": "/models/environment/kaykit_dungeon/bookcaseWideFilled.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "82df8bd4-88b6-578d-b3c7-be9a6d74a262": {
+    "id": "82df8bd4-88b6-578d-b3c7-be9a6d74a262",
+    "name": "bookcaseWide.gltf",
+    "path": "/models/environment/kaykit_dungeon/bookcaseWide.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "8c5ce9bb-080c-5e59-9e32-f5e2eedf35b9": {
+    "id": "8c5ce9bb-080c-5e59-9e32-f5e2eedf35b9",
+    "name": "bookC.gltf",
+    "path": "/models/environment/kaykit_dungeon/bookC.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "2948cf1a-f4d7-5b84-b5ae-295d53f1a676": {
+    "id": "2948cf1a-f4d7-5b84-b5ae-295d53f1a676",
+    "name": "bookD.gltf",
+    "path": "/models/environment/kaykit_dungeon/bookD.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "08a8b0bc-95fa-5859-9589-2ab78a8a099f": {
+    "id": "08a8b0bc-95fa-5859-9589-2ab78a8a099f",
+    "name": "bookE.gltf",
+    "path": "/models/environment/kaykit_dungeon/bookE.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "036b1d97-b58d-5a4e-92ef-a6358a471d49": {
+    "id": "036b1d97-b58d-5a4e-92ef-a6358a471d49",
+    "name": "bookF.gltf",
+    "path": "/models/environment/kaykit_dungeon/bookF.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "a0bf2d87-1b2a-5007-91a4-5f42b4d24c7b": {
+    "id": "a0bf2d87-1b2a-5007-91a4-5f42b4d24c7b",
+    "name": "bookOpenA.gltf",
+    "path": "/models/environment/kaykit_dungeon/bookOpenA.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "9886c9f4-1d70-5cfd-b7f0-94180b1ac53f": {
+    "id": "9886c9f4-1d70-5cfd-b7f0-94180b1ac53f",
+    "name": "bookOpenB.gltf",
+    "path": "/models/environment/kaykit_dungeon/bookOpenB.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "18b1ad1a-20de-5599-b8fa-03f040a5ff20": {
+    "id": "18b1ad1a-20de-5599-b8fa-03f040a5ff20",
+    "name": "bricks.gltf",
+    "path": "/models/environment/kaykit_dungeon/bricks.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "9d56c365-7f77-5754-bf4f-62cad90d8842": {
+    "id": "9d56c365-7f77-5754-bf4f-62cad90d8842",
+    "name": "bucket.gltf",
+    "path": "/models/environment/kaykit_dungeon/bucket.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "b39f6d72-731e-517b-ae5d-0b5d306e5bb2": {
+    "id": "b39f6d72-731e-517b-ae5d-0b5d306e5bb2",
+    "name": "chair.gltf",
+    "path": "/models/environment/kaykit_dungeon/chair.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "8e7d3aa0-0273-5d2d-8dbe-b8043f0b5760": {
+    "id": "8e7d3aa0-0273-5d2d-8dbe-b8043f0b5760",
+    "name": "chest_common_empty.gltf",
+    "path": "/models/environment/kaykit_dungeon/chest_common_empty.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "ed0cf229-0d32-5510-9e70-b712e5791cd4": {
+    "id": "ed0cf229-0d32-5510-9e70-b712e5791cd4",
+    "name": "chest_common.gltf",
+    "path": "/models/environment/kaykit_dungeon/chest_common.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "3722844f-bad7-505c-ab8e-2083edc39b9d": {
+    "id": "3722844f-bad7-505c-ab8e-2083edc39b9d",
+    "name": "chest_rare.gltf",
+    "path": "/models/environment/kaykit_dungeon/chest_rare.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "6ba69df1-084d-5920-8298-5d452b73fe9d": {
+    "id": "6ba69df1-084d-5920-8298-5d452b73fe9d",
+    "name": "chest_rare_mimic.gltf",
+    "path": "/models/environment/kaykit_dungeon/chest_rare_mimic.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "ab8cbd78-25ce-5a94-bee1-ff1938027e13": {
+    "id": "ab8cbd78-25ce-5a94-bee1-ff1938027e13",
+    "name": "chestTop_common_empty.gltf",
+    "path": "/models/environment/kaykit_dungeon/chestTop_common_empty.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "e01b8818-fa17-52eb-926a-a998f07fb570": {
+    "id": "e01b8818-fa17-52eb-926a-a998f07fb570",
+    "name": "chestTop_common.gltf",
+    "path": "/models/environment/kaykit_dungeon/chestTop_common.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "04a9dd30-9541-5d2b-bcf1-63d873dd91a3": {
+    "id": "04a9dd30-9541-5d2b-bcf1-63d873dd91a3",
+    "name": "chestTop_rare.gltf",
+    "path": "/models/environment/kaykit_dungeon/chestTop_rare.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "18e5d054-60d6-50e2-9b70-253db7ee03d6": {
+    "id": "18e5d054-60d6-50e2-9b70-253db7ee03d6",
+    "name": "chestTop_rare_mimic.gltf",
+    "path": "/models/environment/kaykit_dungeon/chestTop_rare_mimic.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "b4a29170-d795-52ed-bf52-1825c699829a": {
+    "id": "b4a29170-d795-52ed-bf52-1825c699829a",
+    "name": "chestTop_uncommon.gltf",
+    "path": "/models/environment/kaykit_dungeon/chestTop_uncommon.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "15829ae0-0e5a-5955-8ca9-b0b78c096011": {
+    "id": "15829ae0-0e5a-5955-8ca9-b0b78c096011",
+    "name": "chestTop_uncommon_mimic.gltf",
+    "path": "/models/environment/kaykit_dungeon/chestTop_uncommon_mimic.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "530caf94-b4cc-5c48-8aa6-b0f60be22416": {
+    "id": "530caf94-b4cc-5c48-8aa6-b0f60be22416",
+    "name": "chest_uncommon.gltf",
+    "path": "/models/environment/kaykit_dungeon/chest_uncommon.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "a0e52775-7c30-5474-9da4-6e17cf8ed278": {
+    "id": "a0e52775-7c30-5474-9da4-6e17cf8ed278",
+    "name": "chest_uncommon_mimic.gltf",
+    "path": "/models/environment/kaykit_dungeon/chest_uncommon_mimic.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "d278145d-d852-514c-9baa-9b2389c224e5": {
+    "id": "d278145d-d852-514c-9baa-9b2389c224e5",
+    "name": "coin.gltf",
+    "path": "/models/environment/kaykit_dungeon/coin.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "d533c104-c94c-599d-86fa-3d5c8dd0da4a": {
+    "id": "d533c104-c94c-599d-86fa-3d5c8dd0da4a",
+    "name": "coinsLarge.gltf",
+    "path": "/models/environment/kaykit_dungeon/coinsLarge.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "cb5d3f9f-f4f0-571b-a7b5-dd51ad885a56": {
+    "id": "cb5d3f9f-f4f0-571b-a7b5-dd51ad885a56",
+    "name": "coinsMedium.gltf",
+    "path": "/models/environment/kaykit_dungeon/coinsMedium.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "0e9d4c61-5747-50e7-8a4b-2f5fec1385e5": {
+    "id": "0e9d4c61-5747-50e7-8a4b-2f5fec1385e5",
+    "name": "coinsSmall.gltf",
+    "path": "/models/environment/kaykit_dungeon/coinsSmall.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "7f12e059-624a-58c8-89cb-651200e5d4fc": {
+    "id": "7f12e059-624a-58c8-89cb-651200e5d4fc",
+    "name": "crateDark.gltf",
+    "path": "/models/environment/kaykit_dungeon/crateDark.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "5119673e-fd4b-5024-8ffb-d70d2b2c17ad": {
+    "id": "5119673e-fd4b-5024-8ffb-d70d2b2c17ad",
+    "name": "crate.gltf",
+    "path": "/models/environment/kaykit_dungeon/crate.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "0b779d36-c19c-514d-b660-d125ab392c00": {
+    "id": "0b779d36-c19c-514d-b660-d125ab392c00",
+    "name": "cratePlatform_large.gltf",
+    "path": "/models/environment/kaykit_dungeon/cratePlatform_large.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "c26db461-e015-5228-bdc4-21d0d55dd8ec": {
+    "id": "c26db461-e015-5228-bdc4-21d0d55dd8ec",
+    "name": "cratePlatform_medium.gltf",
+    "path": "/models/environment/kaykit_dungeon/cratePlatform_medium.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "dcd30dab-5ccd-5140-8d5d-d73020376d69": {
+    "id": "dcd30dab-5ccd-5140-8d5d-d73020376d69",
+    "name": "cratePlatform_small.gltf",
+    "path": "/models/environment/kaykit_dungeon/cratePlatform_small.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "06c8e79d-8e76-54cf-860f-033bdfeb2071": {
+    "id": "06c8e79d-8e76-54cf-860f-033bdfeb2071",
+    "name": "crossbow_common.gltf",
+    "path": "/models/environment/kaykit_dungeon/crossbow_common.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "34869880-69df-546b-9f49-bfb6c41320de": {
+    "id": "34869880-69df-546b-9f49-bfb6c41320de",
+    "name": "crossbow_rare.gltf",
+    "path": "/models/environment/kaykit_dungeon/crossbow_rare.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "c53adf63-4924-578f-ac0d-6b1cd27eb852": {
+    "id": "c53adf63-4924-578f-ac0d-6b1cd27eb852",
+    "name": "crossbow_uncommon.gltf",
+    "path": "/models/environment/kaykit_dungeon/crossbow_uncommon.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "7733f4cc-9f31-518f-8a35-729fce452305": {
+    "id": "7733f4cc-9f31-518f-8a35-729fce452305",
+    "name": "dagger_common.gltf",
+    "path": "/models/environment/kaykit_dungeon/dagger_common.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "100102c0-d9f6-50cc-a5c4-fe0f6796a810": {
+    "id": "100102c0-d9f6-50cc-a5c4-fe0f6796a810",
+    "name": "dagger_rare.gltf",
+    "path": "/models/environment/kaykit_dungeon/dagger_rare.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "7fd21bba-4ec7-5f3b-96c8-a7811ea5f58f": {
+    "id": "7fd21bba-4ec7-5f3b-96c8-a7811ea5f58f",
+    "name": "dagger_uncommon.gltf",
+    "path": "/models/environment/kaykit_dungeon/dagger_uncommon.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "9dfdb300-3e92-537b-a6bd-6b75e026a6b2": {
+    "id": "9dfdb300-3e92-537b-a6bd-6b75e026a6b2",
+    "name": "door_gate.gltf",
+    "path": "/models/environment/kaykit_dungeon/door_gate.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "1d290497-1678-5328-81e6-a981cdc35564": {
+    "id": "1d290497-1678-5328-81e6-a981cdc35564",
+    "name": "door.gltf",
+    "path": "/models/environment/kaykit_dungeon/door.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "85f105ea-c120-5393-a492-6089b72370f8": {
+    "id": "85f105ea-c120-5393-a492-6089b72370f8",
+    "name": "floorDecoration_shatteredBricks.gltf",
+    "path": "/models/environment/kaykit_dungeon/floorDecoration_shatteredBricks.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "d823863f-ef5f-5754-b4ee-c2f3c437688c": {
+    "id": "d823863f-ef5f-5754-b4ee-c2f3c437688c",
+    "name": "floorDecoration_tilesLarge.gltf",
+    "path": "/models/environment/kaykit_dungeon/floorDecoration_tilesLarge.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "108d1a86-b888-5a27-aeb0-178340d1f291": {
+    "id": "108d1a86-b888-5a27-aeb0-178340d1f291",
+    "name": "floorDecoration_tilesSmall.gltf",
+    "path": "/models/environment/kaykit_dungeon/floorDecoration_tilesSmall.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "9a2ab585-675d-5634-b031-210359e130ea": {
+    "id": "9a2ab585-675d-5634-b031-210359e130ea",
+    "name": "floorDecoration_wood.gltf",
+    "path": "/models/environment/kaykit_dungeon/floorDecoration_wood.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "adef7771-e2c6-560f-9730-4b9aeec106c7": {
+    "id": "adef7771-e2c6-560f-9730-4b9aeec106c7",
+    "name": "floorDecoration_woodLeft.gltf",
+    "path": "/models/environment/kaykit_dungeon/floorDecoration_woodLeft.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "b56958e5-53f9-5b44-b0a0-af9e959237dd": {
+    "id": "b56958e5-53f9-5b44-b0a0-af9e959237dd",
+    "name": "floorDecoration_woodRight.gltf",
+    "path": "/models/environment/kaykit_dungeon/floorDecoration_woodRight.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "3e18a07f-4ad2-5b4e-a65f-7361dda688c0": {
+    "id": "3e18a07f-4ad2-5b4e-a65f-7361dda688c0",
+    "name": "hammer_common.gltf",
+    "path": "/models/environment/kaykit_dungeon/hammer_common.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "4c2fafad-7018-5b46-9f71-72b8dc859a03": {
+    "id": "4c2fafad-7018-5b46-9f71-72b8dc859a03",
+    "name": "hammer_rare.gltf",
+    "path": "/models/environment/kaykit_dungeon/hammer_rare.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "d2c707e6-3239-5507-9f5e-956b68fa98ea": {
+    "id": "d2c707e6-3239-5507-9f5e-956b68fa98ea",
+    "name": "hammer_uncommon.gltf",
+    "path": "/models/environment/kaykit_dungeon/hammer_uncommon.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "9a0be866-c3de-5c91-9979-82f1778ea02a": {
+    "id": "9a0be866-c3de-5c91-9979-82f1778ea02a",
+    "name": "lootSackA.gltf",
+    "path": "/models/environment/kaykit_dungeon/lootSackA.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "92c0764b-e51e-55a1-b67f-98388207da8e": {
+    "id": "92c0764b-e51e-55a1-b67f-98388207da8e",
+    "name": "lootSackB.gltf",
+    "path": "/models/environment/kaykit_dungeon/lootSackB.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "43f8a244-4462-5bfb-bf7d-526fe9021a7a": {
+    "id": "43f8a244-4462-5bfb-bf7d-526fe9021a7a",
+    "name": "mug.gltf",
+    "path": "/models/environment/kaykit_dungeon/mug.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "96acbd50-f429-53a1-90d2-ec2fd31543cc": {
+    "id": "96acbd50-f429-53a1-90d2-ec2fd31543cc",
+    "name": "pillar_broken.gltf",
+    "path": "/models/environment/kaykit_dungeon/pillar_broken.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "02a2dc25-e809-5456-b702-b4bf8d84ef5b": {
+    "id": "02a2dc25-e809-5456-b702-b4bf8d84ef5b",
+    "name": "pillar.gltf",
+    "path": "/models/environment/kaykit_dungeon/pillar.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "8c76840e-6c9e-5415-80c8-9299ad37ec44": {
+    "id": "8c76840e-6c9e-5415-80c8-9299ad37ec44",
+    "name": "plateFull.gltf",
+    "path": "/models/environment/kaykit_dungeon/plateFull.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "0beb98f3-6ccf-5af4-8f01-7323539565ca": {
+    "id": "0beb98f3-6ccf-5af4-8f01-7323539565ca",
+    "name": "plate.gltf",
+    "path": "/models/environment/kaykit_dungeon/plate.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "01c0648a-02a7-5e65-a972-cc6453a51a99": {
+    "id": "01c0648a-02a7-5e65-a972-cc6453a51a99",
+    "name": "plateHalf.gltf",
+    "path": "/models/environment/kaykit_dungeon/plateHalf.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "69036b44-fe8a-5d5f-995d-d1086607042d": {
+    "id": "69036b44-fe8a-5d5f-995d-d1086607042d",
+    "name": "potA_decorated.gltf",
+    "path": "/models/environment/kaykit_dungeon/potA_decorated.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "576facee-fcf3-56ea-aca3-4753a1166eae": {
+    "id": "576facee-fcf3-56ea-aca3-4753a1166eae",
+    "name": "potA.gltf",
+    "path": "/models/environment/kaykit_dungeon/potA.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "056274f3-2769-5382-af02-b0fb0ab64a61": {
+    "id": "056274f3-2769-5382-af02-b0fb0ab64a61",
+    "name": "potB_decorated.gltf",
+    "path": "/models/environment/kaykit_dungeon/potB_decorated.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "e3950ffc-6c01-58c9-b588-43895e8af15c": {
+    "id": "e3950ffc-6c01-58c9-b588-43895e8af15c",
+    "name": "potB.gltf",
+    "path": "/models/environment/kaykit_dungeon/potB.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "6aa0048b-c3f6-56e6-870d-8ab4038cd215": {
+    "id": "6aa0048b-c3f6-56e6-870d-8ab4038cd215",
+    "name": "potC_decorated.gltf",
+    "path": "/models/environment/kaykit_dungeon/potC_decorated.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "77bb1335-3c8d-5aed-80b0-1151730d4c67": {
+    "id": "77bb1335-3c8d-5aed-80b0-1151730d4c67",
+    "name": "potC.gltf",
+    "path": "/models/environment/kaykit_dungeon/potC.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "7efbc189-5e90-56f9-9ef5-4c1e46fc5f70": {
+    "id": "7efbc189-5e90-56f9-9ef5-4c1e46fc5f70",
+    "name": "potionLarge_blue.gltf",
+    "path": "/models/environment/kaykit_dungeon/potionLarge_blue.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "83291f81-ae12-54f1-b232-11df7ce1faeb": {
+    "id": "83291f81-ae12-54f1-b232-11df7ce1faeb",
+    "name": "potionLarge_green.gltf",
+    "path": "/models/environment/kaykit_dungeon/potionLarge_green.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "2fe36ab9-79c5-54c4-979d-13eb0ec73232": {
+    "id": "2fe36ab9-79c5-54c4-979d-13eb0ec73232",
+    "name": "potionLarge_red.gltf",
+    "path": "/models/environment/kaykit_dungeon/potionLarge_red.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "cb34b70d-90e5-5597-887f-499c385706de": {
+    "id": "cb34b70d-90e5-5597-887f-499c385706de",
+    "name": "potionMedium_blue.gltf",
+    "path": "/models/environment/kaykit_dungeon/potionMedium_blue.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "8003b517-ffd4-5ec9-9920-dcd7ae50a607": {
+    "id": "8003b517-ffd4-5ec9-9920-dcd7ae50a607",
+    "name": "potionMedium_green.gltf",
+    "path": "/models/environment/kaykit_dungeon/potionMedium_green.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "7aa41384-d101-5ab0-888d-53314b1f269c": {
+    "id": "7aa41384-d101-5ab0-888d-53314b1f269c",
+    "name": "potionMedium_red.gltf",
+    "path": "/models/environment/kaykit_dungeon/potionMedium_red.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "be4f56ca-f78a-5302-989c-2ade5ca43a85": {
+    "id": "be4f56ca-f78a-5302-989c-2ade5ca43a85",
+    "name": "potionSmall_blue.gltf",
+    "path": "/models/environment/kaykit_dungeon/potionSmall_blue.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "623cef7b-8335-506d-8d79-4398b1e59ee1": {
+    "id": "623cef7b-8335-506d-8d79-4398b1e59ee1",
+    "name": "potionSmall_green.gltf",
+    "path": "/models/environment/kaykit_dungeon/potionSmall_green.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "e79b1993-7124-5c5f-a04a-6cd0e9c8244b": {
+    "id": "e79b1993-7124-5c5f-a04a-6cd0e9c8244b",
+    "name": "potionSmall_red.gltf",
+    "path": "/models/environment/kaykit_dungeon/potionSmall_red.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "15bb603f-da30-57cc-98b4-6e36901be483": {
+    "id": "15bb603f-da30-57cc-98b4-6e36901be483",
+    "name": "pots.gltf",
+    "path": "/models/environment/kaykit_dungeon/pots.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "15c4542c-7df0-502c-8147-3b32abf411a3": {
+    "id": "15c4542c-7df0-502c-8147-3b32abf411a3",
+    "name": "quiver_empty.gltf",
+    "path": "/models/environment/kaykit_dungeon/quiver_empty.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "79863ef4-5568-54c2-9eee-27e2242eadcb": {
+    "id": "79863ef4-5568-54c2-9eee-27e2242eadcb",
+    "name": "quiver_full.gltf",
+    "path": "/models/environment/kaykit_dungeon/quiver_full.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "2d4993d1-fffd-5e91-95b7-5db9dee24424": {
+    "id": "2d4993d1-fffd-5e91-95b7-5db9dee24424",
+    "name": "quiver_half_full.gltf",
+    "path": "/models/environment/kaykit_dungeon/quiver_half_full.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "97b45e87-d15c-59ad-8045-fcf2957908c3": {
+    "id": "97b45e87-d15c-59ad-8045-fcf2957908c3",
+    "name": "scaffold_high_cornerBoth.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_high_cornerBoth.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "dad297b9-fade-5d24-a2ef-5269a3fb43e3": {
+    "id": "dad297b9-fade-5d24-a2ef-5269a3fb43e3",
+    "name": "scaffold_high_cornerLeft.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_high_cornerLeft.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "e9ddb5a8-0508-5aee-b21f-276b3c2ab9ff": {
+    "id": "e9ddb5a8-0508-5aee-b21f-276b3c2ab9ff",
+    "name": "scaffold_high_cornerRight.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_high_cornerRight.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "aabefd3d-6b73-5477-ad10-7741e5b51977": {
+    "id": "aabefd3d-6b73-5477-ad10-7741e5b51977",
+    "name": "scaffold_high.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_high.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "3bc54bc5-9108-5dfa-9956-fdbf0447a014": {
+    "id": "3bc54bc5-9108-5dfa-9956-fdbf0447a014",
+    "name": "scaffold_high_railing.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_high_railing.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "d2ad2429-f900-597f-ae3e-61c509d38a30": {
+    "id": "d2ad2429-f900-597f-ae3e-61c509d38a30",
+    "name": "scaffold_low_cornerBoth.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_low_cornerBoth.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "206450a3-4f49-5892-84f5-bc6e1dad3c8e": {
+    "id": "206450a3-4f49-5892-84f5-bc6e1dad3c8e",
+    "name": "scaffold_low_cornerLeft.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_low_cornerLeft.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "6d341692-d4a8-5508-82c6-ec99ec46a800": {
+    "id": "6d341692-d4a8-5508-82c6-ec99ec46a800",
+    "name": "scaffold_low_cornerRight.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_low_cornerRight.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "26eecb1a-0e85-5a3b-b8c1-768461e0c056": {
+    "id": "26eecb1a-0e85-5a3b-b8c1-768461e0c056",
+    "name": "scaffold_low.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_low.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "61779da3-7549-57cc-8444-8aec79e79f7d": {
+    "id": "61779da3-7549-57cc-8444-8aec79e79f7d",
+    "name": "scaffold_low_railing.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_low_railing.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "282b2592-cc4a-5075-bd10-ef438f2a3a4f": {
+    "id": "282b2592-cc4a-5075-bd10-ef438f2a3a4f",
+    "name": "scaffold_medium_cornerBoth.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_medium_cornerBoth.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "f4828416-dab3-572d-9591-4924cdf1a16d": {
+    "id": "f4828416-dab3-572d-9591-4924cdf1a16d",
+    "name": "scaffold_medium_cornerLeft.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_medium_cornerLeft.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "60e7b5ba-ed0f-5c95-bba6-710f5b07e408": {
+    "id": "60e7b5ba-ed0f-5c95-bba6-710f5b07e408",
+    "name": "scaffold_medium_cornerRight.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_medium_cornerRight.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "6e487d14-8579-5fe1-9d71-d356bf1c2409": {
+    "id": "6e487d14-8579-5fe1-9d71-d356bf1c2409",
+    "name": "scaffold_medium.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_medium.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "cb097397-5e7c-52dd-b4a0-dcbd8961bdd2": {
+    "id": "cb097397-5e7c-52dd-b4a0-dcbd8961bdd2",
+    "name": "scaffold_medium_railing.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_medium_railing.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "c04d22e0-4a05-5ff0-a0ab-4df49e6d0a8a": {
+    "id": "c04d22e0-4a05-5ff0-a0ab-4df49e6d0a8a",
+    "name": "scaffold_small_high_cornerLeft.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_high_cornerLeft.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "3f708f12-4511-5e30-97e2-1d71106b8132": {
+    "id": "3f708f12-4511-5e30-97e2-1d71106b8132",
+    "name": "scaffold_small_high_cornerRight.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_high_cornerRight.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "7a74e272-ce54-5c05-aac3-90e654d07e8b": {
+    "id": "7a74e272-ce54-5c05-aac3-90e654d07e8b",
+    "name": "scaffold_small_high.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_high.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "ed17ee5a-dc3b-59bd-95c0-68f162bc3a4e": {
+    "id": "ed17ee5a-dc3b-59bd-95c0-68f162bc3a4e",
+    "name": "scaffold_small_high_long.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_high_long.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "023696b0-5f1b-5031-8f81-1670f7e95dfd": {
+    "id": "023696b0-5f1b-5031-8f81-1670f7e95dfd",
+    "name": "scaffold_small_high_railing.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_high_railing.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "88255c22-e118-566c-b467-c871a0b3289b": {
+    "id": "88255c22-e118-566c-b467-c871a0b3289b",
+    "name": "scaffold_small_high_railing_long.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_high_railing_long.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "6b78ac45-f365-5ae2-8cc5-2a46f2742846": {
+    "id": "6b78ac45-f365-5ae2-8cc5-2a46f2742846",
+    "name": "scaffold_small_low_cornerLeft.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_low_cornerLeft.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "252f2317-e871-5052-be9d-bb95cb30c3ac": {
+    "id": "252f2317-e871-5052-be9d-bb95cb30c3ac",
+    "name": "scaffold_small_low_cornerRight.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_low_cornerRight.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "61cdaa7f-1da1-5537-bb96-de7be4677c1d": {
+    "id": "61cdaa7f-1da1-5537-bb96-de7be4677c1d",
+    "name": "scaffold_small_low.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_low.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "9ea34123-ec7d-5a92-a3a5-037a5ff93c4d": {
+    "id": "9ea34123-ec7d-5a92-a3a5-037a5ff93c4d",
+    "name": "scaffold_small_low_long.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_low_long.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "b5a0b11d-2975-55bd-85f6-363f803225c5": {
+    "id": "b5a0b11d-2975-55bd-85f6-363f803225c5",
+    "name": "scaffold_small_low_railing.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_low_railing.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "ef9287f9-4b7d-5911-bd7d-92a51095f798": {
+    "id": "ef9287f9-4b7d-5911-bd7d-92a51095f798",
+    "name": "scaffold_small_low_railing_long.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_low_railing_long.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "8f5f3e05-7816-5443-bf4e-58eb9d2e7ba3": {
+    "id": "8f5f3e05-7816-5443-bf4e-58eb9d2e7ba3",
+    "name": "scaffold_small_medium_cornerLeft.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_medium_cornerLeft.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "d60f9ba3-86dc-52c1-95ba-071734ac86cd": {
+    "id": "d60f9ba3-86dc-52c1-95ba-071734ac86cd",
+    "name": "scaffold_small_medium_cornerRight.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_medium_cornerRight.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "c4a507ee-c5d7-50df-bcf5-f694cf957fa3": {
+    "id": "c4a507ee-c5d7-50df-bcf5-f694cf957fa3",
+    "name": "scaffold_small_medium.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_medium.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "5441f831-e5c8-5fa6-8ea8-c8c47120f35e": {
+    "id": "5441f831-e5c8-5fa6-8ea8-c8c47120f35e",
+    "name": "scaffold_small_medium_long.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_medium_long.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "f41d55bd-e9a0-5b43-a3f9-826fa8daae49": {
+    "id": "f41d55bd-e9a0-5b43-a3f9-826fa8daae49",
+    "name": "scaffold_small_medium_railing.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_medium_railing.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "8265a38e-e02d-5416-aea1-d551cd5e00ad": {
+    "id": "8265a38e-e02d-5416-aea1-d551cd5e00ad",
+    "name": "scaffold_small_medium_railing_long.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_small_medium_railing_long.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "6ad5dbb0-3547-5d88-a0df-e4f9ed8a5d08": {
+    "id": "6ad5dbb0-3547-5d88-a0df-e4f9ed8a5d08",
+    "name": "scaffold_stairs.gltf",
+    "path": "/models/environment/kaykit_dungeon/scaffold_stairs.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "4a482b36-3e4b-519f-bd1d-b026d0104e43": {
+    "id": "4a482b36-3e4b-519f-bd1d-b026d0104e43",
+    "name": "shield_common.gltf",
+    "path": "/models/environment/kaykit_dungeon/shield_common.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "aa52d4b9-0c51-5852-b0fc-38e54f853667": {
+    "id": "aa52d4b9-0c51-5852-b0fc-38e54f853667",
+    "name": "shield_rare.gltf",
+    "path": "/models/environment/kaykit_dungeon/shield_rare.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "1b069074-1cdb-55f3-82e9-7759e7696e94": {
+    "id": "1b069074-1cdb-55f3-82e9-7759e7696e94",
+    "name": "shield_uncommon.gltf",
+    "path": "/models/environment/kaykit_dungeon/shield_uncommon.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "4732bc36-40b1-51a9-a840-e916ac718a4e": {
+    "id": "4732bc36-40b1-51a9-a840-e916ac718a4e",
+    "name": "spellBook.gltf",
+    "path": "/models/environment/kaykit_dungeon/spellBook.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "98d31226-ad58-5c79-8f93-39b7f0553679": {
+    "id": "98d31226-ad58-5c79-8f93-39b7f0553679",
+    "name": "staff_common.gltf",
+    "path": "/models/environment/kaykit_dungeon/staff_common.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "229da366-ba23-5bf7-9a28-926287b842c1": {
+    "id": "229da366-ba23-5bf7-9a28-926287b842c1",
+    "name": "staff_rare.gltf",
+    "path": "/models/environment/kaykit_dungeon/staff_rare.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "173ca937-509a-5668-b781-54957c872204": {
+    "id": "173ca937-509a-5668-b781-54957c872204",
+    "name": "staff_uncommon.gltf",
+    "path": "/models/environment/kaykit_dungeon/staff_uncommon.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "06d1fd94-7568-5041-8307-08298a819594": {
+    "id": "06d1fd94-7568-5041-8307-08298a819594",
+    "name": "stairs.gltf",
+    "path": "/models/environment/kaykit_dungeon/stairs.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "ed4fc0a5-1a6f-5114-aeee-00a37aa28579": {
+    "id": "ed4fc0a5-1a6f-5114-aeee-00a37aa28579",
+    "name": "stairs_wide.gltf",
+    "path": "/models/environment/kaykit_dungeon/stairs_wide.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "6121ddcf-5798-5cf5-91a7-6b005fbf9153": {
+    "id": "6121ddcf-5798-5cf5-91a7-6b005fbf9153",
+    "name": "stool.gltf",
+    "path": "/models/environment/kaykit_dungeon/stool.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "a4fa07d5-8ac8-5db6-a6c5-9ff3edc5a0da": {
+    "id": "a4fa07d5-8ac8-5db6-a6c5-9ff3edc5a0da",
+    "name": "sword_common.gltf",
+    "path": "/models/environment/kaykit_dungeon/sword_common.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "ae9299ec-61c5-5500-97e2-041f7985c74c": {
+    "id": "ae9299ec-61c5-5500-97e2-041f7985c74c",
+    "name": "sword_rare.gltf",
+    "path": "/models/environment/kaykit_dungeon/sword_rare.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "302d5204-b27b-5714-a6d1-fd3205ecc895": {
+    "id": "302d5204-b27b-5714-a6d1-fd3205ecc895",
+    "name": "sword_uncommon.gltf",
+    "path": "/models/environment/kaykit_dungeon/sword_uncommon.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "c5b2e4c2-87e4-5fea-8db0-831e5002625c": {
+    "id": "c5b2e4c2-87e4-5fea-8db0-831e5002625c",
+    "name": "tableLarge.gltf",
+    "path": "/models/environment/kaykit_dungeon/tableLarge.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "ac1ca3c1-aa91-5f56-af4b-d0e2a0f3499f": {
+    "id": "ac1ca3c1-aa91-5f56-af4b-d0e2a0f3499f",
+    "name": "tableMedium.gltf",
+    "path": "/models/environment/kaykit_dungeon/tableMedium.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "676e5d33-7b8d-536f-8968-66172ba362d0": {
+    "id": "676e5d33-7b8d-536f-8968-66172ba362d0",
+    "name": "tableSmall.gltf",
+    "path": "/models/environment/kaykit_dungeon/tableSmall.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "366ccfe6-abec-51d6-b42d-96283b4eaf7f": {
+    "id": "366ccfe6-abec-51d6-b42d-96283b4eaf7f",
+    "name": "tileBrickA_large.gltf",
+    "path": "/models/environment/kaykit_dungeon/tileBrickA_large.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "a9ef3b48-cb7e-5c67-827a-1f83217477ac": {
+    "id": "a9ef3b48-cb7e-5c67-827a-1f83217477ac",
+    "name": "tileBrickA_medium.gltf",
+    "path": "/models/environment/kaykit_dungeon/tileBrickA_medium.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "8a1bbb44-6a39-5ebd-86e3-78727a55796c": {
+    "id": "8a1bbb44-6a39-5ebd-86e3-78727a55796c",
+    "name": "tileBrickA_small.gltf",
+    "path": "/models/environment/kaykit_dungeon/tileBrickA_small.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "c82b2691-701f-5a66-8237-c07445b804d0": {
+    "id": "c82b2691-701f-5a66-8237-c07445b804d0",
+    "name": "tileBrickB_largeCrackedA.gltf",
+    "path": "/models/environment/kaykit_dungeon/tileBrickB_largeCrackedA.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "f58a43c8-6153-519e-bf62-dd64d6993040": {
+    "id": "f58a43c8-6153-519e-bf62-dd64d6993040",
+    "name": "tileBrickB_largeCrackedB.gltf",
+    "path": "/models/environment/kaykit_dungeon/tileBrickB_largeCrackedB.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "a7e99128-7a72-5b71-a6a7-206b694bb7cd": {
+    "id": "a7e99128-7a72-5b71-a6a7-206b694bb7cd",
+    "name": "tileBrickB_large.gltf",
+    "path": "/models/environment/kaykit_dungeon/tileBrickB_large.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "d4a34313-fdf3-524a-90e6-83e3bed48021": {
+    "id": "d4a34313-fdf3-524a-90e6-83e3bed48021",
+    "name": "tileBrickB_medium.gltf",
+    "path": "/models/environment/kaykit_dungeon/tileBrickB_medium.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "82f87d0b-1410-5391-bf42-a61792c008ed": {
+    "id": "82f87d0b-1410-5391-bf42-a61792c008ed",
+    "name": "tileBrickB_small.gltf",
+    "path": "/models/environment/kaykit_dungeon/tileBrickB_small.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "a77c3c74-cde9-538c-9e09-a6e0cea103ac": {
+    "id": "a77c3c74-cde9-538c-9e09-a6e0cea103ac",
+    "name": "tileSpikes.gltf",
+    "path": "/models/environment/kaykit_dungeon/tileSpikes.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "8db0e603-5d35-5920-8dd0-bc8453be3c34": {
+    "id": "8db0e603-5d35-5920-8dd0-bc8453be3c34",
+    "name": "tileSpikes_large.gltf",
+    "path": "/models/environment/kaykit_dungeon/tileSpikes_large.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "754d42dd-bb37-56f3-84f2-e79f9a54e454": {
+    "id": "754d42dd-bb37-56f3-84f2-e79f9a54e454",
+    "name": "tileSpikes_shallow.gltf",
+    "path": "/models/environment/kaykit_dungeon/tileSpikes_shallow.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "c36cc9b5-acb2-5d86-bbc2-b9eebb8efd48": {
+    "id": "c36cc9b5-acb2-5d86-bbc2-b9eebb8efd48",
+    "name": "torch.gltf",
+    "path": "/models/environment/kaykit_dungeon/torch.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "632e68af-1c65-5637-898b-ff5a0917e9a9": {
+    "id": "632e68af-1c65-5637-898b-ff5a0917e9a9",
+    "name": "torchWall.gltf",
+    "path": "/models/environment/kaykit_dungeon/torchWall.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "8911d154-2f75-50b6-9872-ce239bb9fbd0": {
+    "id": "8911d154-2f75-50b6-9872-ce239bb9fbd0",
+    "name": "trapdoor.gltf",
+    "path": "/models/environment/kaykit_dungeon/trapdoor.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "c700c9c0-65fc-5a66-b910-4318cefd4b85": {
+    "id": "c700c9c0-65fc-5a66-b910-4318cefd4b85",
+    "name": "wall_broken.gltf",
+    "path": "/models/environment/kaykit_dungeon/wall_broken.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "77a65f1c-c46e-5834-a610-e26184ec833f": {
+    "id": "77a65f1c-c46e-5834-a610-e26184ec833f",
+    "name": "wallCorner.gltf",
+    "path": "/models/environment/kaykit_dungeon/wallCorner.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "30db8517-2b78-5185-b670-480b51d60c37": {
+    "id": "30db8517-2b78-5185-b670-480b51d60c37",
+    "name": "wallDecorationA.gltf",
+    "path": "/models/environment/kaykit_dungeon/wallDecorationA.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "eab59763-fb05-51c8-9a13-8b027ed36b03": {
+    "id": "eab59763-fb05-51c8-9a13-8b027ed36b03",
+    "name": "wallDecorationB.gltf",
+    "path": "/models/environment/kaykit_dungeon/wallDecorationB.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "b95d8c90-c847-5b75-befd-694dc4f21542": {
+    "id": "b95d8c90-c847-5b75-befd-694dc4f21542",
+    "name": "wall_door.gltf",
+    "path": "/models/environment/kaykit_dungeon/wall_door.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "a10babaf-7920-5794-8f0f-adcde239f321": {
+    "id": "a10babaf-7920-5794-8f0f-adcde239f321",
+    "name": "wall_end_broken.gltf",
+    "path": "/models/environment/kaykit_dungeon/wall_end_broken.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "61b4ca3f-c2b5-50b0-b337-7cf2dfe600aa": {
+    "id": "61b4ca3f-c2b5-50b0-b337-7cf2dfe600aa",
+    "name": "wall_end.gltf",
+    "path": "/models/environment/kaykit_dungeon/wall_end.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "be326b8c-13c0-53d7-aef1-2f3ef578638b": {
+    "id": "be326b8c-13c0-53d7-aef1-2f3ef578638b",
+    "name": "wall_gateCorner.gltf",
+    "path": "/models/environment/kaykit_dungeon/wall_gateCorner.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "cecc6ba9-d5f0-5c49-843a-bdc5786a3d71": {
+    "id": "cecc6ba9-d5f0-5c49-843a-bdc5786a3d71",
+    "name": "wall_gateDoor.gltf",
+    "path": "/models/environment/kaykit_dungeon/wall_gateDoor.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "71dad079-0eb2-5bb9-8dd2-92d1a7306098": {
+    "id": "71dad079-0eb2-5bb9-8dd2-92d1a7306098",
+    "name": "wall_gate.gltf",
+    "path": "/models/environment/kaykit_dungeon/wall_gate.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "65a03f94-beec-5259-a7fb-a8f0b561170d": {
+    "id": "65a03f94-beec-5259-a7fb-a8f0b561170d",
+    "name": "wall.gltf",
+    "path": "/models/environment/kaykit_dungeon/wall.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "cb85670c-9f8f-5789-b00c-bf7fbdd7605d": {
+    "id": "cb85670c-9f8f-5789-b00c-bf7fbdd7605d",
+    "name": "wallIntersection.gltf",
+    "path": "/models/environment/kaykit_dungeon/wallIntersection.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "9529ec96-2d52-5fe1-a116-63857ffd2b9a": {
+    "id": "9529ec96-2d52-5fe1-a116-63857ffd2b9a",
+    "name": "wallSingle_broken.gltf",
+    "path": "/models/environment/kaykit_dungeon/wallSingle_broken.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "c5991540-d592-5300-9953-231b923758eb": {
+    "id": "c5991540-d592-5300-9953-231b923758eb",
+    "name": "wallSingle_corner.gltf",
+    "path": "/models/environment/kaykit_dungeon/wallSingle_corner.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "0568ead9-ebdc-5566-bd91-a9f425b07a12": {
+    "id": "0568ead9-ebdc-5566-bd91-a9f425b07a12",
+    "name": "wallSingle_decorationA.gltf",
+    "path": "/models/environment/kaykit_dungeon/wallSingle_decorationA.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "a346ab1c-fee6-5f64-a972-2b198adc03e8": {
+    "id": "a346ab1c-fee6-5f64-a972-2b198adc03e8",
+    "name": "wallSingle_decorationB.gltf",
+    "path": "/models/environment/kaykit_dungeon/wallSingle_decorationB.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "7fff8b54-65cd-5bd0-a2fa-b028eb1b438c": {
+    "id": "7fff8b54-65cd-5bd0-a2fa-b028eb1b438c",
+    "name": "wallSingle_door.gltf",
+    "path": "/models/environment/kaykit_dungeon/wallSingle_door.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "a2cae3e6-5609-50dc-8fe2-3c960c494bab": {
+    "id": "a2cae3e6-5609-50dc-8fe2-3c960c494bab",
+    "name": "wallSingle.gltf",
+    "path": "/models/environment/kaykit_dungeon/wallSingle.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "07cf2f1c-e2c4-5cb6-aa5a-87d9f420095f": {
+    "id": "07cf2f1c-e2c4-5cb6-aa5a-87d9f420095f",
+    "name": "wallSingle_split.gltf",
+    "path": "/models/environment/kaykit_dungeon/wallSingle_split.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "a1144d74-a353-50dd-8152-f2451fe89697": {
+    "id": "a1144d74-a353-50dd-8152-f2451fe89697",
+    "name": "wallSingle_windowGate.gltf",
+    "path": "/models/environment/kaykit_dungeon/wallSingle_windowGate.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "dd7b8311-f4ee-56d3-a65a-7f6a26b035ea": {
+    "id": "dd7b8311-f4ee-56d3-a65a-7f6a26b035ea",
+    "name": "wallSingle_window.gltf",
+    "path": "/models/environment/kaykit_dungeon/wallSingle_window.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "d4e3b447-4e1a-5045-ad3c-c1e63a40d20b": {
+    "id": "d4e3b447-4e1a-5045-ad3c-c1e63a40d20b",
+    "name": "wallSplit.gltf",
+    "path": "/models/environment/kaykit_dungeon/wallSplit.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "897f8264-6040-5e93-8ca5-13c2cdbc3e45": {
+    "id": "897f8264-6040-5e93-8ca5-13c2cdbc3e45",
+    "name": "wall_windowGate.gltf",
+    "path": "/models/environment/kaykit_dungeon/wall_windowGate.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "741bd12b-d9b0-55e2-9454-80eccc5a6071": {
+    "id": "741bd12b-d9b0-55e2-9454-80eccc5a6071",
+    "name": "wall_window.gltf",
+    "path": "/models/environment/kaykit_dungeon/wall_window.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "46883f62-a2c0-524c-9a03-83954a7a40d4": {
+    "id": "46883f62-a2c0-524c-9a03-83954a7a40d4",
+    "name": "weaponRack.gltf",
+    "path": "/models/environment/kaykit_dungeon/weaponRack.gltf.glb",
+    "type": "model_gltf",
+    "category": "environment/kaykit_dungeon"
+  },
+  "20d646b7-b613-559c-acc6-16112d6709c5": {
+    "id": "20d646b7-b613-559c-acc6-16112d6709c5",
+    "name": "fists_fp",
+    "path": "/models/fists_fp.glb",
+    "type": "model_gltf",
+    "category": "models"
+  },
+  "6a50cffa-53a8-5a52-92d4-9c45d4f0115f": {
+    "id": "6a50cffa-53a8-5a52-92d4-9c45d4f0115f",
+    "name": "Eyebrows_Female",
+    "path": "/models/hairstyles/Eyebrows_Female.gltf",
+    "type": "model_gltf",
+    "category": "hairstyles"
+  },
+  "527be596-d9ee-5f5a-a39f-828fa711977b": {
+    "id": "527be596-d9ee-5f5a-a39f-828fa711977b",
+    "name": "Eyebrows_Regular",
+    "path": "/models/hairstyles/Eyebrows_Regular.gltf",
+    "type": "model_gltf",
+    "category": "hairstyles"
+  },
+  "ca52c431-d282-5d1d-b778-c82ed679832b": {
+    "id": "ca52c431-d282-5d1d-b778-c82ed679832b",
+    "name": "Hair_Beard",
+    "path": "/models/hairstyles/Hair_Beard.gltf",
+    "type": "model_gltf",
+    "category": "hairstyles"
+  },
+  "22d784d8-1c65-5fe5-b34d-0d11d6c2d402": {
+    "id": "22d784d8-1c65-5fe5-b34d-0d11d6c2d402",
+    "name": "Hair_Buns",
+    "path": "/models/hairstyles/Hair_Buns.gltf",
+    "type": "model_gltf",
+    "category": "hairstyles"
+  },
+  "11fa1568-f8dc-5f6e-b949-77ebd76c7f34": {
+    "id": "11fa1568-f8dc-5f6e-b949-77ebd76c7f34",
+    "name": "Hair_BuzzedFemale",
+    "path": "/models/hairstyles/Hair_BuzzedFemale.gltf",
+    "type": "model_gltf",
+    "category": "hairstyles"
+  },
+  "1b9f5296-bdde-559f-a379-fe56b3414100": {
+    "id": "1b9f5296-bdde-559f-a379-fe56b3414100",
+    "name": "Hair_Buzzed",
+    "path": "/models/hairstyles/Hair_Buzzed.gltf",
+    "type": "model_gltf",
+    "category": "hairstyles"
+  },
+  "d0526e9e-e4c6-5787-8dd6-5b7b99a4f004": {
+    "id": "d0526e9e-e4c6-5787-8dd6-5b7b99a4f004",
+    "name": "Hair_Long",
+    "path": "/models/hairstyles/Hair_Long.gltf",
+    "type": "model_gltf",
+    "category": "hairstyles"
+  },
+  "f02f08b4-d33c-5009-a0cd-123ba1f7eb0b": {
+    "id": "f02f08b4-d33c-5009-a0cd-123ba1f7eb0b",
+    "name": "Hair_SimpleParted",
+    "path": "/models/hairstyles/Hair_SimpleParted.gltf",
+    "type": "model_gltf",
+    "category": "hairstyles"
+  },
+  "1c566dad-4305-5acb-93ee-08d021ee62dd": {
+    "id": "1c566dad-4305-5acb-93ee-08d021ee62dd",
+    "name": "Barrel_closed",
+    "path": "/models/props/containers/Barrel_closed.glb",
+    "type": "model_gltf",
+    "category": "props/containers"
+  },
+  "6bde0a5f-c8bb-503e-988f-d433b113770b": {
+    "id": "6bde0a5f-c8bb-503e-988f-d433b113770b",
+    "name": "Barrel_open",
+    "path": "/models/props/containers/Barrel_open.glb",
+    "type": "model_gltf",
+    "category": "props/containers"
+  },
+  "a3ca9a5b-4777-554b-a0af-6075fe926b81": {
+    "id": "a3ca9a5b-4777-554b-a0af-6075fe926b81",
+    "name": "Sack_flour",
+    "path": "/models/props/containers/Sack_flour.glb",
+    "type": "model_gltf",
+    "category": "props/containers"
+  },
+  "f296f0d3-df1c-591f-8398-b49ff1b634b6": {
+    "id": "f296f0d3-df1c-591f-8398-b49ff1b634b6",
+    "name": "Wicker_basket",
+    "path": "/models/props/containers/Wicker_basket.glb",
+    "type": "model_gltf",
+    "category": "props/containers"
+  },
+  "5d0cb7e0-aa31-5884-b8f9-f844e1e00e3a": {
+    "id": "5d0cb7e0-aa31-5884-b8f9-f844e1e00e3a",
+    "name": "Wooden_chest_closed",
+    "path": "/models/props/containers/Wooden_chest_closed.glb",
+    "type": "model_gltf",
+    "category": "props/containers"
+  },
+  "8b40aec9-01f0-5613-af2f-51389669c1c8": {
+    "id": "8b40aec9-01f0-5613-af2f-51389669c1c8",
+    "name": "Wooden_chest_open",
+    "path": "/models/props/containers/Wooden_chest_open.glb",
+    "type": "model_gltf",
+    "category": "props/containers"
+  },
+  "46e9526a-4c97-5de1-b40f-2f684582f370": {
+    "id": "46e9526a-4c97-5de1-b40f-2f684582f370",
+    "name": "Wooden_crate_closed",
+    "path": "/models/props/containers/Wooden_crate_closed.glb",
+    "type": "model_gltf",
+    "category": "props/containers"
+  },
+  "4a84caf7-5921-5246-87c5-8f348fb390d7": {
+    "id": "4a84caf7-5921-5246-87c5-8f348fb390d7",
+    "name": "Wooden_crate_open",
+    "path": "/models/props/containers/Wooden_crate_open.glb",
+    "type": "model_gltf",
+    "category": "props/containers"
+  },
+  "19801a46-6ecc-5503-a995-fc525b7da8e6": {
+    "id": "19801a46-6ecc-5503-a995-fc525b7da8e6",
+    "name": "Anvil",
+    "path": "/models/props/quaternius/Anvil.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "e23d71c8-471a-5eff-b3ac-9330d9d620cc": {
+    "id": "e23d71c8-471a-5eff-b3ac-9330d9d620cc",
+    "name": "Anvil_Log",
+    "path": "/models/props/quaternius/Anvil_Log.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "0ffb7b2f-530b-58e2-b7a6-1d53f0cf0f1a": {
+    "id": "0ffb7b2f-530b-58e2-b7a6-1d53f0cf0f1a",
+    "name": "Axe_Bronze",
+    "path": "/models/props/quaternius/Axe_Bronze.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "58f50fd8-0b4a-5696-9cf1-c1714bc7bc8c": {
+    "id": "58f50fd8-0b4a-5696-9cf1-c1714bc7bc8c",
+    "name": "Bag",
+    "path": "/models/props/quaternius/Bag.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "bb1c84bc-db2d-5ec6-8c16-3a8203c6ce05": {
+    "id": "bb1c84bc-db2d-5ec6-8c16-3a8203c6ce05",
+    "name": "Banner_1_Cloth",
+    "path": "/models/props/quaternius/Banner_1_Cloth.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "5de5799a-feec-5960-8044-1829f858a94e": {
+    "id": "5de5799a-feec-5960-8044-1829f858a94e",
+    "name": "Banner_1",
+    "path": "/models/props/quaternius/Banner_1.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "2b21baaa-daae-5aef-a640-798b047964b5": {
+    "id": "2b21baaa-daae-5aef-a640-798b047964b5",
+    "name": "Banner_2_Cloth",
+    "path": "/models/props/quaternius/Banner_2_Cloth.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "2cb4d33b-4e4c-50f7-9ce4-1925dff7529c": {
+    "id": "2cb4d33b-4e4c-50f7-9ce4-1925dff7529c",
+    "name": "Banner_2",
+    "path": "/models/props/quaternius/Banner_2.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "4290f57c-9381-511a-a3ae-00cdb10db232": {
+    "id": "4290f57c-9381-511a-a3ae-00cdb10db232",
+    "name": "Barrel_Apples",
+    "path": "/models/props/quaternius/Barrel_Apples.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "fd33af93-453c-58e4-ad2f-9b20e2c8e862": {
+    "id": "fd33af93-453c-58e4-ad2f-9b20e2c8e862",
+    "name": "Barrel",
+    "path": "/models/props/quaternius/Barrel.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "61a535be-98b4-594a-b138-ac0ed4c0202f": {
+    "id": "61a535be-98b4-594a-b138-ac0ed4c0202f",
+    "name": "Barrel_Holder",
+    "path": "/models/props/quaternius/Barrel_Holder.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "ecfde308-b965-50f7-9a03-531137f13515": {
+    "id": "ecfde308-b965-50f7-9a03-531137f13515",
+    "name": "Bed_Twin1",
+    "path": "/models/props/quaternius/Bed_Twin1.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "5d9ebd53-6be2-5499-af19-7b87aedf818a": {
+    "id": "5d9ebd53-6be2-5499-af19-7b87aedf818a",
+    "name": "Bed_Twin2",
+    "path": "/models/props/quaternius/Bed_Twin2.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "5fb8de4b-af2b-53c7-97e8-d369427c628b": {
+    "id": "5fb8de4b-af2b-53c7-97e8-d369427c628b",
+    "name": "Bench",
+    "path": "/models/props/quaternius/Bench.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "488fa605-4619-54a5-98ec-1cd69e120155": {
+    "id": "488fa605-4619-54a5-98ec-1cd69e120155",
+    "name": "Book_5",
+    "path": "/models/props/quaternius/Book_5.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "0763b8b3-e350-522e-9a5e-7e45fdae3562": {
+    "id": "0763b8b3-e350-522e-9a5e-7e45fdae3562",
+    "name": "Book_7",
+    "path": "/models/props/quaternius/Book_7.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "a43f20bf-e957-5a7c-92c7-67ed845c201b": {
+    "id": "a43f20bf-e957-5a7c-92c7-67ed845c201b",
+    "name": "Bookcase_2",
+    "path": "/models/props/quaternius/Bookcase_2.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "2b163e54-49a2-5802-a768-7ffd40177a3a": {
+    "id": "2b163e54-49a2-5802-a768-7ffd40177a3a",
+    "name": "BookGroup_Medium_1",
+    "path": "/models/props/quaternius/BookGroup_Medium_1.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "b700ab1f-2baf-5e1a-bdbc-93db8d978245": {
+    "id": "b700ab1f-2baf-5e1a-bdbc-93db8d978245",
+    "name": "BookGroup_Medium_2",
+    "path": "/models/props/quaternius/BookGroup_Medium_2.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "f504e02b-87c5-5de0-b626-c95ae541a3c0": {
+    "id": "f504e02b-87c5-5de0-b626-c95ae541a3c0",
+    "name": "BookGroup_Medium_3",
+    "path": "/models/props/quaternius/BookGroup_Medium_3.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "403ea987-62ec-594b-a1af-d7e5de77062d": {
+    "id": "403ea987-62ec-594b-a1af-d7e5de77062d",
+    "name": "BookGroup_Small_1",
+    "path": "/models/props/quaternius/BookGroup_Small_1.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "be5b145d-d433-5fe4-8170-9b697974031f": {
+    "id": "be5b145d-d433-5fe4-8170-9b697974031f",
+    "name": "BookGroup_Small_2",
+    "path": "/models/props/quaternius/BookGroup_Small_2.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "bdbf546b-4aa5-5a8f-a4b1-9244adfc410b": {
+    "id": "bdbf546b-4aa5-5a8f-a4b1-9244adfc410b",
+    "name": "BookGroup_Small_3",
+    "path": "/models/props/quaternius/BookGroup_Small_3.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "60899630-14c5-5e27-a0e1-bcf7ea220ff4": {
+    "id": "60899630-14c5-5e27-a0e1-bcf7ea220ff4",
+    "name": "Book_Simplified_Single",
+    "path": "/models/props/quaternius/Book_Simplified_Single.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "48ac2142-aaee-5da6-ab3c-b20bd25e7654": {
+    "id": "48ac2142-aaee-5da6-ab3c-b20bd25e7654",
+    "name": "Book_Stack_1",
+    "path": "/models/props/quaternius/Book_Stack_1.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "9938a76f-2761-5a4e-a537-78569dfb4f1a": {
+    "id": "9938a76f-2761-5a4e-a537-78569dfb4f1a",
+    "name": "Book_Stack_2",
+    "path": "/models/props/quaternius/Book_Stack_2.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "589745b2-3fc5-50fd-8ba9-1c7cc238bceb": {
+    "id": "589745b2-3fc5-50fd-8ba9-1c7cc238bceb",
+    "name": "BookStand",
+    "path": "/models/props/quaternius/BookStand.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "60b603e1-9741-5933-84e5-6f7f0fe2db05": {
+    "id": "60b603e1-9741-5933-84e5-6f7f0fe2db05",
+    "name": "Bottle_1",
+    "path": "/models/props/quaternius/Bottle_1.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "c24da369-c616-5cf9-ba2c-d912309a5022": {
+    "id": "c24da369-c616-5cf9-ba2c-d912309a5022",
+    "name": "Bucket_Metal",
+    "path": "/models/props/quaternius/Bucket_Metal.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "a572f2f5-b791-5434-83bb-d96a36458128": {
+    "id": "a572f2f5-b791-5434-83bb-d96a36458128",
+    "name": "Bucket_Wooden_1",
+    "path": "/models/props/quaternius/Bucket_Wooden_1.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "248649ed-f66b-5d35-a1cd-112c90b322a9": {
+    "id": "248649ed-f66b-5d35-a1cd-112c90b322a9",
+    "name": "Cabinet",
+    "path": "/models/props/quaternius/Cabinet.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "12eb1fea-60a5-56bb-a1d0-7bb45064f972": {
+    "id": "12eb1fea-60a5-56bb-a1d0-7bb45064f972",
+    "name": "Cage_Small",
+    "path": "/models/props/quaternius/Cage_Small.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "893a1af3-ba99-59bb-8ae7-650b05636962": {
+    "id": "893a1af3-ba99-59bb-8ae7-650b05636962",
+    "name": "Candle_1",
+    "path": "/models/props/quaternius/Candle_1.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "190d84cf-5e96-59cb-844c-8309874d4a68": {
+    "id": "190d84cf-5e96-59cb-844c-8309874d4a68",
+    "name": "Candle_2",
+    "path": "/models/props/quaternius/Candle_2.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "9001c193-9bae-5921-9b6d-42ee4de4ede7": {
+    "id": "9001c193-9bae-5921-9b6d-42ee4de4ede7",
+    "name": "CandleStick",
+    "path": "/models/props/quaternius/CandleStick.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "049145e1-afdf-5a61-b510-002a07d75496": {
+    "id": "049145e1-afdf-5a61-b510-002a07d75496",
+    "name": "CandleStick_Stand",
+    "path": "/models/props/quaternius/CandleStick_Stand.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "704f8619-501b-54cd-aeea-a85ccdd8d17e": {
+    "id": "704f8619-501b-54cd-aeea-a85ccdd8d17e",
+    "name": "CandleStick_Triple",
+    "path": "/models/props/quaternius/CandleStick_Triple.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "e49bc061-9885-58ed-bc8e-d786ebdde430": {
+    "id": "e49bc061-9885-58ed-bc8e-d786ebdde430",
+    "name": "Carrot",
+    "path": "/models/props/quaternius/Carrot.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "650db97d-d10b-5941-9563-63088eaff247": {
+    "id": "650db97d-d10b-5941-9563-63088eaff247",
+    "name": "Cauldron",
+    "path": "/models/props/quaternius/Cauldron.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "c8099100-964a-5d63-9b2e-923191ea2c89": {
+    "id": "c8099100-964a-5d63-9b2e-923191ea2c89",
+    "name": "Chain_Coil",
+    "path": "/models/props/quaternius/Chain_Coil.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "e6cd861b-826f-5611-a76d-e0322d6d2f8b": {
+    "id": "e6cd861b-826f-5611-a76d-e0322d6d2f8b",
+    "name": "Chair_1",
+    "path": "/models/props/quaternius/Chair_1.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "8be88c84-f964-5d7b-84a0-2c87a52e2c18": {
+    "id": "8be88c84-f964-5d7b-84a0-2c87a52e2c18",
+    "name": "Chalice",
+    "path": "/models/props/quaternius/Chalice.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "40d618a8-bf24-53de-8c1d-60b2a73eed54": {
+    "id": "40d618a8-bf24-53de-8c1d-60b2a73eed54",
+    "name": "Chandelier",
+    "path": "/models/props/quaternius/Chandelier.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "6e9180a4-d040-5cef-8fb3-a08892b93ed2": {
+    "id": "6e9180a4-d040-5cef-8fb3-a08892b93ed2",
+    "name": "Chest_Wood",
+    "path": "/models/props/quaternius/Chest_Wood.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "707f82ec-cc3b-5742-878d-c31991c1ce54": {
+    "id": "707f82ec-cc3b-5742-878d-c31991c1ce54",
+    "name": "Coin",
+    "path": "/models/props/quaternius/Coin.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "a24d3364-05d3-5e2a-9a63-6dd51c4c2219": {
+    "id": "a24d3364-05d3-5e2a-9a63-6dd51c4c2219",
+    "name": "Coin_Pile_2",
+    "path": "/models/props/quaternius/Coin_Pile_2.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "b99c91a0-223d-5947-a0dc-416141d4d6e3": {
+    "id": "b99c91a0-223d-5947-a0dc-416141d4d6e3",
+    "name": "Coin_Pile",
+    "path": "/models/props/quaternius/Coin_Pile.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "70fd9235-eced-5d9d-b9be-ec938a0fc155": {
+    "id": "70fd9235-eced-5d9d-b9be-ec938a0fc155",
+    "name": "Crate_Metal",
+    "path": "/models/props/quaternius/Crate_Metal.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "8bf5e202-f404-539e-8ebc-9b671ac6434d": {
+    "id": "8bf5e202-f404-539e-8ebc-9b671ac6434d",
+    "name": "Crate_Wooden",
+    "path": "/models/props/quaternius/Crate_Wooden.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "87f365b3-67d0-5dca-8ca7-99251314006f": {
+    "id": "87f365b3-67d0-5dca-8ca7-99251314006f",
+    "name": "Dummy",
+    "path": "/models/props/quaternius/Dummy.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "02af8f92-d753-5949-9f69-06d5aff8caa3": {
+    "id": "02af8f92-d753-5949-9f69-06d5aff8caa3",
+    "name": "FarmCrate_Apple",
+    "path": "/models/props/quaternius/FarmCrate_Apple.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "619b557d-95b4-51de-8782-c5cb9af71ce6": {
+    "id": "619b557d-95b4-51de-8782-c5cb9af71ce6",
+    "name": "FarmCrate_Carrot",
+    "path": "/models/props/quaternius/FarmCrate_Carrot.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "73e5473b-eee4-506a-b5c3-df673660d17c": {
+    "id": "73e5473b-eee4-506a-b5c3-df673660d17c",
+    "name": "FarmCrate_Empty",
+    "path": "/models/props/quaternius/FarmCrate_Empty.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "acbf14ca-42ba-5179-82bc-7f82af506d24": {
+    "id": "acbf14ca-42ba-5179-82bc-7f82af506d24",
+    "name": "Key_Gold",
+    "path": "/models/props/quaternius/Key_Gold.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "9e179d87-d984-5454-9650-7ee54ebe7c84": {
+    "id": "9e179d87-d984-5454-9650-7ee54ebe7c84",
+    "name": "Key_Metal",
+    "path": "/models/props/quaternius/Key_Metal.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "f92866ef-99ef-5162-b016-8baf8cab6d5d": {
+    "id": "f92866ef-99ef-5162-b016-8baf8cab6d5d",
+    "name": "Lantern_Wall",
+    "path": "/models/props/quaternius/Lantern_Wall.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "c228ca16-fd61-5aeb-b75f-e1dc7a8601ed": {
+    "id": "c228ca16-fd61-5aeb-b75f-e1dc7a8601ed",
+    "name": "Mug",
+    "path": "/models/props/quaternius/Mug.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "7eba03ba-9fd2-571b-ad46-7d01c2c1caa6": {
+    "id": "7eba03ba-9fd2-571b-ad46-7d01c2c1caa6",
+    "name": "Nightstand_Shelf",
+    "path": "/models/props/quaternius/Nightstand_Shelf.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "3ae76bdd-2ade-5430-8888-ae4dcc11aa9b": {
+    "id": "3ae76bdd-2ade-5430-8888-ae4dcc11aa9b",
+    "name": "Peg_Rack",
+    "path": "/models/props/quaternius/Peg_Rack.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "1481f982-1bba-5587-933b-987ab2530765": {
+    "id": "1481f982-1bba-5587-933b-987ab2530765",
+    "name": "Pickaxe_Bronze",
+    "path": "/models/props/quaternius/Pickaxe_Bronze.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "03c6360d-3305-51f8-a441-55c84432e1fe": {
+    "id": "03c6360d-3305-51f8-a441-55c84432e1fe",
+    "name": "Pot_1",
+    "path": "/models/props/quaternius/Pot_1.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "84b98559-d50e-546e-afd3-0a519492e918": {
+    "id": "84b98559-d50e-546e-afd3-0a519492e918",
+    "name": "Pot_1_Lid",
+    "path": "/models/props/quaternius/Pot_1_Lid.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "c1ee1c44-c761-5a58-8a9a-841da3248ee2": {
+    "id": "c1ee1c44-c761-5a58-8a9a-841da3248ee2",
+    "name": "Potion_1",
+    "path": "/models/props/quaternius/Potion_1.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "8f801683-8275-5f5d-9474-7d681756f6b8": {
+    "id": "8f801683-8275-5f5d-9474-7d681756f6b8",
+    "name": "Potion_2",
+    "path": "/models/props/quaternius/Potion_2.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "3cc11e9f-c1c5-504a-b101-03e6c39f6203": {
+    "id": "3cc11e9f-c1c5-504a-b101-03e6c39f6203",
+    "name": "Potion_4",
+    "path": "/models/props/quaternius/Potion_4.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "49fe9bc2-ebea-5748-a9d2-e93adfe00388": {
+    "id": "49fe9bc2-ebea-5748-a9d2-e93adfe00388",
+    "name": "Pouch_Large",
+    "path": "/models/props/quaternius/Pouch_Large.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "55c4461b-0bd3-5077-852c-9dc12b4bd7b1": {
+    "id": "55c4461b-0bd3-5077-852c-9dc12b4bd7b1",
+    "name": "Rope_1",
+    "path": "/models/props/quaternius/Rope_1.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "825a739d-9533-5ff1-901f-d9ea0147d0b6": {
+    "id": "825a739d-9533-5ff1-901f-d9ea0147d0b6",
+    "name": "Rope_2",
+    "path": "/models/props/quaternius/Rope_2.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "fc184c1f-f7df-5873-97f1-a0ed5b2db11b": {
+    "id": "fc184c1f-f7df-5873-97f1-a0ed5b2db11b",
+    "name": "Rope_3",
+    "path": "/models/props/quaternius/Rope_3.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "772a82b2-b916-5d6b-b777-674b6c320c1c": {
+    "id": "772a82b2-b916-5d6b-b777-674b6c320c1c",
+    "name": "Scroll_1",
+    "path": "/models/props/quaternius/Scroll_1.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "9c243e76-6159-522d-9d26-cfd2939a8163": {
+    "id": "9c243e76-6159-522d-9d26-cfd2939a8163",
+    "name": "Scroll_2",
+    "path": "/models/props/quaternius/Scroll_2.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "1a959d80-980b-521e-a1f5-de4b03db9865": {
+    "id": "1a959d80-980b-521e-a1f5-de4b03db9865",
+    "name": "Shelf_Arch",
+    "path": "/models/props/quaternius/Shelf_Arch.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "50a553c3-3a78-5bce-a37c-ac8a81a0e7ce": {
+    "id": "50a553c3-3a78-5bce-a37c-ac8a81a0e7ce",
+    "name": "Shelf_Simple",
+    "path": "/models/props/quaternius/Shelf_Simple.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "8a1e75ec-c9d4-576f-9d2e-d46af7712836": {
+    "id": "8a1e75ec-c9d4-576f-9d2e-d46af7712836",
+    "name": "Shelf_Small_Bottles",
+    "path": "/models/props/quaternius/Shelf_Small_Bottles.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "d39abca0-5845-570f-9e54-90aadfda4848": {
+    "id": "d39abca0-5845-570f-9e54-90aadfda4848",
+    "name": "Shield_Wooden",
+    "path": "/models/props/quaternius/Shield_Wooden.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "e18118de-ece4-5600-8520-58d5619b61f0": {
+    "id": "e18118de-ece4-5600-8520-58d5619b61f0",
+    "name": "SmallBottle",
+    "path": "/models/props/quaternius/SmallBottle.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "4b4483d7-da2b-59d3-a91b-917cc8e04516": {
+    "id": "4b4483d7-da2b-59d3-a91b-917cc8e04516",
+    "name": "SmallBottles_1",
+    "path": "/models/props/quaternius/SmallBottles_1.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "1db87e81-95a0-5ea1-8133-2c868ae3685f": {
+    "id": "1db87e81-95a0-5ea1-8133-2c868ae3685f",
+    "name": "Stall_Cart_Empty",
+    "path": "/models/props/quaternius/Stall_Cart_Empty.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "2f5d8bf4-0b8d-5657-9f05-0a7757bb780a": {
+    "id": "2f5d8bf4-0b8d-5657-9f05-0a7757bb780a",
+    "name": "Stall_Empty",
+    "path": "/models/props/quaternius/Stall_Empty.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "dcfe18ef-d69c-5d7a-b14b-3cdc6a91d9cf": {
+    "id": "dcfe18ef-d69c-5d7a-b14b-3cdc6a91d9cf",
+    "name": "Stool",
+    "path": "/models/props/quaternius/Stool.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "77c10af7-dfb5-57c8-90d0-9a1f20cc06a6": {
+    "id": "77c10af7-dfb5-57c8-90d0-9a1f20cc06a6",
+    "name": "Sword_Bronze",
+    "path": "/models/props/quaternius/Sword_Bronze.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "c1346011-807a-5fb8-84a3-1546d30b2bf0": {
+    "id": "c1346011-807a-5fb8-84a3-1546d30b2bf0",
+    "name": "Table_Fork",
+    "path": "/models/props/quaternius/Table_Fork.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "f0b7cbae-bb0c-5fc4-b8fa-74281586db98": {
+    "id": "f0b7cbae-bb0c-5fc4-b8fa-74281586db98",
+    "name": "Table_Knife",
+    "path": "/models/props/quaternius/Table_Knife.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "846a9bb9-23c2-5607-9e2e-a0ca9af196af": {
+    "id": "846a9bb9-23c2-5607-9e2e-a0ca9af196af",
+    "name": "Table_Large",
+    "path": "/models/props/quaternius/Table_Large.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "4c9a314d-bddc-572c-95de-90c0cf4180ad": {
+    "id": "4c9a314d-bddc-572c-95de-90c0cf4180ad",
+    "name": "Table_Plate",
+    "path": "/models/props/quaternius/Table_Plate.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "ed277d29-212c-5fb8-abaa-c56058dad432": {
+    "id": "ed277d29-212c-5fb8-abaa-c56058dad432",
+    "name": "Table_Spoon",
+    "path": "/models/props/quaternius/Table_Spoon.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "fbfd66f1-51e7-5d4e-b9cc-62cd6299f821": {
+    "id": "fbfd66f1-51e7-5d4e-b9cc-62cd6299f821",
+    "name": "Torch_Metal",
+    "path": "/models/props/quaternius/Torch_Metal.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "52a22c2a-be6a-5512-b450-8e1b05d3dd52": {
+    "id": "52a22c2a-be6a-5512-b450-8e1b05d3dd52",
+    "name": "Vase_2",
+    "path": "/models/props/quaternius/Vase_2.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "ec3f074a-fe9f-5b5b-91c8-4101bc0ac335": {
+    "id": "ec3f074a-fe9f-5b5b-91c8-4101bc0ac335",
+    "name": "Vase_4",
+    "path": "/models/props/quaternius/Vase_4.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "ca8f1f13-d7d4-50e5-b2e2-b99c39c42e66": {
+    "id": "ca8f1f13-d7d4-50e5-b2e2-b99c39c42e66",
+    "name": "Vase_Rubble_Medium",
+    "path": "/models/props/quaternius/Vase_Rubble_Medium.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "42c369a2-7360-56b8-9a29-a321877fc301": {
+    "id": "42c369a2-7360-56b8-9a29-a321877fc301",
+    "name": "WeaponStand",
+    "path": "/models/props/quaternius/WeaponStand.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "435fcf1f-6732-5f5d-a990-d7579deee4eb": {
+    "id": "435fcf1f-6732-5f5d-a990-d7579deee4eb",
+    "name": "Whetstone",
+    "path": "/models/props/quaternius/Whetstone.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "3ef27a2c-3179-5a5d-9641-55e9656f39da": {
+    "id": "3ef27a2c-3179-5a5d-9641-55e9656f39da",
+    "name": "Workbench_Drawers",
+    "path": "/models/props/quaternius/Workbench_Drawers.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "ecb2938f-e871-53fb-a12f-6407127a3099": {
+    "id": "ecb2938f-e871-53fb-a12f-6407127a3099",
+    "name": "Workbench",
+    "path": "/models/props/quaternius/Workbench.gltf",
+    "type": "model_gltf",
+    "category": "props/quaternius"
+  },
+  "91dfb0b1-0b89-5c94-80d8-666c50dd01ef": {
+    "id": "91dfb0b1-0b89-5c94-80d8-666c50dd01ef",
+    "name": "Copper_Bar",
+    "path": "/models/props/resources/Copper_Bar.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "9720fcaf-ddcb-5e15-9cb2-1f5edccd9243": {
+    "id": "9720fcaf-ddcb-5e15-9cb2-1f5edccd9243",
+    "name": "Copper_Bars",
+    "path": "/models/props/resources/Copper_Bars.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "ffa88f7d-5622-572e-83c6-fe91d7b5c631": {
+    "id": "ffa88f7d-5622-572e-83c6-fe91d7b5c631",
+    "name": "Copper_Bars_Stack_Large",
+    "path": "/models/props/resources/Copper_Bars_Stack_Large.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "b669a9fe-6dfe-57b3-bbdf-06707de41ee0": {
+    "id": "b669a9fe-6dfe-57b3-bbdf-06707de41ee0",
+    "name": "Copper_Bars_Stack_Medium",
+    "path": "/models/props/resources/Copper_Bars_Stack_Medium.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "1bd3a83d-a8ec-5ece-8c38-4cdc8aee8591": {
+    "id": "1bd3a83d-a8ec-5ece-8c38-4cdc8aee8591",
+    "name": "Copper_Bars_Stack_Small",
+    "path": "/models/props/resources/Copper_Bars_Stack_Small.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "85416f0e-a3b2-57b5-ace5-cd02f12a3e10": {
+    "id": "85416f0e-a3b2-57b5-ace5-cd02f12a3e10",
+    "name": "Copper_Nugget_Large",
+    "path": "/models/props/resources/Copper_Nugget_Large.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "15d0329d-821c-50ee-babd-e5bea71bcf3b": {
+    "id": "15d0329d-821c-50ee-babd-e5bea71bcf3b",
+    "name": "Copper_Nugget_Medium",
+    "path": "/models/props/resources/Copper_Nugget_Medium.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "9fbb9c40-6868-5cec-b994-520556113930": {
+    "id": "9fbb9c40-6868-5cec-b994-520556113930",
+    "name": "Copper_Nuggets",
+    "path": "/models/props/resources/Copper_Nuggets.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "7691fad9-07f3-5136-9009-16b2a8376be7": {
+    "id": "7691fad9-07f3-5136-9009-16b2a8376be7",
+    "name": "Copper_Nugget_Small",
+    "path": "/models/props/resources/Copper_Nugget_Small.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "59b30cf2-c784-544f-9657-b74a6bcbb80e": {
+    "id": "59b30cf2-c784-544f-9657-b74a6bcbb80e",
+    "name": "Fuel_A_Barrel_Dirty",
+    "path": "/models/props/resources/Fuel_A_Barrel_Dirty.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "21cef633-179e-594a-b508-d684681ef0e0": {
+    "id": "21cef633-179e-594a-b508-d684681ef0e0",
+    "name": "Fuel_A_Barrel",
+    "path": "/models/props/resources/Fuel_A_Barrel.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "555658a5-a32a-5d2b-8d43-b07cf0268f6f": {
+    "id": "555658a5-a32a-5d2b-8d43-b07cf0268f6f",
+    "name": "Fuel_A_Barrels",
+    "path": "/models/props/resources/Fuel_A_Barrels.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "850a4975-8015-595f-b243-b3b3f01192e1": {
+    "id": "850a4975-8015-595f-b243-b3b3f01192e1",
+    "name": "Fuel_A_Jerrycan",
+    "path": "/models/props/resources/Fuel_A_Jerrycan.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "50f1fd55-4812-5a61-9154-18b157c9908f": {
+    "id": "50f1fd55-4812-5a61-9154-18b157c9908f",
+    "name": "Fuel_B_Barrel_Dirty",
+    "path": "/models/props/resources/Fuel_B_Barrel_Dirty.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "15e70f77-aca7-5673-b000-e96e9bdfa28d": {
+    "id": "15e70f77-aca7-5673-b000-e96e9bdfa28d",
+    "name": "Fuel_B_Barrel",
+    "path": "/models/props/resources/Fuel_B_Barrel.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "dabd638d-b76f-5046-8483-f23ca9d62941": {
+    "id": "dabd638d-b76f-5046-8483-f23ca9d62941",
+    "name": "Fuel_B_Barrels",
+    "path": "/models/props/resources/Fuel_B_Barrels.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "adf75fbe-a5b9-51c8-8795-8d9df776cbc4": {
+    "id": "adf75fbe-a5b9-51c8-8795-8d9df776cbc4",
+    "name": "Fuel_B_Jerrycan",
+    "path": "/models/props/resources/Fuel_B_Jerrycan.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "e6295b49-5455-5b45-9f9c-c1b381788a40": {
+    "id": "e6295b49-5455-5b45-9f9c-c1b381788a40",
+    "name": "Fuel_C_Barrel_Dirty",
+    "path": "/models/props/resources/Fuel_C_Barrel_Dirty.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "ad3d0541-f597-5ea7-8473-e0c6786092c8": {
+    "id": "ad3d0541-f597-5ea7-8473-e0c6786092c8",
+    "name": "Fuel_C_Barrel",
+    "path": "/models/props/resources/Fuel_C_Barrel.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "adc8b6ec-f405-5dbf-88f5-8fe21cd8fb77": {
+    "id": "adc8b6ec-f405-5dbf-88f5-8fe21cd8fb77",
+    "name": "Fuel_C_Barrels",
+    "path": "/models/props/resources/Fuel_C_Barrels.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "e5834cd6-e94c-59dc-899e-87fe231af6d8": {
+    "id": "e5834cd6-e94c-59dc-899e-87fe231af6d8",
+    "name": "Fuel_C_Jerrycan",
+    "path": "/models/props/resources/Fuel_C_Jerrycan.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "dd034fa7-3f0d-5be9-afa0-62d272028406": {
+    "id": "dd034fa7-3f0d-5be9-afa0-62d272028406",
+    "name": "Gold_Bar",
+    "path": "/models/props/resources/Gold_Bar.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "e20c17b8-86a8-5278-9278-13751a5a108c": {
+    "id": "e20c17b8-86a8-5278-9278-13751a5a108c",
+    "name": "Gold_Bars",
+    "path": "/models/props/resources/Gold_Bars.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "6347e8bf-4880-5b56-9582-362443dee465": {
+    "id": "6347e8bf-4880-5b56-9582-362443dee465",
+    "name": "Gold_Bars_Stack_Large",
+    "path": "/models/props/resources/Gold_Bars_Stack_Large.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "0e8786d8-c3cd-5d63-af17-3256a53e78dd": {
+    "id": "0e8786d8-c3cd-5d63-af17-3256a53e78dd",
+    "name": "Gold_Bars_Stack_Medium",
+    "path": "/models/props/resources/Gold_Bars_Stack_Medium.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "1386da3a-2770-5401-9333-0eec049511d9": {
+    "id": "1386da3a-2770-5401-9333-0eec049511d9",
+    "name": "Gold_Bars_Stack_Small",
+    "path": "/models/props/resources/Gold_Bars_Stack_Small.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "1fbd9402-dea5-5cf8-bbd0-cf901f69ccc8": {
+    "id": "1fbd9402-dea5-5cf8-bbd0-cf901f69ccc8",
+    "name": "Gold_Nugget_Large",
+    "path": "/models/props/resources/Gold_Nugget_Large.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "ffe21fed-485a-5f18-96f3-d33fd5767199": {
+    "id": "ffe21fed-485a-5f18-96f3-d33fd5767199",
+    "name": "Gold_Nugget_Medium",
+    "path": "/models/props/resources/Gold_Nugget_Medium.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "b12c9bc9-703d-5306-8362-899eaa37a540": {
+    "id": "b12c9bc9-703d-5306-8362-899eaa37a540",
+    "name": "Gold_Nuggets",
+    "path": "/models/props/resources/Gold_Nuggets.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "a0f563de-dbba-56ad-b8d1-ec2f35713009": {
+    "id": "a0f563de-dbba-56ad-b8d1-ec2f35713009",
+    "name": "Gold_Nugget_Small",
+    "path": "/models/props/resources/Gold_Nugget_Small.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "6bcc62c5-12b9-5ce6-8197-b9455886522a": {
+    "id": "6bcc62c5-12b9-5ce6-8197-b9455886522a",
+    "name": "Iron_Bar",
+    "path": "/models/props/resources/Iron_Bar.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "9c3f9b7a-7733-5e3a-9dee-8143dada833f": {
+    "id": "9c3f9b7a-7733-5e3a-9dee-8143dada833f",
+    "name": "Iron_Bars",
+    "path": "/models/props/resources/Iron_Bars.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "5bd06867-4420-5a6b-b2f5-a34b92494522": {
+    "id": "5bd06867-4420-5a6b-b2f5-a34b92494522",
+    "name": "Iron_Bars_Stack_Large",
+    "path": "/models/props/resources/Iron_Bars_Stack_Large.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "2028eceb-df5b-5c55-96e1-baaff8d1b5a0": {
+    "id": "2028eceb-df5b-5c55-96e1-baaff8d1b5a0",
+    "name": "Iron_Bars_Stack_Medium",
+    "path": "/models/props/resources/Iron_Bars_Stack_Medium.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "44bf8d1a-a0a6-5c3b-bcb4-ebfdae227062": {
+    "id": "44bf8d1a-a0a6-5c3b-bcb4-ebfdae227062",
+    "name": "Iron_Bars_Stack_Small",
+    "path": "/models/props/resources/Iron_Bars_Stack_Small.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "3f20ecd6-78f9-5fa1-a972-bdebc97ac904": {
+    "id": "3f20ecd6-78f9-5fa1-a972-bdebc97ac904",
+    "name": "Iron_Nugget_Large",
+    "path": "/models/props/resources/Iron_Nugget_Large.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "e5b893f2-4710-507a-b669-cbe3e0af581e": {
+    "id": "e5b893f2-4710-507a-b669-cbe3e0af581e",
+    "name": "Iron_Nugget_Medium",
+    "path": "/models/props/resources/Iron_Nugget_Medium.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "0aa1461f-0df4-5dff-b6c4-7e6b88d5da7a": {
+    "id": "0aa1461f-0df4-5dff-b6c4-7e6b88d5da7a",
+    "name": "Iron_Nuggets",
+    "path": "/models/props/resources/Iron_Nuggets.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "ea672f5e-3a1d-5c43-bf64-f3fede801d6d": {
+    "id": "ea672f5e-3a1d-5c43-bf64-f3fede801d6d",
+    "name": "Iron_Nugget_Small",
+    "path": "/models/props/resources/Iron_Nugget_Small.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "6bd540b6-f6c8-55ce-990a-5e32cf4cf6dc": {
+    "id": "6bd540b6-f6c8-55ce-990a-5e32cf4cf6dc",
+    "name": "Pallet_Wood_Covered_A",
+    "path": "/models/props/resources/Pallet_Wood_Covered_A.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "521e9c6c-6bbf-57a1-add7-5e76261941b6": {
+    "id": "521e9c6c-6bbf-57a1-add7-5e76261941b6",
+    "name": "Pallet_Wood_Covered_B",
+    "path": "/models/props/resources/Pallet_Wood_Covered_B.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "e04c49e5-84db-532c-8711-c3aaa0112d45": {
+    "id": "e04c49e5-84db-532c-8711-c3aaa0112d45",
+    "name": "Pallet_Wood",
+    "path": "/models/props/resources/Pallet_Wood.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "3afc2e06-438a-503b-8986-e3756c97ede2": {
+    "id": "3afc2e06-438a-503b-8986-e3756c97ede2",
+    "name": "Parts_Cog",
+    "path": "/models/props/resources/Parts_Cog.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "4a75cfc2-874e-5e48-b81f-bdafd5517153": {
+    "id": "4a75cfc2-874e-5e48-b81f-bdafd5517153",
+    "name": "Parts_Pile_Large",
+    "path": "/models/props/resources/Parts_Pile_Large.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "ceb14c13-14fa-52d0-94fe-0682502e0101": {
+    "id": "ceb14c13-14fa-52d0-94fe-0682502e0101",
+    "name": "Parts_Pile_Medium",
+    "path": "/models/props/resources/Parts_Pile_Medium.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "e5867231-3e6b-597b-8cbe-a62a524482c7": {
+    "id": "e5867231-3e6b-597b-8cbe-a62a524482c7",
+    "name": "Parts_Pile_Small",
+    "path": "/models/props/resources/Parts_Pile_Small.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "cdef254f-ce92-59cb-a4e2-b0b75066b8e5": {
+    "id": "cdef254f-ce92-59cb-a4e2-b0b75066b8e5",
+    "name": "Silver_Bar",
+    "path": "/models/props/resources/Silver_Bar.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "fe628c5e-4d88-5b9b-a73b-3bb2985888a1": {
+    "id": "fe628c5e-4d88-5b9b-a73b-3bb2985888a1",
+    "name": "Silver_Bars",
+    "path": "/models/props/resources/Silver_Bars.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "1c635e45-7ee8-5256-aa5c-b6e555a707a5": {
+    "id": "1c635e45-7ee8-5256-aa5c-b6e555a707a5",
+    "name": "Silver_Bars_Stack_Large",
+    "path": "/models/props/resources/Silver_Bars_Stack_Large.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "9b810996-bbda-5034-af49-74133d9297f1": {
+    "id": "9b810996-bbda-5034-af49-74133d9297f1",
+    "name": "Silver_Bars_Stack_Medium",
+    "path": "/models/props/resources/Silver_Bars_Stack_Medium.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "2e5011b4-d265-5cce-acf7-c03c58b1ebaa": {
+    "id": "2e5011b4-d265-5cce-acf7-c03c58b1ebaa",
+    "name": "Silver_Bars_Stack_Small",
+    "path": "/models/props/resources/Silver_Bars_Stack_Small.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "230708dd-cbd8-5fc0-890b-8d39c8e52409": {
+    "id": "230708dd-cbd8-5fc0-890b-8d39c8e52409",
+    "name": "Silver_Nugget_Large",
+    "path": "/models/props/resources/Silver_Nugget_Large.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "1a8edfd3-99e5-5a02-9f9c-f39a4dad1e72": {
+    "id": "1a8edfd3-99e5-5a02-9f9c-f39a4dad1e72",
+    "name": "Silver_Nugget_Medium",
+    "path": "/models/props/resources/Silver_Nugget_Medium.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "cc6d65b5-0a5f-5c5e-878b-5030714cfd26": {
+    "id": "cc6d65b5-0a5f-5c5e-878b-5030714cfd26",
+    "name": "Silver_Nuggets",
+    "path": "/models/props/resources/Silver_Nuggets.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "5bbd7425-9f5f-5b2b-a04a-41928daac763": {
+    "id": "5bbd7425-9f5f-5b2b-a04a-41928daac763",
+    "name": "Silver_Nugget_Small",
+    "path": "/models/props/resources/Silver_Nugget_Small.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "5960150e-87fd-5ab4-8a95-94e6566b95ca": {
+    "id": "5960150e-87fd-5ab4-8a95-94e6566b95ca",
+    "name": "Stone_Brick",
+    "path": "/models/props/resources/Stone_Brick.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "46c0dd69-2253-523e-a966-4e89805f5dd3": {
+    "id": "46c0dd69-2253-523e-a966-4e89805f5dd3",
+    "name": "Stone_Bricks_Stack_Large",
+    "path": "/models/props/resources/Stone_Bricks_Stack_Large.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "bebc731b-ccef-5e88-b1c9-6dea676e5a3f": {
+    "id": "bebc731b-ccef-5e88-b1c9-6dea676e5a3f",
+    "name": "Stone_Bricks_Stack_Medium",
+    "path": "/models/props/resources/Stone_Bricks_Stack_Medium.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "dfbc0a1b-0d24-5e69-9cae-81db4ab83083": {
+    "id": "dfbc0a1b-0d24-5e69-9cae-81db4ab83083",
+    "name": "Stone_Bricks_Stack_Small",
+    "path": "/models/props/resources/Stone_Bricks_Stack_Small.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "85ef7174-bbca-5a13-a0cc-249b9f89e649": {
+    "id": "85ef7174-bbca-5a13-a0cc-249b9f89e649",
+    "name": "Stone_Chunks_Large",
+    "path": "/models/props/resources/Stone_Chunks_Large.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "7cd4ffde-b372-51a0-8919-6e86a6df06b1": {
+    "id": "7cd4ffde-b372-51a0-8919-6e86a6df06b1",
+    "name": "Stone_Chunks_Small",
+    "path": "/models/props/resources/Stone_Chunks_Small.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "a5ed867d-e2ff-5c01-bc35-e8b27d5ce2ca": {
+    "id": "a5ed867d-e2ff-5c01-bc35-e8b27d5ce2ca",
+    "name": "Textiles_A",
+    "path": "/models/props/resources/Textiles_A.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "acd3cb7d-f57d-53ac-b467-9836702fc9fe": {
+    "id": "acd3cb7d-f57d-53ac-b467-9836702fc9fe",
+    "name": "Textiles_B",
+    "path": "/models/props/resources/Textiles_B.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "f503abe4-0f38-5222-851e-82ee69782c1a": {
+    "id": "f503abe4-0f38-5222-851e-82ee69782c1a",
+    "name": "Textiles_C",
+    "path": "/models/props/resources/Textiles_C.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "3211bcdb-3093-515f-b833-c3b667bb0e0c": {
+    "id": "3211bcdb-3093-515f-b833-c3b667bb0e0c",
+    "name": "Textiles_Stack_Large_Colored",
+    "path": "/models/props/resources/Textiles_Stack_Large_Colored.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "88cd9641-1442-58f4-9513-ba20fca14df2": {
+    "id": "88cd9641-1442-58f4-9513-ba20fca14df2",
+    "name": "Textiles_Stack_Large",
+    "path": "/models/props/resources/Textiles_Stack_Large.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "a525758c-2247-524a-baa1-3de37d33f4d9": {
+    "id": "a525758c-2247-524a-baa1-3de37d33f4d9",
+    "name": "Textiles_Stack_Small",
+    "path": "/models/props/resources/Textiles_Stack_Small.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "96670f05-f084-5fec-a51c-37a8fe212f31": {
+    "id": "96670f05-f084-5fec-a51c-37a8fe212f31",
+    "name": "Wood_Log_A",
+    "path": "/models/props/resources/Wood_Log_A.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "e074e846-127b-5ada-9b3d-1496451f8afe": {
+    "id": "e074e846-127b-5ada-9b3d-1496451f8afe",
+    "name": "Wood_Log_B",
+    "path": "/models/props/resources/Wood_Log_B.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "20392260-bb6f-511b-b79a-09d0ea763dce": {
+    "id": "20392260-bb6f-511b-b79a-09d0ea763dce",
+    "name": "Wood_Log_Stack",
+    "path": "/models/props/resources/Wood_Log_Stack.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "b3539101-eb6e-57e8-b924-99cfa3b49b70": {
+    "id": "b3539101-eb6e-57e8-b924-99cfa3b49b70",
+    "name": "Wood_Plank_A",
+    "path": "/models/props/resources/Wood_Plank_A.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "25910027-d262-5e71-8555-f7675eecd920": {
+    "id": "25910027-d262-5e71-8555-f7675eecd920",
+    "name": "Wood_Plank_B",
+    "path": "/models/props/resources/Wood_Plank_B.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "ffa8c2f5-d1a8-523a-a7e7-eca93c9b639d": {
+    "id": "ffa8c2f5-d1a8-523a-a7e7-eca93c9b639d",
+    "name": "Wood_Plank_C",
+    "path": "/models/props/resources/Wood_Plank_C.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "534fef95-6dcc-5540-a618-c7b4d5c2e4f5": {
+    "id": "534fef95-6dcc-5540-a618-c7b4d5c2e4f5",
+    "name": "Wood_Planks_Stack_Large",
+    "path": "/models/props/resources/Wood_Planks_Stack_Large.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "93ba77a3-9469-5d33-98c2-76a09e053705": {
+    "id": "93ba77a3-9469-5d33-98c2-76a09e053705",
+    "name": "Wood_Planks_Stack_Medium",
+    "path": "/models/props/resources/Wood_Planks_Stack_Medium.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "00a8b29f-9b74-5af1-8536-a89a61bc4c28": {
+    "id": "00a8b29f-9b74-5af1-8536-a89a61bc4c28",
+    "name": "Wood_Planks_Stack_Small",
+    "path": "/models/props/resources/Wood_Planks_Stack_Small.gltf",
+    "type": "model_gltf",
+    "category": "props/resources"
+  },
+  "42a8b063-332b-57b7-8294-69f58f7a79c2": {
+    "id": "42a8b063-332b-57b7-8294-69f58f7a79c2",
+    "name": "Stylized_Guns",
+    "path": "/models/Stylized_Guns.fbx",
+    "type": "model_fbx",
+    "category": "models"
+  },
+  "e462cd4c-f701-54b4-88f3-7468fc1aafee": {
+    "id": "e462cd4c-f701-54b4-88f3-7468fc1aafee",
+    "name": "scene",
+    "path": "/models/weapons/animated/knife/scene.gltf",
+    "type": "model_gltf",
+    "category": "weapons/animated/knife"
+  },
+  "9b730e92-0b12-58a6-a6e5-0bdd43c2b06e": {
+    "id": "9b730e92-0b12-58a6-a6e5-0bdd43c2b06e",
+    "name": "scene",
+    "path": "/models/weapons/animated/pistol/scene.gltf",
+    "type": "model_gltf",
+    "category": "weapons/animated/pistol"
+  },
+  "8f75e7ea-fbe1-566a-9273-0461ff99c3e0": {
+    "id": "8f75e7ea-fbe1-566a-9273-0461ff99c3e0",
+    "name": "scene",
+    "path": "/models/weapons/animated/rifle/scene.gltf",
+    "type": "model_gltf",
+    "category": "weapons/animated/rifle"
+  },
+  "ee50267a-98a7-5b2d-9863-0019515198d5": {
+    "id": "ee50267a-98a7-5b2d-9863-0019515198d5",
+    "name": "T_Eye_Brown",
+    "path": "/models/base/T_Eye_Brown.png",
+    "type": "texture_png",
+    "category": "base"
+  },
+  "a4158be9-6beb-50d1-ac17-38eab2accf8e": {
+    "id": "a4158be9-6beb-50d1-ac17-38eab2accf8e",
+    "name": "T_Eye_Normal",
+    "path": "/models/base/T_Eye_Normal.png",
+    "type": "texture_png",
+    "category": "base"
+  },
+  "2048b180-6ed1-5c02-bf75-b893e3c419aa": {
+    "id": "2048b180-6ed1-5c02-bf75-b893e3c419aa",
+    "name": "T_Hair_1_BaseColor",
+    "path": "/models/base/T_Hair_1_BaseColor.png",
+    "type": "texture_png",
+    "category": "base"
+  },
+  "7ed2dbce-8e37-50d6-93a1-d5e4e2555a08": {
+    "id": "7ed2dbce-8e37-50d6-93a1-d5e4e2555a08",
+    "name": "T_Hair_1_BaseColor_png",
+    "path": "/models/base/T_Hair_1_BaseColor_png.png",
+    "type": "texture_png",
+    "category": "base"
+  },
+  "12328d8c-0fa1-51f0-b432-398f2108c5cf": {
+    "id": "12328d8c-0fa1-51f0-b432-398f2108c5cf",
+    "name": "T_Hair_1_Normal",
+    "path": "/models/base/T_Hair_1_Normal.png",
+    "type": "texture_png",
+    "category": "base"
+  },
+  "245ab944-c476-5ac1-abeb-1b7b83db39cb": {
+    "id": "245ab944-c476-5ac1-abeb-1b7b83db39cb",
+    "name": "T_Hair_2_BaseColor",
+    "path": "/models/base/T_Hair_2_BaseColor.png",
+    "type": "texture_png",
+    "category": "base"
+  },
+  "fb232957-a305-501c-9b3e-105876df21cb": {
+    "id": "fb232957-a305-501c-9b3e-105876df21cb",
+    "name": "T_Hair_2_BaseColor_png",
+    "path": "/models/base/T_Hair_2_BaseColor_png.png",
+    "type": "texture_png",
+    "category": "base"
+  },
+  "245ab7dc-5159-52b4-8df3-5a466339537d": {
+    "id": "245ab7dc-5159-52b4-8df3-5a466339537d",
+    "name": "T_Hair_2_Normal",
+    "path": "/models/base/T_Hair_2_Normal.png",
+    "type": "texture_png",
+    "category": "base"
+  },
+  "04049063-dc00-5e51-b09a-d8d28cd3e3a7": {
+    "id": "04049063-dc00-5e51-b09a-d8d28cd3e3a7",
+    "name": "T_Superhero_Female_Dark_BaseColor",
+    "path": "/models/base/T_Superhero_Female_Dark_BaseColor.png",
+    "type": "texture_png",
+    "category": "base"
+  },
+  "b5d328c9-0310-5155-ba14-f9d895a59252": {
+    "id": "b5d328c9-0310-5155-ba14-f9d895a59252",
+    "name": "T_Superhero_Female_Normal",
+    "path": "/models/base/T_Superhero_Female_Normal.png",
+    "type": "texture_png",
+    "category": "base"
+  },
+  "b134a470-6710-59e1-b994-82b2e7257982": {
+    "id": "b134a470-6710-59e1-b994-82b2e7257982",
+    "name": "T_Superhero_Female_Roughness",
+    "path": "/models/base/T_Superhero_Female_Roughness.png",
+    "type": "texture_png",
+    "category": "base"
+  },
+  "7d927fb9-f935-5391-983a-cf20eb861b4a": {
+    "id": "7d927fb9-f935-5391-983a-cf20eb861b4a",
+    "name": "T_Superhero_Male_Dark",
+    "path": "/models/base/T_Superhero_Male_Dark.png",
+    "type": "texture_png",
+    "category": "base"
+  },
+  "1426cf0a-7c20-5eeb-bf3a-dbb86fbb658c": {
+    "id": "1426cf0a-7c20-5eeb-bf3a-dbb86fbb658c",
+    "name": "T_Superhero_Male_Normal",
+    "path": "/models/base/T_Superhero_Male_Normal.png",
+    "type": "texture_png",
+    "category": "base"
+  },
+  "dc1baded-6298-5fb4-93b5-6104fe09ea8d": {
+    "id": "dc1baded-6298-5fb4-93b5-6104fe09ea8d",
+    "name": "T_Superhero_Male_Roughness",
+    "path": "/models/base/T_Superhero_Male_Roughness.png",
+    "type": "texture_png",
+    "category": "base"
+  },
+  "984cd791-e635-59a4-8327-f8b3f6001cc5": {
+    "id": "984cd791-e635-59a4-8327-f8b3f6001cc5",
+    "name": "texture",
+    "path": "/models/enemies/clown/texture.png",
+    "type": "texture_png",
+    "category": "enemies/clown"
+  },
+  "e40f3c40-0547-5a6f-b2ea-ccfd45124a32": {
+    "id": "e40f3c40-0547-5a6f-b2ea-ccfd45124a32",
+    "name": "texture",
+    "path": "/models/enemies/doctor/texture.png",
+    "type": "texture_png",
+    "category": "enemies/doctor"
+  },
+  "9584e341-3b96-5b22-aa08-a703c4f74e54": {
+    "id": "9584e341-3b96-5b22-aa08-a703c4f74e54",
+    "name": "texture",
+    "path": "/models/enemies/masked/texture.png",
+    "type": "texture_png",
+    "category": "enemies/masked"
+  },
+  "f69ef295-0a30-5d11-bd5c-5dd0469e0656": {
+    "id": "f69ef295-0a30-5d11-bd5c-5dd0469e0656",
+    "name": "texture",
+    "path": "/models/enemies/miner/texture.png",
+    "type": "texture_png",
+    "category": "enemies/miner"
+  },
+  "08a40865-517f-59dd-b369-683498005ed2": {
+    "id": "08a40865-517f-59dd-b369-683498005ed2",
+    "name": "texture",
+    "path": "/models/enemies/scarecrow/texture.png",
+    "type": "texture_png",
+    "category": "enemies/scarecrow"
+  },
+  "46362a31-36f7-5f12-8560-2a304e4b2904": {
+    "id": "46362a31-36f7-5f12-8560-2a304e4b2904",
+    "name": "texture",
+    "path": "/models/enemies/seaexplorer/texture.png",
+    "type": "texture_png",
+    "category": "enemies/seaexplorer"
+  },
+  "49109d08-99b2-5116-9f85-b6f7f521c814": {
+    "id": "49109d08-99b2-5116-9f85-b6f7f521c814",
+    "name": "T_Hair_1_BaseColor",
+    "path": "/models/hairstyles/T_Hair_1_BaseColor.png",
+    "type": "texture_png",
+    "category": "hairstyles"
+  },
+  "86e0143c-9fb2-5a47-a037-43f4eecec890": {
+    "id": "86e0143c-9fb2-5a47-a037-43f4eecec890",
+    "name": "T_Hair_1_Normal",
+    "path": "/models/hairstyles/T_Hair_1_Normal.png",
+    "type": "texture_png",
+    "category": "hairstyles"
+  },
+  "46937adc-584c-5e11-b271-bd6014fa7fcb": {
+    "id": "46937adc-584c-5e11-b271-bd6014fa7fcb",
+    "name": "T_Hair_2_BaseColor",
+    "path": "/models/hairstyles/T_Hair_2_BaseColor.png",
+    "type": "texture_png",
+    "category": "hairstyles"
+  },
+  "eeebc9d9-fb5d-5749-9d5c-3b8d9fdd781d": {
+    "id": "eeebc9d9-fb5d-5749-9d5c-3b8d9fdd781d",
+    "name": "T_Hair_2_Normal",
+    "path": "/models/hairstyles/T_Hair_2_Normal.png",
+    "type": "texture_png",
+    "category": "hairstyles"
+  },
+  "2841fb11-e30a-5167-9460-a09840aa9077": {
+    "id": "2841fb11-e30a-5167-9460-a09840aa9077",
+    "name": "T_Page_Noise",
+    "path": "/models/props/quaternius/textures/T_Page_Noise.png",
+    "type": "texture_png",
+    "category": "props/quaternius/textures"
+  },
+  "808e3b14-2ab0-5bb5-8a7a-a92fcedaaa99": {
+    "id": "808e3b14-2ab0-5bb5-8a7a-a92fcedaaa99",
+    "name": "T_Trim_Cloth_BaseColor",
+    "path": "/models/props/quaternius/textures/T_Trim_Cloth_BaseColor.png",
+    "type": "texture_png",
+    "category": "props/quaternius/textures"
+  },
+  "07448d26-1f43-52b2-8e2a-47e13e279c29": {
+    "id": "07448d26-1f43-52b2-8e2a-47e13e279c29",
+    "name": "T_Trim_Cloth_Normal",
+    "path": "/models/props/quaternius/textures/T_Trim_Cloth_Normal.png",
+    "type": "texture_png",
+    "category": "props/quaternius/textures"
+  },
+  "23921c45-691e-5874-b4cf-e8bef3778130": {
+    "id": "23921c45-691e-5874-b4cf-e8bef3778130",
+    "name": "T_Trim_Cloth_ORM",
+    "path": "/models/props/quaternius/textures/T_Trim_Cloth_ORM.png",
+    "type": "texture_png",
+    "category": "props/quaternius/textures"
+  },
+  "82427226-0259-51b2-9522-7f9cfcb4d51a": {
+    "id": "82427226-0259-51b2-9522-7f9cfcb4d51a",
+    "name": "T_Trim_Furniture_BaseColor",
+    "path": "/models/props/quaternius/textures/T_Trim_Furniture_BaseColor.png",
+    "type": "texture_png",
+    "category": "props/quaternius/textures"
+  },
+  "fc5c138c-1c9c-5d6a-b95d-6572ccf71dff": {
+    "id": "fc5c138c-1c9c-5d6a-b95d-6572ccf71dff",
+    "name": "T_Trim_Furniture_Normal",
+    "path": "/models/props/quaternius/textures/T_Trim_Furniture_Normal.png",
+    "type": "texture_png",
+    "category": "props/quaternius/textures"
+  },
+  "e93a1786-5a64-58e8-b0f5-3d1bab549fe7": {
+    "id": "e93a1786-5a64-58e8-b0f5-3d1bab549fe7",
+    "name": "T_Trim_Furniture_ORM",
+    "path": "/models/props/quaternius/textures/T_Trim_Furniture_ORM.png",
+    "type": "texture_png",
+    "category": "props/quaternius/textures"
+  },
+  "4e2d5cdd-b164-5c4d-9f25-37a3aed9a874": {
+    "id": "4e2d5cdd-b164-5c4d-9f25-37a3aed9a874",
+    "name": "T_Trim_Metal_BaseColor",
+    "path": "/models/props/quaternius/textures/T_Trim_Metal_BaseColor.png",
+    "type": "texture_png",
+    "category": "props/quaternius/textures"
+  },
+  "b3a61c15-8e8b-5325-a155-080768dbb1c3": {
+    "id": "b3a61c15-8e8b-5325-a155-080768dbb1c3",
+    "name": "T_Trim_Metal_Normal",
+    "path": "/models/props/quaternius/textures/T_Trim_Metal_Normal.png",
+    "type": "texture_png",
+    "category": "props/quaternius/textures"
+  },
+  "af0be49a-e0ac-5e3f-905e-8707f3fa3360": {
+    "id": "af0be49a-e0ac-5e3f-905e-8707f3fa3360",
+    "name": "T_Trim_Metal_ORM",
+    "path": "/models/props/quaternius/textures/T_Trim_Metal_ORM.png",
+    "type": "texture_png",
+    "category": "props/quaternius/textures"
+  },
+  "56278821-2e40-5805-bf80-b59e98da1ea6": {
+    "id": "56278821-2e40-5805-bf80-b59e98da1ea6",
+    "name": "T_Trim_Props_BaseColor",
+    "path": "/models/props/quaternius/textures/T_Trim_Props_BaseColor.png",
+    "type": "texture_png",
+    "category": "props/quaternius/textures"
+  },
+  "5e8f403e-9af3-5869-ac98-c8bdf9f1e547": {
+    "id": "5e8f403e-9af3-5869-ac98-c8bdf9f1e547",
+    "name": "T_Trim_Props_Normal",
+    "path": "/models/props/quaternius/textures/T_Trim_Props_Normal.png",
+    "type": "texture_png",
+    "category": "props/quaternius/textures"
+  },
+  "761afb3a-9730-5e58-9ce6-d19801b3783e": {
+    "id": "761afb3a-9730-5e58-9ce6-d19801b3783e",
+    "name": "T_Trim_Props_ORM",
+    "path": "/models/props/quaternius/textures/T_Trim_Props_ORM.png",
+    "type": "texture_png",
+    "category": "props/quaternius/textures"
+  },
+  "858b72ef-9585-5263-b46d-853557421288": {
+    "id": "858b72ef-9585-5263-b46d-853557421288",
+    "name": "Stylized_Guns_BaseColor",
+    "path": "/models/Stylized_Guns_BaseColor.png",
+    "type": "texture_png",
+    "category": "models"
+  },
+  "d111f432-8741-5e8f-babb-671d78e9b246": {
+    "id": "d111f432-8741-5e8f-babb-671d78e9b246",
+    "name": "Stylized_Guns_Normal",
+    "path": "/models/Stylized_Guns_Normal.png",
+    "type": "texture_png",
+    "category": "models"
+  },
+  "f4f51716-e9ab-526a-8532-1df9d110e7ba": {
+    "id": "f4f51716-e9ab-526a-8532-1df9d110e7ba",
+    "name": "Stylized_Guns_Roughness",
+    "path": "/models/Stylized_Guns_Roughness.png",
+    "type": "texture_png",
+    "category": "models"
+  },
+  "e42603cb-933e-5d84-8230-f6935800f71c": {
+    "id": "e42603cb-933e-5d84-8230-f6935800f71c",
+    "name": "arms_baseColor",
+    "path": "/models/weapons/animated/knife/textures/arms_baseColor.png",
+    "type": "texture_png",
+    "category": "weapons/animated/knife/textures"
+  },
+  "1ae67e03-d40b-5579-b11d-271c782fc11d": {
+    "id": "1ae67e03-d40b-5579-b11d-271c782fc11d",
+    "name": "arms_metallicRoughness",
+    "path": "/models/weapons/animated/knife/textures/arms_metallicRoughness.png",
+    "type": "texture_png",
+    "category": "weapons/animated/knife/textures"
+  },
+  "663f6cc5-3936-5ed2-a176-427b44995867": {
+    "id": "663f6cc5-3936-5ed2-a176-427b44995867",
+    "name": "arms_normal",
+    "path": "/models/weapons/animated/knife/textures/arms_normal.png",
+    "type": "texture_png",
+    "category": "weapons/animated/knife/textures"
+  },
+  "8d143161-32db-5e82-a642-b66dbe969c16": {
+    "id": "8d143161-32db-5e82-a642-b66dbe969c16",
+    "name": "knife_baseColor",
+    "path": "/models/weapons/animated/knife/textures/knife_baseColor.png",
+    "type": "texture_png",
+    "category": "weapons/animated/knife/textures"
+  },
+  "ef2b4608-50e4-5afe-953c-cfb620b1016b": {
+    "id": "ef2b4608-50e4-5afe-953c-cfb620b1016b",
+    "name": "knife_metallicRoughness",
+    "path": "/models/weapons/animated/knife/textures/knife_metallicRoughness.png",
+    "type": "texture_png",
+    "category": "weapons/animated/knife/textures"
+  },
+  "77e29cb6-efc9-571f-9f21-4d604c26baad": {
+    "id": "77e29cb6-efc9-571f-9f21-4d604c26baad",
+    "name": "knife_normal",
+    "path": "/models/weapons/animated/knife/textures/knife_normal.png",
+    "type": "texture_png",
+    "category": "weapons/animated/knife/textures"
+  },
+  "761de44b-4ad3-5c6b-ada8-98de1c0de2ff": {
+    "id": "761de44b-4ad3-5c6b-ada8-98de1c0de2ff",
+    "name": "arms_baseColor",
+    "path": "/models/weapons/animated/pistol/textures/arms_baseColor.png",
+    "type": "texture_png",
+    "category": "weapons/animated/pistol/textures"
+  },
+  "4cf8a173-1191-5433-a6bd-e97b72bd0d00": {
+    "id": "4cf8a173-1191-5433-a6bd-e97b72bd0d00",
+    "name": "arms_metallicRoughness",
+    "path": "/models/weapons/animated/pistol/textures/arms_metallicRoughness.png",
+    "type": "texture_png",
+    "category": "weapons/animated/pistol/textures"
+  },
+  "5a46b63b-8e45-5591-aa7c-406054bd042a": {
+    "id": "5a46b63b-8e45-5591-aa7c-406054bd042a",
+    "name": "arms_normal",
+    "path": "/models/weapons/animated/pistol/textures/arms_normal.png",
+    "type": "texture_png",
+    "category": "weapons/animated/pistol/textures"
+  },
+  "7db0e1be-7779-513d-96dc-3da4c507869d": {
+    "id": "7db0e1be-7779-513d-96dc-3da4c507869d",
+    "name": "pistol1_baseColor",
+    "path": "/models/weapons/animated/pistol/textures/pistol1_baseColor.png",
+    "type": "texture_png",
+    "category": "weapons/animated/pistol/textures"
+  },
+  "7ffcf5e8-cbd8-5802-b979-204d5174a5e5": {
+    "id": "7ffcf5e8-cbd8-5802-b979-204d5174a5e5",
+    "name": "pistol1_metallicRoughness",
+    "path": "/models/weapons/animated/pistol/textures/pistol1_metallicRoughness.png",
+    "type": "texture_png",
+    "category": "weapons/animated/pistol/textures"
+  },
+  "5dea69b9-e2d3-5081-b9c9-63e2e6645849": {
+    "id": "5dea69b9-e2d3-5081-b9c9-63e2e6645849",
+    "name": "pistol1_normal",
+    "path": "/models/weapons/animated/pistol/textures/pistol1_normal.png",
+    "type": "texture_png",
+    "category": "weapons/animated/pistol/textures"
+  },
+  "1812f62e-d821-5f2d-b826-74184798301e": {
+    "id": "1812f62e-d821-5f2d-b826-74184798301e",
+    "name": "arms_baseColor",
+    "path": "/models/weapons/animated/rifle/textures/arms_baseColor.png",
+    "type": "texture_png",
+    "category": "weapons/animated/rifle/textures"
+  },
+  "62acad2d-5231-54bf-9e3c-a717c36e96ce": {
+    "id": "62acad2d-5231-54bf-9e3c-a717c36e96ce",
+    "name": "arms_metallicRoughness",
+    "path": "/models/weapons/animated/rifle/textures/arms_metallicRoughness.png",
+    "type": "texture_png",
+    "category": "weapons/animated/rifle/textures"
+  },
+  "87c0ed13-4938-5953-b456-68d8d548f52e": {
+    "id": "87c0ed13-4938-5953-b456-68d8d548f52e",
+    "name": "arms_normal",
+    "path": "/models/weapons/animated/rifle/textures/arms_normal.png",
+    "type": "texture_png",
+    "category": "weapons/animated/rifle/textures"
+  },
+  "def598a3-da93-5d7c-b231-b5954c399328": {
+    "id": "def598a3-da93-5d7c-b231-b5954c399328",
+    "name": "rifle1_baseColor",
+    "path": "/models/weapons/animated/rifle/textures/rifle1_baseColor.png",
+    "type": "texture_png",
+    "category": "weapons/animated/rifle/textures"
+  },
+  "659236f4-2542-5326-9c57-de5ec1dcd137": {
+    "id": "659236f4-2542-5326-9c57-de5ec1dcd137",
+    "name": "rifle1_metallicRoughness",
+    "path": "/models/weapons/animated/rifle/textures/rifle1_metallicRoughness.png",
+    "type": "texture_png",
+    "category": "weapons/animated/rifle/textures"
+  },
+  "d6a034d5-4c20-5901-a84b-e468daa64beb": {
+    "id": "d6a034d5-4c20-5901-a84b-e468daa64beb",
+    "name": "rifle1_normal",
+    "path": "/models/weapons/animated/rifle/textures/rifle1_normal.png",
+    "type": "texture_png",
+    "category": "weapons/animated/rifle/textures"
+  }
+}
