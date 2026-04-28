@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { CharacterConfig, FEMALE_OUTFITS, MALE_OUTFITS, DEFAULT_CHARACTER_CONFIG } from './CharacterConfig';
+import { CharacterConfig, STARTING_MODEL, DEFAULT_CHARACTER_CONFIG } from './CharacterConfig';
 
 /**
  * Compute the Y offset needed to plant a model's lowest point at y=0
@@ -226,9 +226,7 @@ export class AssetManager {
    * the playerTemplate.
    */
   private loadCharacterGLTF(config: CharacterConfig): Promise<void> {
-    const outfits = config.gender === 'female' ? FEMALE_OUTFITS : MALE_OUTFITS;
-    const outfit = outfits.find(o => o.id === config.outfitId) ?? outfits[0];
-    const gltfPath = outfit.gltfPath;
+    const gltfPath = STARTING_MODEL[config.gender];
 
     // Animation name mapping: GLTF clip name → engine clip name
     // The LocomotionAnimator expects: Idle, Walk, Run, StrafeLeft, StrafeRight,
@@ -296,7 +294,7 @@ export class AssetManager {
         const footOffsetY = computeFootOffset(group);
         this.playerTemplate = { group, animations: merged, footOffsetY };
         console.log(
-          `[AssetManager] Character GLTF loaded (${outfit.label}):`,
+          `[AssetManager] Character GLTF loaded (${gltfPath}):`,
           merged.map(c => c.name).join(', '),
           `(footOffsetY=${footOffsetY.toFixed(3)})`,
         );
