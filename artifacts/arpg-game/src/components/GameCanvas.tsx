@@ -3,14 +3,17 @@ import { GameEngine } from '../game/GameEngine';
 import { PlayerStats, GameState, AbilityDef, WeaponStats } from '../game/types';
 import { INITIAL_PLAYER_STATS, ABILITIES, SKILL_TREE, WEAPONS } from '../game/constants';
 import { CharacterConfig, DEFAULT_CHARACTER_CONFIG } from '../game/CharacterConfig';
-import { HUD } from './HUD';
 import { MainPanel } from './MainPanel';
-import { SkillTree } from './SkillTree';
 import { PauseMenu } from './PauseMenu';
-import { EquipmentPanel } from './EquipmentPanel';
 import { PickupToast } from './PickupToast';
 import { HotkeyHelp } from './HotkeyHelp';
-import { SurvivalHUD } from './SurvivalHUD';
+import { HudOverlay } from './HudOverlay';
+import { BestiaryBook } from './books/BestiaryBook';
+import { InventoryBook } from './books/InventoryBook';
+import { PerksBook } from './books/PerksBook';
+import type { MapMarker } from './books/MiniMap';
+import { ALL_PERKS, type StatTrack, type Perk } from '../game/progression/PerkSystem';
+import { ITEM_DATABASE } from '../game/Items';
 import { SurvivalInventory } from './SurvivalInventory';
 import { CraftingPanel } from './CraftingPanel';
 import { BuildMenu } from './BuildMenu';
@@ -18,7 +21,6 @@ import { ItemDef, ItemStats, InventoryItem, EquipSlot } from '../game/Items';
 import { EquippedSet } from '../game/Inventory';
 import { SURVIVAL_ITEMS } from '../game/survival/SurvivalItems';
 import { RECIPES, CraftingStation } from '../game/survival/Recipes';
-import { Minimap } from '../game/ui/Minimap';
 
 function checkWebGL(): boolean {
   try {
@@ -86,6 +88,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
   const [selectedBuildItem, setSelectedBuildItem] = useState<string | null>(null);
   const [nearbyStations] = useState<CraftingStation[]>(['workbench']); // placeholder until proximity wired
 
+  // ---------- Pixel-art books ----------
+  const [bestiaryOpen, setBestiaryOpen] = useState(false);
+  const [perksUnlocked, setPerksUnlocked] = useState<Set<string>>(new Set());
+  const [perksSpent, setPerksSpent] = useState<Record<StatTrack, number>>({
+    hero: 0, warrior: 0, smarts: 0, maker: 0,
+  });
+  const [mapMarkers, setMapMarkers] = useState<MapMarker[]>(() => seedMapMarkers());
+
   useEffect(() => {
     if (!canvasRef.current) return;
     if (!checkWebGL()) {
@@ -142,6 +152,24 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
       if (engine.fogSystem) {
         setGloom((engine.fogSystem as any).gloom ?? 0);
       }
+      // Refresh enemy markers ONLY when the adventure book is open — otherwise
+      // every 150ms tick would force a full GameCanvas rerender for nothing.
+      if (engine.gameState.inventoryOpen && engine.enemyManager) {
+        const liveEnemies: MapMarker[] = engine.enemyManager.enemies
+          .filter(e => e.mesh && (e as any).health > 0)
+          .map((e, i) => ({
+            id: `enemy-${i}`,
+            kind: 'enemy' as const,
+            x: e.mesh.position.x,
+            z: e.mesh.position.z,
+            label: (e.mesh.userData?.enemyTypeKey as string)?.replace(/^./, c => c.toUpperCase()) ?? 'Hostile',
+            detail: `HP ${Math.round((e as any).health ?? 0)}`,
+          }));
+        setMapMarkers(prev => {
+          const statics = prev.filter(m => m.kind !== 'enemy');
+          return [...statics, ...liveEnemies];
+        });
+      }
     }, 150);
 
     engine.start();
@@ -196,10 +224,69 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
 
   const handleOpenSkillTree = useCallback(() => {
     if (!engineRef.current) return;
+    if (document.pointerLockElement) document.exitPointerLock();
     engineRef.current.gameState.skillTreeOpen = true;
     engineRef.current.gameState.paused = true;
     setGameState(prev => ({ ...prev, skillTreeOpen: true, paused: true }));
   }, []);
+
+  const handleOpenInventoryBook = useCallback(() => {
+    if (!engineRef.current) return;
+    if (document.pointerLockElement) document.exitPointerLock();
+    engineRef.current.gameState.inventoryOpen = true;
+    engineRef.current.gameState.paused = true;
+    setGameState(prev => ({ ...prev, inventoryOpen: true, paused: true }));
+  }, []);
+
+  const handleOpenBestiary = useCallback(() => {
+    if (!engineRef.current) return;
+    if (document.pointerLockElement) document.exitPointerLock();
+    engineRef.current.gameState.paused = true;
+    setBestiaryOpen(true);
+    setGameState(prev => ({ ...prev, paused: true }));
+  }, []);
+
+  const handleCloseBestiary = useCallback(() => {
+    if (!engineRef.current) return;
+    setBestiaryOpen(false);
+    // Only unpause if no other modal is open
+    const noOther = !gameState.inventoryOpen && !gameState.skillTreeOpen && !gameState.mainMenuOpen
+                    && !survivalInvOpen && !craftingOpen && !buildMenuOpen;
+    if (noOther) {
+      engineRef.current.gameState.paused = false;
+      setGameState(prev => ({ ...prev, paused: false }));
+      canvasRef.current?.requestPointerLock();
+    }
+  }, [gameState.inventoryOpen, gameState.skillTreeOpen, gameState.mainMenuOpen,
+      survivalInvOpen, craftingOpen, buildMenuOpen]);
+
+  const handleUnlockPerk = useCallback((perkId: string, track: StatTrack): boolean => {
+    let success = false;
+    setStats(prev => {
+      if (prev.skillPoints <= 0) return prev;
+      // Find the perk
+      const perk: Perk | undefined = (ALL_PERKS[track] ?? []).find(p => p.id === perkId);
+      if (!perk) return prev;
+      if (perksUnlocked.has(perkId)) return prev;
+      // Check requirements
+      const ok = perk.requires.every(r => (perksSpent[r.track] ?? 0) >= r.points);
+      if (!ok) return prev;
+      success = true;
+      // Apply passive: bump matching player stats inline (best-effort).
+      const next = { ...prev, skillPoints: prev.skillPoints - 1 };
+      const eff = perk.passive;
+      if (typeof eff.maxHp === 'number')      next.maxHealth += eff.maxHp;
+      if (typeof eff.maxMana === 'number')    next.maxMana   += eff.maxMana;
+      if (typeof eff.maxStamina === 'number') next.maxStamina += eff.maxStamina;
+      if (engineRef.current?.playerStats) Object.assign(engineRef.current.playerStats, next);
+      return next;
+    });
+    if (success) {
+      setPerksUnlocked(prev => { const n = new Set(prev); n.add(perkId); return n; });
+      setPerksSpent(prev => ({ ...prev, [track]: (prev[track] ?? 0) + 1 }));
+    }
+    return success;
+  }, [perksUnlocked, perksSpent]);
 
   const handleSkillUpgrade = useCallback((nodeId: string) => {
     const node = SKILL_TREE.find(n => n.id === nodeId);
@@ -244,10 +331,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
   const handleCloseInventory = useCallback(() => {
     if (!engineRef.current) return;
     engineRef.current.gameState.inventoryOpen = false;
-    engineRef.current.gameState.paused = false;
-    setGameState(prev => ({ ...prev, inventoryOpen: false, paused: false }));
-    canvasRef.current?.requestPointerLock();
-  }, []);
+    setGameState(prev => ({ ...prev, inventoryOpen: false }));
+    // Only unpause if no other modal is open
+    const noOther = !bestiaryOpen && !gameState.skillTreeOpen && !gameState.mainMenuOpen
+                    && !survivalInvOpen && !craftingOpen && !buildMenuOpen;
+    if (noOther) {
+      engineRef.current.gameState.paused = false;
+      setGameState(prev => ({ ...prev, paused: false }));
+      canvasRef.current?.requestPointerLock();
+    }
+  }, [bestiaryOpen, gameState.skillTreeOpen, gameState.mainMenuOpen,
+      survivalInvOpen, craftingOpen, buildMenuOpen]);
 
   // ---------- Survival panel handlers ----------
   /** Apply a recipe: deduct inputs, add outputs. Re-validates station +
@@ -374,7 +468,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
     canvasRef.current?.requestPointerLock();
   }, [survivalInvOpen, craftingOpen, buildMenuOpen]);
 
-  // Tab = inventory, C = craft, B = build (case-insensitive).
+  // Tab = survival inv, C = craft, B = build, K = bestiary, P = perks.
+  // I (inventory) is handled by GameEngine which toggles gameState.inventoryOpen.
   // Listens at window level so the user doesn't have to click the canvas first.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -382,10 +477,33 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
-      // Suppress survival hotkeys when any other modal owns input.
-      if (gameState.skillTreeOpen || gameState.inventoryOpen) return;
-
       const key = e.key.toLowerCase();
+
+      // Book hotkeys — close any other open modal first, then toggle target.
+      if (key === 'k') {
+        if (bestiaryOpen) {
+          handleCloseBestiary();
+        } else {
+          if (gameState.skillTreeOpen) handleCloseSkillTree();
+          if (gameState.inventoryOpen) handleCloseInventory();
+          handleOpenBestiary();
+        }
+        return;
+      }
+      if (key === 'p') {
+        if (gameState.skillTreeOpen) {
+          handleCloseSkillTree();
+        } else {
+          if (bestiaryOpen) handleCloseBestiary();
+          if (gameState.inventoryOpen) handleCloseInventory();
+          handleOpenSkillTree();
+        }
+        return;
+      }
+
+      // Suppress survival hotkeys when any other modal owns input.
+      if (gameState.skillTreeOpen || gameState.inventoryOpen || bestiaryOpen) return;
+
       if (e.code === 'Tab') {
         e.preventDefault();
         toggleSurvivalPanel('inv');
@@ -402,16 +520,25 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
   }, [
     gameState.gameStarted, gameState.mainMenuOpen,
     gameState.skillTreeOpen, gameState.inventoryOpen,
+    bestiaryOpen, handleOpenBestiary, handleCloseBestiary,
+    handleOpenSkillTree, handleCloseInventory,
     toggleSurvivalPanel, closeAllSurvivalPanels,
   ]);
 
   const handleCloseSkillTree = useCallback(() => {
     if (!engineRef.current) return;
     engineRef.current.gameState.skillTreeOpen = false;
-    engineRef.current.gameState.paused = false;
-    setGameState(prev => ({ ...prev, skillTreeOpen: false, paused: false }));
-    canvasRef.current?.requestPointerLock();
-  }, []);
+    setGameState(prev => ({ ...prev, skillTreeOpen: false }));
+    // Only unpause if no other modal is open
+    const noOther = !bestiaryOpen && !gameState.inventoryOpen && !gameState.mainMenuOpen
+                    && !survivalInvOpen && !craftingOpen && !buildMenuOpen;
+    if (noOther) {
+      engineRef.current.gameState.paused = false;
+      setGameState(prev => ({ ...prev, paused: false }));
+      canvasRef.current?.requestPointerLock();
+    }
+  }, [bestiaryOpen, gameState.inventoryOpen, gameState.mainMenuOpen,
+      survivalInvOpen, craftingOpen, buildMenuOpen]);
 
   const handleCanvasClick = () => {
     if (gameState.gameStarted && !gameState.paused) {
@@ -489,49 +616,41 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
       )}
 
       {gameState.gameStarted && !gameState.mainMenuOpen && (
-        <HUD
+        <HudOverlay
           stats={stats}
           abilities={abilities}
           cooldowns={cooldowns}
-          cameraMode={cameraMode}
-          wave={gameState.wave}
-          killCount={gameState.killCount}
-          score={gameState.score}
-          weaponName={equippedWeapons[0].name}
-          secondWeaponName={equippedWeapons[1].name}
-          isBlocking={isBlocking}
-          isAiming={engineRef.current?.player?.isAiming ?? false}
-          playerPos={playerPos}
-          worldSize={200}
-          arenaRadius={28}
+          equippedWeapons={equippedWeapons}
+          characterName={characterConfig?.name ?? 'Survivor'}
+          characterEmoji="🧍"
+          onOpenBestiary={handleOpenBestiary}
+          onOpenAdventure={handleOpenInventoryBook}
+          onOpenMagic={handleOpenSkillTree}
         />
       )}
 
+      {bestiaryOpen && <BestiaryBook onClose={handleCloseBestiary} />}
+
       {gameState.skillTreeOpen && (
-        <SkillTree
-          stats={stats}
-          onSkillUpgrade={handleSkillUpgrade}
+        <PerksBook
           onClose={handleCloseSkillTree}
+          spentByTrack={perksSpent}
+          unlocked={perksUnlocked}
+          availablePoints={stats.skillPoints}
+          onUnlock={handleUnlockPerk}
+          playerStats={{
+            level:    stats.level,
+            maxHp:    stats.maxHealth,
+            maxMana:  stats.maxMana,
+            strength: stats.strength,
+            agility:  stats.agility,
+            intellect: stats.intelligence,
+          }}
         />
       )}
 
       {gameState.gameStarted && !gameState.mainMenuOpen && (
         <PickupToast pickups={pickups} />
-      )}
-
-      {/* Survival vitals — always visible during gameplay. */}
-      {gameState.gameStarted && !gameState.mainMenuOpen && (
-        <SurvivalHUD stats={stats} />
-      )}
-
-      {/* Exploration minimap — bottom-right, visible during gameplay. */}
-      {gameState.gameStarted && !gameState.mainMenuOpen && (
-        <Minimap
-          playerX={playerPos.x}
-          playerZ={playerPos.z}
-          playerYaw={playerYaw}
-          gloom={gloom}
-        />
       )}
 
       {/* Survival inventory — Tab to toggle. */}
@@ -568,11 +687,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
       <HotkeyHelp />
 
       {gameState.inventoryOpen && (
-        <EquipmentPanel
+        <InventoryBook
           bag={bag}
           bagCap={bagCap}
           equipped={equipped}
           totalStats={totalStats}
+          player={{ x: playerPos.x, z: playerPos.z, yaw: playerYaw }}
+          mapMarkers={mapMarkers}
+          getDef={(item) => (item ? ITEM_DATABASE[item.defId] ?? null : null)}
           onEquip={handleEquip}
           onUnequip={handleUnequip}
           onDrop={handleDrop}
@@ -580,7 +702,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
         />
       )}
 
-      {gameState.paused && !gameState.skillTreeOpen && !gameState.inventoryOpen && !gameState.mainMenuOpen && (
+      {gameState.paused && !gameState.skillTreeOpen && !gameState.inventoryOpen
+        && !gameState.mainMenuOpen && !bestiaryOpen && (
         <PauseMenu
           gameState={gameState}
           stats={stats}
@@ -592,3 +715,21 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
     </div>
   );
 };
+
+/** Seed the world map with a handful of known landmarks for the Adventure book.
+ *  Live enemy markers are merged in dynamically by the GameEngine subscription. */
+function seedMapMarkers(): MapMarker[] {
+  return [
+    { id: 'town-1',  kind: 'town',     x:   0, z:  -40, label: 'Hollow Refuge',  detail: 'Survivor settlement · safe' },
+    { id: 'town-2',  kind: 'town',     x:  90, z:   60, label: 'Iron Hills',     detail: 'Trader hub · 4 vendors' },
+    { id: 'trader1', kind: 'trader',   x: -30, z:   25, label: 'Wandering Merch.', detail: 'Stocks ammo & medkits' },
+    { id: 'trader2', kind: 'trader',   x:  60, z:  -55, label: 'The Tinkerer',   detail: 'Buys & repairs gear' },
+    { id: 'res-1',   kind: 'resource', x: -50, z:  -10, label: 'Iron Vein',      detail: 'Mineable · 24 ore' },
+    { id: 'res-2',   kind: 'resource', x:  35, z:   18, label: 'Wild Berries',   detail: 'Forageable food' },
+    { id: 'res-3',   kind: 'resource', x: -75, z:   45, label: 'Spring Water',   detail: 'Fresh water source' },
+    { id: 'res-4',   kind: 'resource', x:  10, z:   90, label: 'Lumber Stand',   detail: 'Choppable trees' },
+    { id: 'dun-1',   kind: 'dungeon',  x: 110, z:  110, label: 'Sunken Vault',   detail: 'Tier 3 · sealed' },
+    { id: 'dun-2',   kind: 'dungeon',  x: -120, z:  80, label: 'Old Mine',       detail: 'Tier 1 · entrance open' },
+    { id: 'dun-3',   kind: 'dungeon',  x:  20, z: -130, label: 'Ironclad Bunker', detail: 'Tier 4 · keycard required' },
+  ];
+}
