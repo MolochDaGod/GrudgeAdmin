@@ -67,6 +67,10 @@ export class PlayerController {
 
   cameraAngleH: number = 0;
   cameraAngleV: number = 0.3;
+  // Visual body facing yaw — lerps toward the movement direction in
+  // third-person/ARPG so the character turns to face where they're
+  // walking instead of snapping with every mouse twitch.
+  bodyYaw: number = 0;
   cameraDistance: number = 6;
   cameraTarget: THREE.Vector3 = new THREE.Vector3();
 
@@ -405,6 +409,14 @@ export class PlayerController {
   }
 
   setCameraMode(mode: CameraMode) {
+    // Keep aim continuous across mode switches:
+    //   FP → TP : camera should look the way the body was facing
+    //   TP → FP : body+pitch should aim where the camera was looking
+    if (mode === 'first-person' && this.cameraMode !== 'first-person') {
+      this.yaw = this.cameraAngleH;
+    } else if (mode !== 'first-person' && this.cameraMode === 'first-person') {
+      this.cameraAngleH = this.yaw;
+    }
     this.cameraMode = mode;
     this.cameraModeIndex = this.cameraModes.indexOf(mode);
     this.playerGroup.visible = mode !== 'first-person';
@@ -448,12 +460,8 @@ export class PlayerController {
   }
 
   cycleCameraMode() {
-    this.cameraModeIndex = (this.cameraModeIndex + 1) % this.cameraModes.length;
-    this.cameraMode = this.cameraModes[this.cameraModeIndex];
-    this.playerGroup.visible = this.cameraMode !== 'first-person';
-    this.fpWeaponGroup.visible = this.cameraMode === 'first-person';
-    this.tpCamera.reset();
-    this.buildWeaponMesh();
+    const nextIndex = (this.cameraModeIndex + 1) % this.cameraModes.length;
+    this.setCameraMode(this.cameraModes[nextIndex]);
   }
 
   swapWeapon() {
@@ -551,12 +559,24 @@ export class PlayerController {
     this.berserkerTimer = 8;
   }
 
+  /**
+   * Yaw used as the basis for movement, attacks, and aim. In first-person
+   * the player's body yaw IS the aim direction. In third-person / ARPG
+   * the camera orbit drives aim — pressing W moves "into the screen"
+   * regardless of which way the body is currently facing.
+   */
+  getAimYaw(): number {
+    return this.cameraMode === 'first-person' ? this.yaw : this.cameraAngleH;
+  }
+
   getForwardDir(): THREE.Vector3 {
-    return new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).normalize();
+    const y = this.getAimYaw();
+    return new THREE.Vector3(-Math.sin(y), 0, -Math.cos(y)).normalize();
   }
 
   getRightDir(): THREE.Vector3 {
-    return new THREE.Vector3(-Math.sin(this.yaw - Math.PI / 2), 0, -Math.cos(this.yaw - Math.PI / 2)).normalize();
+    const y = this.getAimYaw();
+    return new THREE.Vector3(-Math.sin(y - Math.PI / 2), 0, -Math.cos(y - Math.PI / 2)).normalize();
   }
 
   getAttackRange(): number {
@@ -648,12 +668,17 @@ export class PlayerController {
 
   private handleMouse(_dt: number) {
     const sensitivity = 0.002;
-    this.yaw -= this.mouseDelta.x * sensitivity;
 
     if (this.cameraMode === 'first-person') {
+      // FP: mouse drives the player's body yaw + look pitch directly.
+      this.yaw -= this.mouseDelta.x * sensitivity;
       this.pitch -= this.mouseDelta.y * sensitivity;
       this.pitch = Math.max(-Math.PI / 2.5, Math.min(Math.PI / 2.5, this.pitch));
     } else {
+      // TP / ARPG: mouse rotates the camera orbit ONLY. The body yaw is
+      // updated separately based on the player's actual movement
+      // direction, so the character doesn't snap-rotate every time the
+      // player twitches the mouse to look around.
       this.cameraAngleH -= this.mouseDelta.x * sensitivity;
       this.cameraAngleV -= this.mouseDelta.y * sensitivity;
       this.cameraAngleV = Math.max(0.05, Math.min(Math.PI / 2.2, this.cameraAngleV));
@@ -814,7 +839,25 @@ export class PlayerController {
     // analytic noise — any tiny mismatch between the two (vertex shading
     // interpolation, chunk seams) shows up as floating/sinking.
     this.playerGroup.position.y = groundFloor(this.position.x, this.position.z);
-    this.playerGroup.rotation.y = this.yaw;
+
+    // Body facing:
+    // - First-person: body yaw == player yaw (mouse-driven).
+    // - Third-person / ARPG: body smoothly turns to face the actual
+    //   movement direction. When the player is standing still the body
+    //   keeps its last facing instead of snapping to the camera.
+    if (this.cameraMode === 'first-person') {
+      this.bodyYaw = this.yaw;
+    } else if (this.smoothedMove.lengthSq() > 0.04) {
+      const desired = Math.atan2(-this.smoothedMove.x, -this.smoothedMove.z);
+      // Wrap shortest-path delta into (-π, π] before lerping so the body
+      // never spins the long way around through 2π.
+      let delta = desired - this.bodyYaw;
+      while (delta > Math.PI)  delta -= Math.PI * 2;
+      while (delta < -Math.PI) delta += Math.PI * 2;
+      const t = 1 - Math.exp(-12 * dt);
+      this.bodyYaw += delta * t;
+    }
+    this.playerGroup.rotation.y = this.bodyYaw;
 
     if (this.useRealModel) return;
 
@@ -895,13 +938,15 @@ export class PlayerController {
       this.fpWeaponGroup.position.y = bob * 0.5;
       this.fpWeaponGroup.rotation.z = Math.sin(this.bobTimer * 0.5) * 0.02;
     } else {
-      // Third-person & ARPG: use damped follow camera
+      // Third-person & ARPG: damped follow camera, orbit driven directly
+      // by cameraAngleH/V (the mouse). The TP camera takes the orbit
+      // basis as its `playerYaw` arg, so we feed cameraAngleH directly
+      // and zero out yawOffset (no double rotation).
       const tuning = this.cameraMode === 'arpg' ? TUNING_ARPG : TUNING_THIRD_PERSON;
-      // map our internal cameraAngleH/V (mouse orbit) into the tpCamera offsets
-      this.tpCamera.yawOffset = this.cameraMode === 'arpg' ? 0 : this.cameraAngleH;
+      this.tpCamera.yawOffset = 0;
       this.tpCamera.pitchOffset = this.cameraMode === 'arpg' ? 0 : (this.cameraAngleV - 0.3);
       const playerPosForCam = this.position.clone();
-      this.tpCamera.update(this._lastDt, playerPosForCam, this.yaw + Math.PI, tuning);
+      this.tpCamera.update(this._lastDt, playerPosForCam, this.cameraAngleH + Math.PI, tuning);
     }
   }
 
