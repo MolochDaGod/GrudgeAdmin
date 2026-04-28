@@ -221,8 +221,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
     controls.enablePan = false;
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.8;
+    controls.autoRotate = false;
     controlsRef.current = controls;
 
     const tick = () => {
