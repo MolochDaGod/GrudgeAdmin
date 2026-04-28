@@ -115,6 +115,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
 
   const loadCharacterModel = useCallback((
     gender: Gender,
+    bodyProportion: BodyProportionType,
     hairPath: string,
     skinColor: string,
     hairColor: string,
@@ -130,55 +131,68 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
     charGroupRef.current = null;
     hairGroupRef.current = null;
 
-    const outfitPath = STARTING_MODEL[gender];
+    const bodyTypeCfg = BODY_TYPES.find(b => b.id === bodyProportion && b.gender === gender);
+    const outfitPath = bodyTypeCfg?.gltfPath || STARTING_MODEL[gender];
 
-    gltfLoaderRef.current.load(outfitPath, (gltf) => {
-      const group = gltf.scene as THREE.Group;
-      upgradeMaterials(group);
-      applyColorTints(group, skinColor, hairColor, eyeColor);
+    const loadModel = (path: string) => {
+      gltfLoaderRef.current.load(path, (gltf) => {
+        const group = gltf.scene as THREE.Group;
+        upgradeMaterials(group);
+        applyColorTints(group, skinColor, hairColor, eyeColor);
 
-      const box    = new THREE.Box3().setFromObject(group);
-      const size   = new THREE.Vector3(); box.getSize(size);
-      const center = new THREE.Vector3(); box.getCenter(center);
-      const scale  = 1.8 / size.y;
-      group.scale.setScalar(scale);
-      group.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+        const box    = new THREE.Box3().setFromObject(group);
+        const size   = new THREE.Vector3(); box.getSize(size);
+        const center = new THREE.Vector3(); box.getCenter(center);
+        const scale  = 1.8 / size.y;
+        group.scale.setScalar(scale);
+        group.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
 
-      rootGroup.add(group);
-      charGroupRef.current = group;
-      applyBodyScale();
+        rootGroup.add(group);
+        charGroupRef.current = group;
+        applyBodyScale();
 
-      if (gltf.animations.length > 0) {
-        const mixer = new THREE.AnimationMixer(group);
-        mixerRef.current = mixer;
-        const idle = gltf.animations.find(a => a.name === 'Idle') ?? gltf.animations[0];
-        mixer.clipAction(idle).play();
-      }
+        if (gltf.animations.length > 0) {
+          const mixer = new THREE.AnimationMixer(group);
+          mixerRef.current = mixer;
+          const idle = gltf.animations.find(a => a.name === 'Idle') ?? gltf.animations[0];
+          mixer.clipAction(idle).play();
+        }
 
-      if (hairPath) {
-        gltfLoaderRef.current.load(hairPath, (hairGltf) => {
-          const hairGroup = hairGltf.scene as THREE.Group;
-          upgradeMaterials(hairGroup);
-          hairGroup.traverse((c) => {
-            if (c instanceof THREE.Mesh || c instanceof THREE.SkinnedMesh) {
-              const mats = Array.isArray(c.material) ? c.material : [c.material];
-              for (const m of mats) {
-                if (m instanceof THREE.MeshStandardMaterial) m.color.copy(hexToColor(hairColor));
+        if (hairPath) {
+          gltfLoaderRef.current.load(hairPath, (hairGltf) => {
+            const hairGroup = hairGltf.scene as THREE.Group;
+            upgradeMaterials(hairGroup);
+            hairGroup.traverse((c) => {
+              if (c instanceof THREE.Mesh || c instanceof THREE.SkinnedMesh) {
+                const mats = Array.isArray(c.material) ? c.material : [c.material];
+                for (const m of mats) {
+                  if (m instanceof THREE.MeshStandardMaterial) m.color.copy(hexToColor(hairColor));
+                }
               }
-            }
-          });
-          const hbox    = new THREE.Box3().setFromObject(hairGroup);
-          const hcenter = new THREE.Vector3(); hbox.getCenter(hcenter);
-          hairGroup.scale.setScalar(scale);
-          hairGroup.position.set(-hcenter.x * scale, size.y * scale * 0.88, -hcenter.z * scale);
-          rootGroup.add(hairGroup);
-          hairGroupRef.current = hairGroup;
+            });
+            const hbox    = new THREE.Box3().setFromObject(hairGroup);
+            const hcenter = new THREE.Vector3(); hbox.getCenter(hcenter);
+            hairGroup.scale.setScalar(scale);
+            hairGroup.position.set(-hcenter.x * scale, size.y * scale * 0.88, -hcenter.z * scale);
+            rootGroup.add(hairGroup);
+            hairGroupRef.current = hairGroup;
+            setLoading3D(false);
+          }, undefined, () => setLoading3D(false));
+        } else {
           setLoading3D(false);
-        }, undefined, () => setLoading3D(false));
-      } else {
-        setLoading3D(false);
-      }
-    }, undefined, () => setLoading3D(false));
+        }
+      }, undefined, () => {
+        const fallback = STARTING_MODEL[gender];
+        if (path !== fallback) {
+          console.warn(`[CharacterCreation] Failed to load base model: ${path} — falling back to ${fallback}`);
+          loadModel(fallback);
+        } else {
+          setLoading3D(false);
+        }
+      });
+    };
+
+    loadModel(outfitPath);
   }, [applyBodyScale]);
 
   useEffect(() => {
@@ -263,8 +277,8 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
 
   useEffect(() => {
     const hair = HAIR_STYLES.find(h => h.id === config.hairStyleId);
-    loadCharacterModel(config.gender, hair?.gltfPath ?? '', config.skinColor, config.hairColor, config.eyeColor);
-  }, [config.gender, config.hairStyleId, config.skinColor, config.hairColor, config.eyeColor, loadCharacterModel]);
+    loadCharacterModel(config.gender, config.bodyProportion, hair?.gltfPath ?? '', config.skinColor, config.hairColor, config.eyeColor);
+  }, [config.gender, config.bodyProportion, config.hairStyleId, config.skinColor, config.hairColor, config.eyeColor, loadCharacterModel]);
 
   useEffect(() => {
     if (!charGroupRef.current) return;

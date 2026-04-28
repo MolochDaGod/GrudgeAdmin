@@ -173,12 +173,12 @@ export interface BodyTypeConfig {
 }
 
 export const BODY_TYPES: BodyTypeConfig[] = [
-  { id: 'superhero', gender: 'male',   label: 'Superhero M', icon: '🦸‍♂️', scaleX: 1.15, scaleY: 1.08, gltfPath: '/models/characters/male/Spacesuit.gltf' },
-  { id: 'superhero', gender: 'female', label: 'Superhero F', icon: '🦸‍♀️', scaleX: 1.12, scaleY: 1.06, gltfPath: '/models/characters/female/SciFi.gltf' },
+  { id: 'superhero', gender: 'male',   label: 'Superhero M', icon: '🦸‍♂️', scaleX: 1.15, scaleY: 1.08, gltfPath: '/models/base/Superhero_Male_FullBody.gltf' },
+  { id: 'superhero', gender: 'female', label: 'Superhero F', icon: '🦸‍♀️', scaleX: 1.12, scaleY: 1.06, gltfPath: '/models/base/Superhero_Female_FullBody.gltf' },
   { id: 'regular',   gender: 'male',   label: 'Regular M',   icon: '🧍‍♂️', scaleX: 1.00, scaleY: 1.00, gltfPath: '/models/characters/male/Casual_2.gltf' },
   { id: 'regular',   gender: 'female', label: 'Regular F',   icon: '🧍‍♀️', scaleX: 0.97, scaleY: 1.00, gltfPath: '/models/characters/female/Casual.gltf' },
   { id: 'teen',      gender: 'male',   label: 'Teen M',      icon: '🧒‍♂️', scaleX: 0.88, scaleY: 0.92, gltfPath: '/models/characters/male/Casual_Hoodie.gltf' },
-  { id: 'teen',      gender: 'female', label: 'Teen F',      icon: '🧒‍♀️', scaleX: 0.85, scaleY: 0.90, gltfPath: '/models/characters/female/Casual.gltf' },
+  { id: 'teen',      gender: 'female', label: 'Teen F',      icon: '🧒‍♀️', scaleX: 0.85, scaleY: 0.90, gltfPath: '/models/characters/female/Adventurer.gltf' },
 ];
 
 export interface CharacterBackground {
