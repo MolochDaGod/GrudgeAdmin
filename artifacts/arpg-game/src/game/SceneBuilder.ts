@@ -73,18 +73,16 @@ export class SceneBuilder {
     this.features.buildAll();
     // Spline roads between settlements (A* + CatmullRom, runs once)
     this.roads.buildAll();
-    // Load GLB world locations asynchronously. Downstream systems (doors,
-    // breakable walls) should await whenGLBsReady() before querying proxies.
-    // Progress is reported as 0.02 increments (~10 % of total load budget).
-    this.glbLocations = new GLBLocationSystem(this.scene);
-    this.glbLocationsReady = this.glbLocations.loadAll(
-      import.meta.env.BASE_URL,
-      (loaded, total) => {
-        // ~0.10 total budget spread evenly across all GLBs
-        const fraction = (loaded / total) * 0.10;
-        console.debug(`[SceneBuilder] GLB locations progress: ${fraction.toFixed(2)}`);
-      },
+    // Load GLB world locations asynchronously. The loader is wired to the
+    // shared AssetManager LoadingManager so progress events flow through the
+    // same onProgress callback as all other game assets (~0.10 total budget
+    // spread across 4 GLBs). Downstream systems (doors, breakable walls)
+    // should await whenGLBsReady() before querying proxies.
+    this.glbLocations = new GLBLocationSystem(
+      this.scene,
+      this.assets.getLoadingManager(),
     );
+    this.glbLocationsReady = this.glbLocations.loadAll(import.meta.env.BASE_URL);
   }
 
   /**

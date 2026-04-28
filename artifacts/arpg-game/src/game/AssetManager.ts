@@ -134,6 +134,11 @@ export class AssetManager {
     THREE.Cache.enabled = true;
   }
 
+  /** Expose the shared loading manager for external loaders (e.g. GLBLocationSystem). */
+  getLoadingManager(): THREE.LoadingManager {
+    return this.loadingManager;
+  }
+
   /**
    * Generate a synthetic IBL from RoomEnvironment. Done at construction
    * because it doesn't need any disk I/O — pure render-target work.

@@ -73,12 +73,21 @@ export class GLBLocationSystem {
   private breakableMeshes: THREE.Mesh[]   = [];
   private locations:       LocationEntry[] = [];
 
-  constructor(private scene: THREE.Scene) {
+  /**
+   * @param scene          The main THREE.Scene.
+   * @param loadingManager Shared manager from AssetManager — so GLB progress
+   *                       flows through the same onProgress callback as all
+   *                       other game assets (textures, FBX, character GLTF).
+   */
+  constructor(
+    private scene: THREE.Scene,
+    loadingManager?: THREE.LoadingManager,
+  ) {
     const dracoLoader = new DRACOLoader();
     dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
     dracoLoader.preload();
 
-    this.loader = new GLTFLoader();
+    this.loader = new GLTFLoader(loadingManager);
     this.loader.setDRACOLoader(dracoLoader);
   }
 
@@ -289,8 +298,8 @@ export class GLBLocationSystem {
       }
     });
 
-    // Start hidden, streaming update() will show it when close enough.
-    group.visible = false;
+    // Visible immediately upon load; streaming update() can hide when very far.
+    group.visible = true;
 
     this.scene.add(group);
     this.locations.push({
@@ -298,7 +307,7 @@ export class GLBLocationSystem {
       anchorX,
       anchorZ,
       streamRadius: cfg.targetRadius,
-      visible:      false,
+      visible:      true,
     });
 
     console.info(
