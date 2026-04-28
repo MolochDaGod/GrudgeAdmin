@@ -22,6 +22,7 @@ import { FogSystem } from './world/FogSystem';
 import { getFogOfWar } from './world/FogOfWar';
 import { getResourceSystem } from './world/ResourceSystem';
 import { getNPCManager } from './ai/NPCManager';
+import { getSaveGameService } from './SaveGameService';
 
 interface Bullet {
   mesh: THREE.Mesh;
@@ -214,6 +215,15 @@ export class GameEngine {
         this.damageNumbers.spawn(pos, dmg);
         this.audio.play('hit');
       };
+      this.enemyManager.onEnemyShotHit = (dmg) => {
+        this.player.takeDamage(dmg);
+        this.audio.play('damage');
+        this.onStatsUpdate?.(this.playerStats);
+        this.abilitySystem.flashNoiseSphere(
+          this.player.position.clone().add(new THREE.Vector3(0, 1, 0)),
+          'damage', 0.5,
+        );
+      };
       // Loot pickup audio.
       const prevPickup = this.onItemPickup;
       this.onItemPickup = (def) => {
@@ -297,6 +307,9 @@ export class GameEngine {
     this.gameState.paused = false;
     this.onGameStateUpdate?.(this.gameState);
     this.startGameplay();
+
+    // Begin cloud save auto-save loop
+    getSaveGameService().startAutoSave(() => this._collectSaveData());
   }
 
   startGameplay() {
@@ -540,6 +553,11 @@ export class GameEngine {
       }
     });
 
+    // Auto-save tick
+    if (this.gameState.gameStarted && !this.gameState.paused) {
+      getSaveGameService().tick(dt, () => this._collectSaveData());
+    }
+
     this.waveTimer += dt;
     if (this.waveTimer >= this.waveCooldown && this.enemyManager.getEnemyCount() < 4) {
       this.wave++;
@@ -575,7 +593,24 @@ export class GameEngine {
     this.animFrameId = requestAnimationFrame(this.loop);
   }
 
+  _collectSaveData() {
+    return {
+      version:   1,
+      sessionId: getSaveGameService().getSessionId(),
+      timestamp: Date.now(),
+      stats:     { ...this.playerStats },
+      wave:      this.wave,
+      score:     this.gameState.score,
+      position:  { x: this.player?.position.x ?? 0, z: this.player?.position.z ?? 0 },
+      character: this.characterConfig,
+      inventory: this.inventory
+        ? this.inventory.bag.map(item => ({ id: item.defId, qty: 1, uid: item.uid }))
+        : [],
+    };
+  }
+
   dispose() {
+    getSaveGameService().stopAutoSave();
     cancelAnimationFrame(this.animFrameId);
     window.removeEventListener('resize', this.onResize);
     document.removeEventListener('keydown', this.handleAbilityKey);

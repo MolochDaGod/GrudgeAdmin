@@ -1,0 +1,215 @@
+/**
+ * SaveGameService — cloud + local save/load for Grudge Nexus.
+ *
+ * Strategy:
+ *  1. A UUID session-id is generated once and kept in localStorage.
+ *  2. `save()` writes to localStorage immediately, then async-pushes
+ *     to the API server which stores it in Object Storage (GCS).
+ *  3. `load()` first tries the cloud, falls back to localStorage.
+ *  4. An auto-save fires every AUTO_SAVE_INTERVAL seconds and on
+ *     the `beforeunload` event.
+ *
+ * The cloud endpoint is /api/savegame/:sessionId (see api-server/src/routes/savegame.ts).
+ */
+
+import { PlayerStats } from './types';
+import { CharacterConfig } from './CharacterConfig';
+import { saveCharacter, loadCharacter } from './characterStorage';
+
+// ─── Constants ────────────────────────────────────────────────────────────────
+
+const SESSION_KEY       = 'grudge_nexus_session_id';
+const LOCAL_SAVE_KEY    = 'grudge_nexus_save';
+const AUTO_SAVE_INTERVAL = 90; // seconds
+const SAVE_VERSION       = 1;
+const API_BASE           = '/api';
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+export interface SaveData {
+  version:   number;
+  sessionId: string;
+  timestamp: number;
+  stats:     Partial<PlayerStats>;
+  wave:      number;
+  score:     number;
+  position:  { x: number; z: number };
+  character: CharacterConfig | null;
+  inventory: InventorySlot[];
+}
+
+export interface InventorySlot {
+  id:  string;
+  qty: number;
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function getOrCreateSessionId(): string {
+  let id = localStorage.getItem(SESSION_KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem(SESSION_KEY, id);
+  }
+  return id;
+}
+
+// ─── SaveGameService ──────────────────────────────────────────────────────────
+
+export class SaveGameService {
+  private sessionId:     string;
+  private autoSaveTimer: number = 0;
+  private _unloadHandler: (() => void) | null = null;
+  private _busy = false;
+
+  /** Fired when a cloud save completes successfully. */
+  onSaved:   ((ts: number) => void) | null = null;
+  /** Fired when a save fails (cloud). */
+  onSaveFail: (() => void) | null = null;
+  /** Fired when loaded successfully. */
+  onLoaded:  ((data: SaveData) => void) | null = null;
+  /** True = last cloud op succeeded */
+  cloudOk = false;
+
+  constructor() {
+    this.sessionId = getOrCreateSessionId();
+  }
+
+  // ── Session ──────────────────────────────────────────────────────────────
+
+  getSessionId(): string { return this.sessionId; }
+
+  /** Start auto-save loop. Call after game begins. */
+  startAutoSave(collectFn: () => SaveData): void {
+    this.autoSaveTimer = AUTO_SAVE_INTERVAL;
+
+    this._unloadHandler = () => {
+      const data = collectFn();
+      this._writeLocal(data);
+      // Fire-and-forget cloud sync on tab close
+      navigator.sendBeacon(`${API_BASE}/savegame/${this.sessionId}`, JSON.stringify(data));
+    };
+    window.addEventListener('beforeunload', this._unloadHandler);
+  }
+
+  /** Call each game frame. collectFn called when timer fires. */
+  tick(dt: number, collectFn: () => SaveData): void {
+    this.autoSaveTimer -= dt;
+    if (this.autoSaveTimer <= 0) {
+      this.autoSaveTimer = AUTO_SAVE_INTERVAL;
+      void this.save(collectFn());
+    }
+  }
+
+  stopAutoSave(): void {
+    if (this._unloadHandler) {
+      window.removeEventListener('beforeunload', this._unloadHandler);
+      this._unloadHandler = null;
+    }
+  }
+
+  // ── Save ─────────────────────────────────────────────────────────────────
+
+  async save(data: SaveData): Promise<void> {
+    if (this._busy) return;
+    this._busy = true;
+
+    data.sessionId = this.sessionId;
+    data.timestamp = Date.now();
+    data.version   = SAVE_VERSION;
+
+    // 1. Write to localStorage immediately
+    this._writeLocal(data);
+
+    // 2. Persist character config
+    if (data.character) saveCharacter(data.character);
+
+    // 3. Push to cloud
+    try {
+      const res = await fetch(`${API_BASE}/savegame/${this.sessionId}`, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(data),
+      });
+      this.cloudOk = res.ok;
+      if (res.ok) {
+        const json = await res.json() as { savedAt?: string };
+        this.onSaved?.(data.timestamp);
+      } else {
+        this.onSaveFail?.();
+      }
+    } catch {
+      this.cloudOk = false;
+      this.onSaveFail?.();
+    } finally {
+      this._busy = false;
+    }
+  }
+
+  // ── Load ─────────────────────────────────────────────────────────────────
+
+  /**
+   * Try cloud first, fall back to localStorage.
+   * Resolves with SaveData or null if no save exists anywhere.
+   */
+  async load(): Promise<SaveData | null> {
+    // Try cloud
+    try {
+      const res = await fetch(`${API_BASE}/savegame/${this.sessionId}`);
+      if (res.ok) {
+        const data = await res.json() as SaveData;
+        if (data?.version) {
+          this.cloudOk = true;
+          this._writeLocal(data); // keep local in sync
+          this.onLoaded?.(data);
+          return data;
+        }
+      }
+    } catch {
+      /* fall through to local */
+    }
+
+    // Fall back to localStorage
+    const local = this._readLocal();
+    if (local) {
+      this.onLoaded?.(local);
+      return local;
+    }
+
+    return null;
+  }
+
+  /** Delete cloud save and clear localStorage. */
+  async deleteSave(): Promise<void> {
+    localStorage.removeItem(LOCAL_SAVE_KEY);
+    try {
+      await fetch(`${API_BASE}/savegame/${this.sessionId}`, { method: 'DELETE' });
+    } catch { /* ignore */ }
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  private _writeLocal(data: SaveData): void {
+    try {
+      localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(data));
+    } catch { /* quota exceeded — ignore */ }
+  }
+
+  private _readLocal(): SaveData | null {
+    try {
+      const raw = localStorage.getItem(LOCAL_SAVE_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw) as SaveData;
+      if (data?.version && data?.stats) return data;
+    } catch { /* corrupt */ }
+    return null;
+  }
+}
+
+// ─── Singleton ────────────────────────────────────────────────────────────────
+
+let _instance: SaveGameService | null = null;
+export function getSaveGameService(): SaveGameService {
+  if (!_instance) _instance = new SaveGameService();
+  return _instance;
+}

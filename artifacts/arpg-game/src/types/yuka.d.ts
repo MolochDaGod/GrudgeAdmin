@@ -100,6 +100,19 @@ declare module 'yuka' {
     constructor();
   }
 
+  class PursuitBehavior extends SteeringBehavior {
+    evader:           MovingEntity | null;
+    predictionFactor: number;
+    constructor(evader?: MovingEntity | null, predictionFactor?: number);
+  }
+
+  class EvadeBehavior extends SteeringBehavior {
+    pursuer:          MovingEntity | null;
+    predictionFactor: number;
+    panicDistance:    number;
+    constructor(pursuer?: MovingEntity | null, predictionFactor?: number, panicDistance?: number);
+  }
+
   class InterposeBehavior extends SteeringBehavior {
     agentA: MovingEntity | null;
     agentB: MovingEntity | null;

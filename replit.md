@@ -24,7 +24,16 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - WASD movement, mouse aiming, LMB attack, RMB block/parry, Shift roll, Space jump
 - Dual weapon system (Q to swap), 1-5 ability hotkeys, T for skill tree
 - Skill tree with 4 stat branches + 5 unlockable abilities
-- Enemy wave system with AI state machine
+- Enemy wave system with **Yuka-powered AI** (pursuit, separation, ranged strafe/shoot):
+  - `EnemyBrain.ts` — YUKA.PursuitBehavior + ArriveBehavior + FleeBehavior + WanderBehavior per enemy vehicle
+  - State machine: IDLE → PURSUE → COMBAT → FLEE; melee enemies chase, ranged strafe at 17m engagement range
+  - Manual inter-enemy separation loop prevents stacking
+  - Ranged enemies (25-45% by wave) fire orange projectiles with slight gravity arc; `onEnemyShotHit` callback
+- **Cloud Save via Object Storage** (`artifacts/arpg-game/src/game/SaveGameService.ts`):
+  - Session UUID in localStorage; auto-saves every 90s + `beforeunload` beacon
+  - Server stores JSON at `grudge-nexus/saves/<sessionId>.json` in GCS bucket
+  - API routes: `POST/GET/DELETE /api/savegame/:sessionId` in `artifacts/api-server/src/routes/savegame.ts`
+  - `@google-cloud/storage` in api-server; Replit sidecar auth
 - **Survival systems** (Tab inventory · C craft · B build):
   - Survival vitals: HP, hunger, thirst, stamina, fatigue, body temperature, bleeding/infected status
   - 100+ item catalog in `src/game/survival/SurvivalItems.ts` (food/water/medical/tools/melee/pistol/rifle/shotgun/smg/ammo/material/clothing/structure/scope)
