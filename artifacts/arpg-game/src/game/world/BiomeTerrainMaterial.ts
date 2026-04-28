@@ -65,6 +65,110 @@ float linstep(float a, float b, float t) {
   return clamp((t - a) / (b - a), 0.0, 1.0);
 }
 
+// ─── Rolling-hills grass shader (Shadertoy Xsf3zX by David Hoskins) ──────────
+// Adapted: iGlobalTime → uTime, globals → local/uniform, g_ prefix avoids
+// name collisions, GrassBlades loop reduced 15→12, dist cutoff at 28m.
+
+#define G_MOD2 vec2(3.07965, 7.4235)
+
+float g_Hash(float p) {
+  vec2 p2 = fract(vec2(p) / G_MOD2);
+  p2 += dot(p2.yx, p2.xy + 19.19);
+  return fract(p2.x * p2.y);
+}
+float g_Hash(vec2 p) {
+  p  = fract(p / G_MOD2);
+  p += dot(p.xy, p.yx + 19.19);
+  return fract(p.x * p.y);
+}
+float g_Noise(in vec2 x) {
+  vec2 p = floor(x);
+  vec2 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  float n = p.x + p.y * 57.0;
+  return mix(mix(g_Hash(n +  0.0), g_Hash(n +  1.0), f.x),
+             mix(g_Hash(n + 57.0), g_Hash(n + 58.0), f.x), f.y);
+}
+
+vec2 g_Voronoi(in vec2 x) {
+  vec2  p  = floor(x);
+  vec2  f  = fract(x);
+  float res = 100.0;
+  float id  = 0.0;
+  for (int j = -1; j <= 1; j++)
+  for (int i = -1; i <= 1; i++) {
+    vec2  b = vec2(float(i), float(j));
+    vec2  r = b - f + g_Hash(p + b);
+    float d = dot(r, r);
+    if (d < res) { res = d; id = g_Hash(p + b); }
+  }
+  return vec2(max(0.4 - sqrt(res), 0.0), id);
+}
+
+// Terrain height function (mirrors the rolling-hills shader's noise stack)
+float g_TerrainH(in vec2 p) {
+  vec2 pos = p * 0.003;
+  float w  = 50.0;
+  float f  = 0.0;
+  for (int i = 0; i < 3; i++) {
+    f   += g_Noise(pos) * w;
+    w   *= 0.62;
+    pos *= 2.5;
+  }
+  return f;
+}
+
+// Distance estimator for a single grass blade cluster
+vec3 g_DE(vec3 p) {
+  float base   = g_TerrainH(p.xz) - 1.9;
+  float height = g_Noise(p.xz * 2.0) * 0.75
+               + g_Noise(p.xz)       * 0.35
+               + g_Noise(p.xz * 0.5) * 0.20;
+  float y = p.y - base - height;
+  y = y * y;
+  vec2 ret = g_Voronoi(
+    p.xz * 2.5
+    + sin(y * 4.0 + p.zx * 12.3) * 0.12
+    + vec2(sin(uTime * 2.3 + 1.5 * p.z),
+           sin(uTime * 3.6 + 1.5 * p.x)) * y * 0.5
+  );
+  float f = ret.x * 0.6 + y * 0.58;
+  return vec3(y - f * 1.4, clamp(f * 1.5, 0.0, 1.0), ret.y);
+}
+
+// Circle of confusion (depth-of-field aperture size for blurred marching)
+float g_CoC(float t) {
+  // Original: max(t*.04, (2/iResolution.y)*(1+t)) — substitute 720 for height
+  return max(t * 0.04, 0.00278 * (1.0 + t));
+}
+
+// Volumetric grass blade accumulator
+// rO = ray origin (terrain surface), rD = view ray dir, mat = base colour, dist = cam distance
+vec3 g_GrassBlades(in vec3 rO, in vec3 rD, in vec3 mat, in float dist) {
+  float d    = 0.0;
+  float rCoC = g_CoC(dist * 0.3);
+  vec4  col  = vec4(mat * 0.15, 0.0);
+
+  for (int i = 0; i < 12; i++) {           // 12 steps (was 15)
+    if (col.w > 0.99) break;
+    vec3  p   = rO + rD * d;
+    vec3  ret = g_DE(p);
+    ret.x    += 0.5 * rCoC;
+
+    if (ret.x < rCoC) {
+      float alpha = (1.0 - col.w) * linstep(-rCoC, rCoC, -ret.x);
+      // Grass tip: white tips mixed in at the top of each blade
+      vec3 gra = mix(mat,
+                     vec3(0.35, 0.35, min(pow(abs(ret.z), 4.0) * 35.0, 0.35)),
+                     pow(abs(ret.y), 9.0) * 0.7) * ret.y;
+      col += vec4(gra * alpha, alpha);
+    }
+    d += max(ret.x * 0.7, 0.1);
+  }
+  if (col.w < 0.2) col.xyz = vec3(0.1, 0.15, 0.05);
+  return col.xyz;
+}
+
 // Simple noise for shimmer
 float noise1(float x) {
   float i = floor(x);
@@ -154,6 +258,35 @@ void main() {
   // ── Beach biome — slightly warm the sand ─────────────────────────────────
   float beachT   = isBeach(h);
   albedo = mix(albedo, albedo * vec3(1.12, 1.08, 0.88), beachT * 0.4);
+
+  // ── Grassland biome — volumetric grass blades (Rolling Hills, Shadertoy Xsf3zX) ──
+  // Grassland = roughly elevation 1.5 to 12 (between beach and forest).
+  // Grass blade tracing is only run within 28m of camera for performance;
+  // it fades out gracefully between 20m and 28m.
+  float grassT = linstep(1.5, 5.0, h) * (1.0 - linstep(10.0, 13.0, h));
+  float camDist = length(vWorldPos - uCameraPos);
+  float nearGrass = 1.0 - smoothstep(20.0, 28.0, camDist);
+  float grassBlend = grassT * nearGrass;
+
+  if (grassBlend > 0.001) {
+    // Base grass colour: mix dark-green to olive, varied by noise for clumps
+    vec3 grassBase = mix(vec3(0.0, 0.30, 0.0), vec3(0.20, 0.30, 0.0),
+                         g_Noise(vWorldPos.xz * 0.025));
+
+    // Fractal-noise shadow term (light patches between blades)
+    float noiseShadow = g_Noise(vWorldPos.xz * 0.1) * 0.7
+                      + g_Noise(vWorldPos.xz * 0.2) * 0.3 * 0.6;
+    float shadowT = noiseShadow + 0.5;   // ~0.5–1.2, mirrors FractalNoise usage
+
+    // Ray marches from surface in the view direction (camera → surface)
+    vec3 viewRay = normalize(vWorldPos - uCameraPos);
+    vec3 grassCol = g_GrassBlades(vWorldPos, viewRay, grassBase, camDist) * shadowT;
+
+    // Sun lighting on grass (DoLighting equivalent)
+    grassCol *= (max(NdotL, 0.0) + 0.2) * uSunColor;
+
+    albedo = mix(albedo, grassCol, grassBlend);
+  }
 
   // ── Final lighting combination ────────────────────────────────────────────
   vec3 col = albedo * (ambient + diffuse)
