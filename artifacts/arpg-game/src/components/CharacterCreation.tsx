@@ -42,7 +42,23 @@ interface CharacterCreationProps {
   savedConfig?: CharacterConfig | null;
 }
 
+const OUTFIT_FADE_DURATION = 0.22;
+
 function hexToColor(hex: string): THREE.Color { return new THREE.Color(hex); }
+
+function setGroupOpacity(group: THREE.Group, opacity: number) {
+  group.traverse((child) => {
+    if (!(child instanceof THREE.Mesh) && !(child instanceof THREE.SkinnedMesh)) return;
+    const mats = Array.isArray(child.material) ? child.material : [child.material];
+    for (const m of mats) {
+      if (m instanceof THREE.MeshStandardMaterial || m instanceof THREE.MeshPhysicalMaterial) {
+        m.transparent = opacity < 1;
+        m.opacity = opacity;
+        m.needsUpdate = true;
+      }
+    }
+  });
+}
 
 function applyColorTints(scene: THREE.Group, skinColor: string, hairColor: string, eyeColor: string) {
   const skin = hexToColor(skinColor);
@@ -98,10 +114,17 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
   const configRef        = useRef<CharacterConfig>(DEFAULT_CHARACTER_CONFIG);
   const baseParamsRef      = useRef<{ scale: number; sizeY: number; centerX: number; centerZ: number; minY: number } | null>(null);
   const outfitLoadTokenRef = useRef<number>(0);
+  const fadeOutGroupRef      = useRef<THREE.Group | null>(null);
+  const fadeOutProgressRef   = useRef<number>(1);
+  const fadeInGroupRef       = useRef<THREE.Group | null>(null);
+  const fadeInProgressRef    = useRef<number>(0);
+  const charFadeOutActiveRef = useRef<boolean>(false);
+  const charFadeOutProgressRef = useRef<number>(1);
+  const spinnerTimerRef      = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [config, setConfig]             = useState<CharacterConfig>({ ...DEFAULT_CHARACTER_CONFIG });
   const [activeTab, setActiveTab]       = useState<Tab>('identity');
-  const [loading3D, setLoading3D]       = useState(true);
+  const [showSpinner, setShowSpinner]   = useState(true);
   const [webglFailed, setWebglFailed]   = useState(false);
   const [nameInput, setNameInput]       = useState(DEFAULT_CHARACTER_CONFIG.name);
   const [showPerkCatalog, setShowPerkCatalog]       = useState(false);
@@ -151,26 +174,65 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
 
     const token = ++outfitLoadTokenRef.current;
 
-    if (outfitGroupRef.current) { rootGroup.remove(outfitGroupRef.current); outfitGroupRef.current = null; }
+    if (spinnerTimerRef.current !== null) {
+      clearTimeout(spinnerTimerRef.current);
+      spinnerTimerRef.current = null;
+    }
+
+    charFadeOutActiveRef.current = false;
+    charFadeOutProgressRef.current = 1;
+    if (charGroupRef.current) setGroupOpacity(charGroupRef.current, 1);
+
+    const prevOutfitGroup = outfitGroupRef.current;
+    outfitGroupRef.current = null;
+
+    if (prevOutfitGroup) {
+      if (fadeOutGroupRef.current && fadeOutGroupRef.current !== prevOutfitGroup) {
+        rootGroup.remove(fadeOutGroupRef.current);
+      }
+      fadeOutGroupRef.current    = prevOutfitGroup;
+      fadeOutProgressRef.current = 1;
+    }
+
+    if (fadeInGroupRef.current) {
+      rootGroup.remove(fadeInGroupRef.current);
+      fadeInGroupRef.current = null;
+    }
+
+    if (!prevOutfitGroup && charGroupRef.current) {
+      charFadeOutActiveRef.current   = true;
+      charFadeOutProgressRef.current = 1;
+    }
 
     if (outfitId === 'none') {
       if (charGroupRef.current) {
         charGroupRef.current.traverse((child) => {
-          if (child instanceof THREE.Mesh || child instanceof THREE.SkinnedMesh) child.visible = true;
+          if (child instanceof THREE.Mesh || child instanceof THREE.SkinnedMesh) {
+            child.visible = true;
+          }
         });
+        setGroupOpacity(charGroupRef.current, 1);
       }
-      setLoading3D(false);
+      setShowSpinner(false);
       return;
     }
 
     const outfitList   = gender === 'female' ? FEMALE_OUTFITS : MALE_OUTFITS;
     const outfitPreset = outfitList.find(o => o.id === outfitId);
-    if (!outfitPreset) { setLoading3D(false); return; }
+    if (!outfitPreset) { setShowSpinner(false); return; }
 
-    setLoading3D(true);
+    spinnerTimerRef.current = setTimeout(() => {
+      setShowSpinner(true);
+      spinnerTimerRef.current = null;
+    }, 500);
 
     gltfLoaderRef.current.load(outfitPreset.gltfPath, (gltf) => {
       if (token !== outfitLoadTokenRef.current) return;
+
+      if (spinnerTimerRef.current !== null) {
+        clearTimeout(spinnerTimerRef.current);
+        spinnerTimerRef.current = null;
+      }
 
       const group = gltf.scene as THREE.Group;
       upgradeMaterials(group);
@@ -210,7 +272,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
         }
       });
 
-      if (charGroupRef.current) {
+      if (charGroupRef.current && !charFadeOutActiveRef.current) {
         charGroupRef.current.traverse((child) => {
           if (!(child instanceof THREE.Mesh) && !(child instanceof THREE.SkinnedMesh)) return;
           const mats = Array.isArray(child.material) ? child.material : [child.material];
@@ -222,11 +284,20 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
         });
       }
 
+      setGroupOpacity(group, 0);
       rootGroup.add(group);
-      outfitGroupRef.current = group;
-      setLoading3D(false);
+      outfitGroupRef.current  = group;
+      fadeInGroupRef.current  = group;
+      fadeInProgressRef.current = 0;
+
+      setShowSpinner(false);
     }, undefined, () => {
-      if (token === outfitLoadTokenRef.current) setLoading3D(false);
+      if (token !== outfitLoadTokenRef.current) return;
+      if (spinnerTimerRef.current !== null) {
+        clearTimeout(spinnerTimerRef.current);
+        spinnerTimerRef.current = null;
+      }
+      setShowSpinner(false);
     });
   }, []);
 
@@ -237,13 +308,22 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
     const rootGroup = rootGroupRef.current;
     if (!sceneRef.current) return;
 
-    setLoading3D(true);
+    if (spinnerTimerRef.current !== null) {
+      clearTimeout(spinnerTimerRef.current);
+      spinnerTimerRef.current = null;
+    }
+
+    setShowSpinner(true);
     if (mixerRef.current) { mixerRef.current.stopAllAction(); mixerRef.current = null; }
     rootGroup.clear();
     charGroupRef.current   = null;
     outfitGroupRef.current = null;
     hairGroupRef.current   = null;
     baseParamsRef.current  = null;
+    fadeOutGroupRef.current      = null;
+    fadeInGroupRef.current       = null;
+    charFadeOutActiveRef.current = false;
+    charFadeOutProgressRef.current = 1;
 
     const bodyTypeCfg = BODY_TYPES.find(b => b.id === bodyProportion && b.gender === gender);
     const basePath    = bodyTypeCfg?.gltfPath || STARTING_MODEL[gender];
@@ -279,17 +359,14 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
         loadHairLayer(hairStyle?.gltfPath ?? '', hc, scale, size.y);
 
         const outfitList    = gender === 'female' ? FEMALE_OUTFITS : MALE_OUTFITS;
-        const outfitIsValid = outfitId !== 'none' && outfitList.some(o => o.id === outfitId);
         loadOutfitLayer(outfitId, gender);
-
-        if (!outfitIsValid) setLoading3D(false);
       }, undefined, () => {
         const fallback = STARTING_MODEL[gender];
         if (path !== fallback) {
           console.warn(`[CharacterCreation] Failed to load base model: ${path} — falling back to ${fallback}`);
           doLoad(fallback);
         } else {
-          setLoading3D(false);
+          setShowSpinner(false);
         }
       });
     };
@@ -304,7 +381,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
       renderer = new THREE.WebGLRenderer({ canvas: canvasRef.current, antialias: true, alpha: true });
     } catch {
       setWebglFailed(true);
-      setLoading3D(false);
+      setShowSpinner(false);
       return;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -354,6 +431,42 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
       frameRef.current = requestAnimationFrame(tick);
       const dt = clockRef.current.getDelta();
       mixerRef.current?.update(dt);
+
+      if (charFadeOutActiveRef.current && charGroupRef.current) {
+        charFadeOutProgressRef.current = Math.max(0, charFadeOutProgressRef.current - dt / OUTFIT_FADE_DURATION);
+        setGroupOpacity(charGroupRef.current, charFadeOutProgressRef.current);
+        if (charFadeOutProgressRef.current === 0) {
+          charFadeOutActiveRef.current = false;
+          charGroupRef.current.traverse((child) => {
+            if (!(child instanceof THREE.Mesh) && !(child instanceof THREE.SkinnedMesh)) return;
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            const isBodyMesh = mats.some(m => {
+              const n = (m.name || '').toLowerCase();
+              return n.includes('skin') || n === 'eye' || n === 'eyebrows' || n.includes('teeth') || n.includes('mouth');
+            });
+            child.visible = isBodyMesh;
+          });
+          setGroupOpacity(charGroupRef.current, 1);
+        }
+      }
+
+      if (fadeOutGroupRef.current) {
+        fadeOutProgressRef.current = Math.max(0, fadeOutProgressRef.current - dt / OUTFIT_FADE_DURATION);
+        setGroupOpacity(fadeOutGroupRef.current, fadeOutProgressRef.current);
+        if (fadeOutProgressRef.current === 0) {
+          rootGroupRef.current.remove(fadeOutGroupRef.current);
+          fadeOutGroupRef.current = null;
+        }
+      }
+
+      if (fadeInGroupRef.current) {
+        fadeInProgressRef.current = Math.min(1, fadeInProgressRef.current + dt / OUTFIT_FADE_DURATION);
+        setGroupOpacity(fadeInGroupRef.current, fadeInProgressRef.current);
+        if (fadeInProgressRef.current === 1) {
+          fadeInGroupRef.current = null;
+        }
+      }
+
       controls.update();
       renderer.render(scene, camera);
     };
@@ -372,6 +485,10 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
     return () => {
       cancelAnimationFrame(frameRef.current);
       window.removeEventListener('resize', handleResize);
+      if (spinnerTimerRef.current !== null) {
+        clearTimeout(spinnerTimerRef.current);
+        spinnerTimerRef.current = null;
+      }
       controls.dispose();
       renderer.dispose();
     };
@@ -647,7 +764,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
             </div>
           )}
 
-          {loading3D && !webglFailed && (
+          {showSpinner && !webglFailed && (
             <div style={{
               position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
               alignItems: 'center', justifyContent: 'center',
