@@ -308,9 +308,10 @@ export class SceneBuilder {
     this.features.animateFlames(time);
   }
 
-  /** Update water shader each frame. */
+  /** Update water + terrain shaders each frame. */
   updateWater(time: number, camPos: THREE.Vector3) {
     this.water.update(time, camPos);
+    this.chunks.updateShader(time, camPos);
   }
 
   dispose() {

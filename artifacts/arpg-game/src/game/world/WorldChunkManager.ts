@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { LAYERS } from '../Layers';
 import { worldHeight, getBiome, getBiomeColor, isWater, isForestBiome } from './WorldGen';
+import { createBiomeTerrainMaterial, updateTerrainUniforms } from './BiomeTerrainMaterial';
 
 const CHUNK_SIZE  = 256;        // metres per side
 const CHUNK_RES   = 64;         // quad segments per side  (4 m vertex spacing)
@@ -27,12 +28,7 @@ interface ChunkEntry {
 
 // ─── Shared materials ─────────────────────────────────────────────────────────
 
-const terrainMat = new THREE.MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.92,
-  metalness: 0.0,
-  envMapIntensity: 0.35,
-});
+const terrainMat = createBiomeTerrainMaterial();
 
 const trunkMat = new THREE.MeshStandardMaterial({
   color: 0x3d2b1f,
@@ -61,6 +57,11 @@ export class WorldChunkManager {
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
+  }
+
+  /** Call every frame with elapsed time + camera world position. */
+  updateShader(time: number, cameraPos: THREE.Vector3) {
+    updateTerrainUniforms(time, cameraPos);
   }
 
   update(playerX: number, playerZ: number) {

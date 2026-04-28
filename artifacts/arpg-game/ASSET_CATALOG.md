@@ -338,13 +338,26 @@ Assets in FBX/BLEND format are documented as **source-only** — they require co
 
 ## Icons & UI Sprites
 
-### Hero Achievement RPG Icons ★ Web-Ready PNG (30 icons)
-**Source:** `hero-achievement-rpg-icons_1777387321558.zip` (131 MB uncompressed)
-**Copied to:** `public/icons/achievements/` (30 PNG files: `1.png` through `30.png`)
-**Also includes:** Source PSD (`RPG Weapon achievements icons.psd`)
-**Quality:** High-resolution RPG achievement/weapon icons
-**Use:** Achievement system, ability icons, inventory item icons, skill tree
-**Note:** Files are numbered 1–30 — preview the PSD to see which icon is which number before assigning in code.
+### Perk Icon Packs ★ Web-Ready PNG (120 icons total across 4 tracks)
+**Copied to:** `public/icons/perks/<track>/` — 30 PNG per track (numbered `1.png`–`30.png`)
+
+| Track folder | PSD name | Theme | In-game stat track |
+|-------------|----------|-------|--------------------|
+| `perks/hero/` | RPG Weapon achievements icons | Class/weapon mastery | Hero vitals (HP, Stamina, Resilience) |
+| `perks/warrior/` | RPG Weapon achievements icons | Combat/strength feats | Warrior (Melee/Ranged damage, Combat) |
+| `perks/smarts/` | RPG Game achievements icons | Intelligence/stealth | Smarts (Medicine, Stealth, Tactics) |
+| `perks/maker/` | RPG Profession achievements icons 2 | Crafting/building | Maker (Crafting, Building, Resources) |
+
+**Icon usage tiers:**
+- Icons `1–6`: Used for Tier 1 perks (unlock at 3 stat points)
+- Icons `7–12`: Tier 2 (5 pts)
+- Icons `13–18`: Tier 3 (8 pts)
+- Icons `19–24`: Tier 4 (13 pts) — reserved for future tiers
+- Icons `25–30`: Tier 5 (20 pts) — reserved for legendary perks
+- Icons `16–18` from each pack: Used for cross-stat combo perks
+
+**Full perk definitions:** `src/game/progression/PerkSystem.ts`
+**Old path:** `public/icons/achievements/` — same hero icons, kept for compatibility
 
 ---
 
