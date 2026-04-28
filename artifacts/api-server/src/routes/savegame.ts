@@ -44,8 +44,12 @@ function getBucket() {
 }
 
 function safeSessionId(raw: string): string | null {
-  // Accept only lowercase hex + dashes (UUID v4 shape), max 40 chars
+  // Legacy random UUIDs: lowercase hex + dashes, 8-40 chars.
   if (/^[0-9a-f-]{8,40}$/.test(raw)) return raw;
+  // Identity-derived "grudge-ids": `puter_<uuid>` or `guest_<uuid>`.
+  // Underscore separator (not colon) so the value is safe in URL paths
+  // and GCS object names without any encoding gymnastics.
+  if (/^(puter|guest)_[0-9a-f-]{8,40}$/.test(raw)) return raw;
   return null;
 }
 

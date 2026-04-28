@@ -15,6 +15,7 @@
 import { PlayerStats } from './types';
 import { CharacterConfig } from './CharacterConfig';
 import { saveCharacter, loadCharacter } from './characterStorage';
+import { getGrudgeId } from './identity';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -46,6 +47,16 @@ export interface InventorySlot {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function getOrCreateSessionId(): string {
+  // Prefer the grudge-id from the identity manager — that's the stable
+  // account ID for both Puter-signed-in users (synced across browsers)
+  // and guest users (per-browser only).
+  const grudgeId = getGrudgeId();
+  if (grudgeId) return grudgeId;
+
+  // Backwards-compat: pre-identity saves used a random UUID under
+  // SESSION_KEY. Continue serving those so existing saves don't
+  // disappear if a player upgrades without going through the login
+  // screen first.
   let id = localStorage.getItem(SESSION_KEY);
   if (!id) {
     id = crypto.randomUUID();
@@ -200,7 +211,12 @@ export class SaveGameService {
       const raw = localStorage.getItem(LOCAL_SAVE_KEY);
       if (!raw) return null;
       const data = JSON.parse(raw) as SaveData;
-      if (data?.version && data?.stats) return data;
+      if (!data?.version || !data?.stats) return null;
+      // Reject saves that belong to a different identity. Without this,
+      // signing into account B would surface account A's local save when
+      // the cloud lookup fails (and then overwrite it on the next save).
+      if (data.sessionId && data.sessionId !== this.sessionId) return null;
+      return data;
     } catch { /* corrupt */ }
     return null;
   }

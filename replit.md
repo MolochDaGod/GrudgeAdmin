@@ -29,10 +29,19 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
   - State machine: IDLE → PURSUE → COMBAT → FLEE; melee enemies chase, ranged strafe at 17m engagement range
   - Manual inter-enemy separation loop prevents stacking
   - Ranged enemies (25-45% by wave) fire orange projectiles with slight gravity arc; `onEnemyShotHit` callback
+- **Account Login** (`artifacts/arpg-game/src/game/identity.ts`, `src/components/LoginScreen.tsx`):
+  - Startup screen offers two entry paths: **Sign in with Puter** (https://docs.puter.com/Auth/, scope `['email']`) or **Continue as Guest**
+  - Puter.js loaded globally via `<script src="https://js.puter.com/v2/">` in `index.html` (the `/v2/puter.js` URL 404s — use the bare `/v2/` endpoint)
+  - Produces a stable **grudge-id** of the form `puter_<uuid>` or `guest_<uuid>` (underscore separator — colon is unsafe in URL paths and GCS object names)
+  - Cached identity persists in localStorage key `grudge_nexus_identity`; `initIdentity()` re-verifies Puter sessions on boot but treats CDN/network failure as offline (keeps cached identity instead of logging the user out)
+  - LoginScreen always shows the chooser on visit; cached players see "Resume as <name>" with Continue/Switch-account buttons
+  - App.tsx flow: `'login' → 'creation' → 'game'`
 - **Cloud Save via Object Storage** (`artifacts/arpg-game/src/game/SaveGameService.ts`):
-  - Session UUID in localStorage; auto-saves every 90s + `beforeunload` beacon
-  - Server stores JSON at `grudge-nexus/saves/<sessionId>.json` in GCS bucket
-  - API routes: `POST/GET/DELETE /api/savegame/:sessionId` in `artifacts/api-server/src/routes/savegame.ts`
+  - SaveGameService uses the grudge-id from the identity manager as the cloud save key (with backwards-compat fallback to a legacy random UUID under `grudge_nexus_session_id`)
+  - Auto-saves every 90s + `beforeunload` beacon
+  - Server stores JSON at `grudge-nexus/saves/<grudgeId>.json` in GCS bucket
+  - API routes: `POST/GET/DELETE /api/savegame/:sessionId` in `artifacts/api-server/src/routes/savegame.ts`; `safeSessionId()` validator accepts both legacy hex-UUIDs and `(puter|guest)_<uuid>` grudge-ids
+  - `_readLocal()` validates `data.sessionId === this.sessionId` so signing into a different account can't surface another account's local save
   - `@google-cloud/storage` in api-server; Replit sidecar auth
 - **Survival systems** (Tab inventory · C craft · B build):
   - Survival vitals: HP, hunger, thirst, stamina, fatigue, body temperature, bleeding/infected status
