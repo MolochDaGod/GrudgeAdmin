@@ -88,6 +88,7 @@
   "dependencies": {
     "howler": "^2.2.4",
     "lil-gui": "^0.20.0",
+    "procedural-gl": "^1.0.19",
     "stats.js": "^0.17.0",
     "three-mesh-bvh": "^0.9.9",
     "troika-three-text": "^0.52.4"

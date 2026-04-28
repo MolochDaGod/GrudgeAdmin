@@ -224,6 +224,9 @@ importers:
       lil-gui:
         specifier: ^0.20.0
         version: 0.20.0
+      procedural-gl:
+        specifier: ^1.0.19
+        version: 1.0.19
       stats.js:
         specifier: ^0.17.0
         version: 0.17.0
@@ -3548,6 +3551,9 @@ packages:
   pretty-ms@9.3.0:
     resolution: {integrity: sha512-gjVS5hOP+M3wMm5nmNOucbIrqudzs9v/57bWRHQWLYklXqoXKrVfYW2W9+glfGsqtPgpiz5WwyEEB+ksXIx3gQ==}
     engines: {node: '>=18'}
+
+  procedural-gl@1.0.19:
+    resolution: {integrity: sha512-gUaZt/MzKPeTRUQmGTC7MZxxHotjnWKX1+4zfrXu6WY3vgWrlXQdJMLghNLJ+W1bUHqFrIywCW54fMajX7T3TA==}
 
   process-warning@5.0.0:
     resolution: {integrity: sha512-a39t9ApHNx2L4+HBnQKqxxHNs1r7KF+Intd8Q/g1bUh6q0WIp9voPXJ/x0j+ZL45KF1pJd9+q2jLIRMfvEshkA==}
@@ -7095,6 +7101,8 @@ snapshots:
   pretty-ms@9.3.0:
     dependencies:
       parse-ms: 4.0.0
+
+  procedural-gl@1.0.19: {}
 
   process-warning@5.0.0: {}
 
