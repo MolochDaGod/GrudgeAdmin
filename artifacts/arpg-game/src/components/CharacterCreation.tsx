@@ -99,12 +99,13 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
   const baseParamsRef      = useRef<{ scale: number; sizeY: number; centerX: number; centerZ: number; minY: number } | null>(null);
   const outfitLoadTokenRef = useRef<number>(0);
 
-  const [config, setConfig]       = useState<CharacterConfig>({ ...DEFAULT_CHARACTER_CONFIG });
-  const [activeTab, setActiveTab] = useState<Tab>('identity');
-  const [loading3D, setLoading3D] = useState(true);
-  const [webglFailed, setWebglFailed] = useState(false);
-  const [nameInput, setNameInput] = useState(DEFAULT_CHARACTER_CONFIG.name);
-  const [showPerkCatalog, setShowPerkCatalog] = useState(false);
+  const [config, setConfig]             = useState<CharacterConfig>({ ...DEFAULT_CHARACTER_CONFIG });
+  const [activeTab, setActiveTab]       = useState<Tab>('identity');
+  const [loading3D, setLoading3D]       = useState(true);
+  const [webglFailed, setWebglFailed]   = useState(false);
+  const [nameInput, setNameInput]       = useState(DEFAULT_CHARACTER_CONFIG.name);
+  const [showPerkCatalog, setShowPerkCatalog]       = useState(false);
+  const [showSavedPreview, setShowSavedPreview]     = useState(false);
 
   useEffect(() => { configRef.current = config; }, [config]);
 
@@ -499,7 +500,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
           </div>
           {savedConfig && (
             <button
-              onClick={() => onComplete(savedConfig)}
+              onClick={() => setShowSavedPreview(true)}
               style={{
                 background: 'rgba(30,60,90,0.7)',
                 color: '#7ecfff', border: '1px solid rgba(80,160,220,0.5)', borderRadius: 6,
@@ -508,7 +509,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
                 boxShadow: '0 0 10px rgba(60,140,220,0.2)',
                 transition: 'box-shadow 0.2s ease',
               }}
-              title={`Resume as ${savedConfig.name}`}
+              title={`Preview saved character: ${savedConfig.name}`}
             >
               ↩ Load Previous Character
             </button>
@@ -731,6 +732,151 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
           )}
         </main>
       </div>
+
+      {showSavedPreview && savedConfig && (
+        <div
+          style={{
+            position: 'fixed', inset: 0, zIndex: 60,
+            background: 'rgba(0,0,0,0.82)', backdropFilter: 'blur(10px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}
+          onClick={() => setShowSavedPreview(false)}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{
+              width: 440, maxWidth: '90vw',
+              background: 'linear-gradient(160deg, #0d1624 0%, #111827 100%)',
+              border: '1px solid rgba(80,160,220,0.4)',
+              borderRadius: 12,
+              boxShadow: '0 0 40px rgba(60,140,220,0.25), 0 0 0 1px rgba(80,160,220,0.15)',
+              overflow: 'hidden',
+              fontFamily: '"Rajdhani", "Segoe UI", sans-serif',
+            }}
+          >
+            <div style={{
+              padding: '14px 20px 12px',
+              background: 'rgba(60,120,200,0.12)',
+              borderBottom: '1px solid rgba(80,160,220,0.2)',
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 16 }}>📂</span>
+                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#7ecfff' }}>
+                  Saved Character
+                </span>
+              </div>
+              <button
+                onClick={() => setShowSavedPreview(false)}
+                style={{
+                  background: 'none', border: 'none', color: '#556677',
+                  fontSize: 18, cursor: 'pointer', lineHeight: 1, padding: '2px 4px',
+                }}
+              >✕</button>
+            </div>
+
+            <div style={{ padding: '20px 24px 16px' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, marginBottom: 18 }}>
+                <div style={{
+                  width: 52, height: 52, borderRadius: '50%',
+                  background: 'rgba(80,160,220,0.15)',
+                  border: '2px solid rgba(80,160,220,0.35)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: 26, flexShrink: 0,
+                }}>
+                  {savedConfig.gender === 'female' ? '♀' : '♂'}
+                </div>
+                <div>
+                  <div style={{ fontSize: 22, fontWeight: 900, color: '#e8d5b0', letterSpacing: '0.05em', lineHeight: 1.1 }}>
+                    {savedConfig.name}
+                  </div>
+                  <div style={{ fontSize: 11, color: '#7ecfff', letterSpacing: '0.1em', marginTop: 3 }}>
+                    {savedConfig.gender === 'female' ? 'Female' : 'Male'}
+                    {' · '}
+                    {BODY_TYPES.find(b => b.id === savedConfig.bodyProportion && b.gender === savedConfig.gender)?.label ?? savedConfig.bodyProportion}
+                    {' · '}
+                    {savedConfig.heightCm} cm
+                  </div>
+                  {(() => {
+                    const bg = BACKGROUNDS.find(b => b.id === savedConfig.backgroundId);
+                    return bg ? (
+                      <div style={{
+                        marginTop: 6, display: 'flex', alignItems: 'center', gap: 6,
+                        background: 'rgba(255,255,255,0.05)', borderRadius: 5,
+                        padding: '4px 8px', width: 'fit-content',
+                      }}>
+                        <span style={{ fontSize: 14 }}>{bg.icon}</span>
+                        <span style={{ fontSize: 12, color: '#c8d8e8', fontWeight: 600 }}>{bg.label}</span>
+                        <span style={{ fontSize: 10, color: '#6688aa', marginLeft: 4 }}>{bg.emphasis}</span>
+                      </div>
+                    ) : null;
+                  })()}
+                </div>
+              </div>
+
+              <div style={{
+                fontSize: 10, fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase',
+                color: '#556677', marginBottom: 8,
+              }}>Stat Overview</div>
+              <div style={{
+                display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 12px',
+                marginBottom: 20,
+              }}>
+                {STAT_META.map(meta => {
+                  const val = savedConfig.stats[meta.key];
+                  return (
+                    <div key={meta.key} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{
+                        fontSize: 10, fontWeight: 700, letterSpacing: '0.08em',
+                        color: meta.color, width: 28, flexShrink: 0,
+                      }}>{meta.abbr}</span>
+                      <div style={{ flex: 1, height: 5, background: 'rgba(255,255,255,0.07)', borderRadius: 3, overflow: 'hidden' }}>
+                        <div style={{
+                          height: '100%', borderRadius: 3,
+                          width: `${(val / 6) * 100}%`,
+                          background: meta.color,
+                          opacity: val === 0 ? 0.25 : 1,
+                        }} />
+                      </div>
+                      <span style={{
+                        fontSize: 12, fontWeight: 700, color: val > 0 ? meta.color : '#334455',
+                        width: 14, textAlign: 'right', flexShrink: 0,
+                      }}>{val}</span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button
+                  onClick={() => { setShowSavedPreview(false); onComplete(savedConfig); }}
+                  style={{
+                    flex: 1, padding: '10px', borderRadius: 7,
+                    background: 'linear-gradient(135deg, rgba(40,100,180,0.6), rgba(60,140,220,0.5))',
+                    border: '1px solid rgba(80,160,220,0.6)',
+                    color: '#7ecfff', cursor: 'pointer', fontSize: 13, fontWeight: 800,
+                    fontFamily: 'inherit', letterSpacing: '0.1em', textTransform: 'uppercase',
+                    boxShadow: '0 0 14px rgba(60,140,220,0.3)',
+                  }}
+                >
+                  ▶ Load Character
+                </button>
+                <button
+                  onClick={() => setShowSavedPreview(false)}
+                  style={{
+                    flex: 1, padding: '10px', borderRadius: 7,
+                    background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.12)',
+                    color: '#8899aa', cursor: 'pointer', fontSize: 13, fontWeight: 700,
+                    fontFamily: 'inherit', letterSpacing: '0.1em', textTransform: 'uppercase',
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showPerkCatalog && (
         <div
