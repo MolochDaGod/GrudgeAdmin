@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { TerrainBuilder, ArenaMarkers, sampleTerrainHeight, WORLD } from './TerrainBuilder';
-import { TerrainChunkManager } from './TerrainChunkManager';
+import { WorldChunkManager } from './world/WorldChunkManager';
+import { WaterPlane } from './world/WaterPlane';
+import { FeaturePlacer } from './world/FeaturePlacer';
+import { RoadSystem } from './world/RoadSystem';
 import type { AssetManager } from './AssetManager';
 import { LAYERS } from './Layers';
 
@@ -13,14 +16,15 @@ export class SceneBuilder {
   private sharedRockMat: THREE.MeshStandardMaterial;
 
   private terrain: TerrainBuilder;
-  private chunks: TerrainChunkManager;
+  private chunks: WorldChunkManager;
+  private water: WaterPlane;
+  private features: FeaturePlacer;
+  private roads: RoadSystem;
   private markers: ArenaMarkers;
-  /** The shadow-casting key light. Repositioned each frame to keep the
-   *  shadow camera frustum centred on the player — see followPlayer(). */
+
+  /** The shadow-casting key light. Repositioned each frame. */
   private sun!: THREE.DirectionalLight;
-  /** Local offset from the player to the sun, preserves the warm-angle
-   *  morning-light look while the player roams. */
-  private sunOffset = new THREE.Vector3(50, 80, 50);
+  private sunOffset = new THREE.Vector3(100, 160, 100);
 
   constructor(scene: THREE.Scene, assets: AssetManager) {
     this.scene = scene;
@@ -43,33 +47,33 @@ export class SceneBuilder {
       envMapIntensity: 0.5,
     });
 
-    this.terrain = new TerrainBuilder(scene, assets);
-    this.chunks = new TerrainChunkManager(scene, assets);
-    this.markers = new ArenaMarkers(scene);
+    this.terrain  = new TerrainBuilder(scene, assets);
+    this.chunks   = new WorldChunkManager(scene);
+    this.water    = new WaterPlane(scene);
+    this.features = new FeaturePlacer(scene);
+    this.roads    = new RoadSystem(scene);
+    this.markers  = new ArenaMarkers(scene);
   }
 
   buildEnvironment() {
     this.addLights();
     this.terrain.build();
-    // Seed the chunk grid around origin so the world isn't empty before the
-    // first frame; further chunks load in as the player moves.
+    // Seed the 7×7 chunk grid around origin
     this.chunks.update(0, 0);
     this.markers.build();
     this.addFog();
     this.addSkyDome();
     this.addDungeonElements();
-    this.addTrees();
-    this.addRocks();
     this.addTorches();
+    // World features (settlements, caves, outposts)
+    this.features.buildAll();
+    // Spline roads between settlements (A* + CatmullRom, runs once)
+    this.roads.buildAll();
   }
 
-  /** Stream terrain chunks around the player every frame. */
   /**
-   * Repositions the sun + its shadow camera target to track the player.
-   * The sun keeps its high-angle morning offset (so the shadows stay long
-   * and warm), but the shadow frustum's centre moves with the action,
-   * which means our ±70m shadow camera always covers the player no
-   * matter how far they walk into the streamed terrain.
+   * Repositions sun + shadow frustum to track the player.
+   * Also updates water shader time + camera position.
    */
   followPlayer(playerX: number, playerY: number, playerZ: number) {
     if (!this.sun) return;
@@ -141,17 +145,16 @@ export class SceneBuilder {
   }
 
   private addFog() {
-    // FogExp2 falloff = exp(-density² · z²). To fade ~95% by DRAW_DISTANCE:
-    //   density = sqrt(-ln(0.05)) / DRAW_DISTANCE  ≈ 1.73 / DRAW_DISTANCE.
-    const density = 1.73 / WORLD.DRAW_DISTANCE;
-    this.scene.fog = new THREE.FogExp2(0x0a0a1a, density);
-    this.scene.background = new THREE.Color(0x0a0a1a);
+    // For the open world (DRAW_DISTANCE = 800 m), use a gentle fog so distant
+    // terrain is still visible but the world edge is hidden.
+    const density = 0.0018;
+    this.scene.fog = new THREE.FogExp2(0x0b1020, density);
+    this.scene.background = new THREE.Color(0x0b1020);
   }
 
   private addSkyDome() {
-    // Sky dome and stars sit just inside the camera far plane — anything
-    // past DRAW_DISTANCE is fogged out anyway, so a 600 m dome is plenty.
-    const SKY_R = 600;
+    // Large sky dome to cover the 4-mile world
+    const SKY_R = 4000;
     const skyGeo = new THREE.SphereGeometry(SKY_R, 32, 16);
     const skyMat = new THREE.MeshBasicMaterial({ color: 0x0a0a2e, side: THREE.BackSide });
     this.scene.add(new THREE.Mesh(skyGeo, skyMat));
@@ -293,6 +296,7 @@ export class SceneBuilder {
   }
 
   animateFlames(time: number) {
+    // Arena torches
     this.scene.traverse((obj) => {
       if (obj.userData.isFlame) {
         obj.position.y = obj.userData.baseY + Math.sin(time * 8 + obj.position.x) * 0.05;
@@ -300,6 +304,13 @@ export class SceneBuilder {
         obj.rotation.y = time * 3;
       }
     });
+    // World campfires / outpost torches
+    this.features.animateFlames(time);
+  }
+
+  /** Update water shader each frame. */
+  updateWater(time: number, camPos: THREE.Vector3) {
+    this.water.update(time, camPos);
   }
 
   dispose() {
@@ -308,6 +319,9 @@ export class SceneBuilder {
     this.sharedRockMat.dispose();
     this.terrain.dispose();
     this.chunks.dispose();
+    this.water.dispose();
+    this.features.dispose();
+    this.roads.dispose();
     this.markers.dispose();
   }
 }

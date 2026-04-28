@@ -46,6 +46,14 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
   - Proper dispose() for all geometries, materials, textures
   - AnimationMixer per character instance (mixer.update(dt))
   - Loading progress bar in GameCanvas with assetsReady gate on Enter Dungeon
+- **Procedural Open World (4 miles × 4 miles):**
+  - `src/game/world/Noise.ts` — pure Perlin noise + fBm + ridged noise (no external deps)
+  - `src/game/world/WorldGen.ts` — island-masked heightmap, 8 biomes, seeded settlements (towns/camps/caves/outposts)
+  - `src/game/world/WorldChunkManager.ts` — 7×7 = 49 active chunks (256m each), vertex-color biomes, instanced biome-matched trees per chunk, BVH per chunk
+  - `src/game/world/WaterPlane.ts` — full-world animated water shader at sea level (scrolling normals, fresnel opacity)
+  - `src/game/world/FeaturePlacer.ts` — settlement buildings, survivor camps, cave entrances, watch towers; animated campfires
+  - `src/game/world/RoadSystem.ts` — Infinite Lands–style spline road system: A* on 48m grid (slope/water cost), CatmullRomCurve3 smoothing, terrain-hugging ribbon mesh
+  - `sampleTerrainHeight()` in TerrainBuilder.ts now proxies to `worldHeight()` from WorldGen
 - Models location: `artifacts/arpg-game/public/models/`
   - `characters/` - 4 Retro Survivor GLBs
   - `enemies/clown|doctor|masked|miner|scarecrow|seaexplorer/` - FBX + texture.png

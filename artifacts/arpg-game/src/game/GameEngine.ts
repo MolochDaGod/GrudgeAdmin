@@ -98,10 +98,8 @@ export class GameEngine {
     // PCFSoftShadowMap was deprecated in three r178+. PCF + shadow.radius
     // gives equivalent softness on most hardware without the deprecation warning.
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    // Lights/shadow casters are static once the scene is built; auto-update
-    // burns CPU re-rendering the depth map every frame. We force one update
-    // after scene build, then leave it off (huge frametime win).
-    this.renderer.shadowMap.autoUpdate = false;
+    // Terrain streams in dynamically, so shadows must update every frame.
+    this.renderer.shadowMap.autoUpdate = true;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
@@ -115,10 +113,10 @@ export class GameEngine {
     // Register the scene with the central ground sampler so all systems
     // (player, enemies, props) BVH-raycast against the same world.
     setGroundScene(this.scene);
-    // Far plane = 240m. Together with FogExp2 set to fade by ~200m, this
-    // gives a hard cap on what the GPU rasterises and pairs with the
-    // chunked terrain (5×5 chunks ≈ 640m radius, plenty of headroom).
-    this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 240);
+    // Far plane extended for open-world terrain (7×7 chunks, ~900 m radius).
+    // Fog (density=0.0018) hides everything past ~600 m, so the extra range
+    // only costs frustum-cull overhead, which is cheap.
+    this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 1400);
 
     this.assetManager = new AssetManager(this.renderer);
     this.assetManager.buildEnvironment();
@@ -412,7 +410,9 @@ export class GameEngine {
     this.gamepad.poll();
     this.player.update(dt);
     this.abilitySystem.update(dt);
-    this.sceneBuilder?.animateFlames(Date.now() * 0.001);
+    const nowSec = Date.now() * 0.001;
+    this.sceneBuilder?.animateFlames(nowSec);
+    this.sceneBuilder?.updateWater(nowSec, this.camera.position);
     this.damageNumbers?.update(dt, this.camera);
     // Stream terrain chunks around the player. The manager early-outs when
     // the player hasn't crossed a chunk boundary, so this is essentially

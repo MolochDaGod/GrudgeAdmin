@@ -1,52 +1,34 @@
 import * as THREE from 'three';
 import type { AssetManager } from './AssetManager';
 import { LAYERS } from './Layers';
+import { worldHeight, WORLD_HALF } from './world/WorldGen';
 
 /**
- * Authoritative world dimensions. All other systems should reference these.
- * The world is a square centered on origin (0, 0, 0).
- *
- * The world is huge (16 km × 16 km), but terrain is *streamed* in chunks
- * by `TerrainChunkManager` — only ~25 chunks exist at any moment, covering
- * roughly 640 m around the player. Anything beyond `DRAW_DISTANCE` is
- * frustum-clipped and hidden by exponential fog.
+ * Authoritative world dimensions.  Now backed by the procedural world system
+ * (world/WorldGen.ts).  The full map is 6 400 m × 6 400 m (≈ 4 miles).
  */
 export const WORLD = {
-  /** Half-extent of the addressable world (full size = 2 * SIZE = 16 km). */
-  SIZE: 8000,
-  /** Radius of the flat playable arena (kept walkable, no hills inside). */
-  ARENA_RADIUS: 28,
-  /** Radius where hills start at zero and ramp up smoothly (>= ARENA_RADIUS). */
+  /** Half-extent of the addressable world (full size = 2 × SIZE ≈ 6 400 m). */
+  SIZE: WORLD_HALF,
+  /** Radius of the flat playable arena (starting camp, always y = 0). */
+  ARENA_RADIUS: 30,
+  /** Not used for hill generation any more, kept for legacy references. */
   HILL_FALLOFF_START: 32,
-  /** Maximum hill height in world units. */
   HILL_HEIGHT: 6,
-  /** Radius of the densely-decorated starter zone (props clustered here). */
+  /** Radius of the starter zone used for prop scatter. */
   STARTER_RADIUS: 200,
-  /** How far the player can see; matches camera.far and fog full-fade range. */
-  DRAW_DISTANCE: 200,
-  /** Y-coordinate of the floor inside the arena (always 0). */
+  /** Camera far + fog distance.  Generous for the open world. */
+  DRAW_DISTANCE: 800,
   FLOOR_Y: 0,
 } as const;
 
-/** Layered noise — cheap, deterministic, no external libs. */
-function heightAt(x: number, z: number): number {
-  const n1 = Math.sin(x * 0.025) * Math.cos(z * 0.022) * 1.0;
-  const n2 = Math.sin(x * 0.06 + z * 0.04) * 0.55;
-  const n3 = Math.cos(x * 0.013 - z * 0.018) * 1.4;
-  const n4 = Math.sin(x * 0.09 - z * 0.07) * 0.25;
-  return (n1 + n2 + n3 + n4) * 0.5;
-}
-
-/** Sample terrain height at any world (x, z). 0 inside the arena. */
+/**
+ * Proxy through to the procedural world height function.
+ * All existing callers (EnemyManager, SceneBuilder prop scatter, etc.) continue
+ * to work without modification.
+ */
 export function sampleTerrainHeight(x: number, z: number): number {
-  const dist = Math.sqrt(x * x + z * z);
-  if (dist <= WORLD.ARENA_RADIUS) return 0;
-
-  const start = WORLD.HILL_FALLOFF_START;
-  const end = start + 12;
-  const tRaw = THREE.MathUtils.clamp((dist - WORLD.ARENA_RADIUS) / (end - WORLD.ARENA_RADIUS), 0, 1);
-  const t = tRaw * tRaw * (3 - 2 * tRaw); // smoothstep
-  return heightAt(x, z) * WORLD.HILL_HEIGHT * t;
+  return worldHeight(x, z);
 }
 
 export class TerrainBuilder {
