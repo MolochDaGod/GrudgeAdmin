@@ -203,3 +203,9 @@ id = "1vk6ZYDcGtb0LtlnVSu3X"
 uri = "file://attached_assets/generated_images/enemy_game_ready_crow.png"
 type = "image"
 title = "Game Ready Crow ⚠ Sketchfab Std"
+
+[[outputs]]
+id = "nFrcwfASF9XR3Xx8juqoz"
+uri = "file://attached_assets/exports/male_survivor_1_tpose.zip"
+type = "unspecified"
+title = "male_survivor_1_tpose.obj (zipped) — ready for Mixamo upload"
