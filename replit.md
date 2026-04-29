@@ -131,6 +131,47 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
   - `GET  /api/assets/:id` — single row + 5-min presigned GET
   - `PUT  /api/assets/:id/tags  {add?[], remove?[]}` — tag management
   - `DELETE /api/assets/:id?from=both|gcs|r2`
+- **Public objects (game asset CDN)**:
+  - `GET /api/assets/public/<key>` — streams a file from the App Storage public bucket via `ObjectStorageService.searchPublicObject`. Cache-Control: `public, max-age=31536000, immutable`. Path traversal blocked. Used by the game client for lazy-loading VFX/bullet GLBs hosted at `public/vfx/<name>.glb` and `public/bullets/<name>.glb`.
+
+## VFX & Projectile Pipeline (Nexus Era)
+
+The game streams VFX assets on demand instead of bundling them. Authoring flow:
+
+1. Drop new GLB into `/tmp/vfx-stage/vfx/` or `/tmp/vfx-stage/bullets/` (kebab-case).
+2. Upload to App Storage:
+   `pnpm --filter @workspace/scripts exec tsx /home/runner/workspace/artifacts/api-server/src/scripts/upload-vfx.ts`
+   (uses Replit GCS sidecar, sets `model/gltf-binary` + immutable cache).
+3. Add a logical id + entry in `artifacts/arpg-game/src/game/vfx/VFXLibrary.ts` MANIFEST.
+4. Loaders:
+   - `VFXLibrary.load(id)` — returns a fresh `THREE.Group` clone (parsed once, then SkeletonUtils-cloned per call).
+   - `VFXLibrary.prewarm(ids[])` / `prewarmCategory(cat)` — boot-time warming.
+   - `vfxUrl(id)` — BASE_URL-aware URL string (subpath-deploy safe).
+
+`artifacts/arpg-game/src/game/projectiles/ProjectileSystem.ts` is the physics+visual layer for travelling things:
+- Trajectories: `linear` | `ballistic` (gravity) | `homing` (turnRate-capped steer).
+- Built-in tracer: per-frame `THREE.Line` strip following the last N positions, alpha-faded.
+- Optional `trailGLB` child (any VFXLibrary group, e.g. `VFX.TRAIL`).
+- Per-shot raycast `prev → current` against caller-supplied `getTargets()`; calls `onHit(hit, projectile)` and spawns `impactVFX` from the library.
+- Pooled clones via SkeletonUtils — caller passes a `meshTemplate`, system clones per spawn.
+
+`artifacts/arpg-game/src/game/projectiles/Bullets.ts` is the bullet-specific helper:
+- `getBulletTemplate(name?)` walks the multi-mesh `BULLET_AMMO_SET` GLB and returns a clone-ready Mesh by case-insensitive substring match (or first Mesh if no match).
+- `listBulletNames()` enumerates available variants.
+- `DEFAULT_BULLET_OPTS` = `{ speed: 60, lifetime: 1.2, trajectory: 'linear', tracer: false, damage: 10 }`.
+
+Per-active VFX/ammo assignments (which perk uses which VFX id) live elsewhere — to be supplied by the user. The library is intentionally unopinionated about that mapping.
+
+Reference patterns followed: YAZH (UstymUkhman/YetAnotherZombieHorror) `Bullet.ts` + `Weapon.ts` — hit-scan raycast at trigger pull plus a decorative travelling bullet with shader trail. We generalize this to support both hit-scan-on-spawn (caller does the raycast and supplies onHit immediately) and physical-projectile (system handles the raycast every tick).
+
+Curated VFX inventory (16 GLBs, ~278MB total in App Storage):
+- Explosions: floor-smashed-exploded, meteor-explosion, sphere-explosion, stylized-explosion (120MB — heavy), explosions, explode-skeleton-animated.
+- Fire: fire-animation, stylized-fire, anime-fire-hurricane.
+- Ice: freeze.
+- Lightning: chain-lightning.
+- Rings: magic-ring-yellow, warning-telegraph (AOE), aperture-out (tech portal).
+- Trail: trail.
+- Ammo: free-ammo-set-ultra (multi-mesh, 70MB).
 
 ## Key Commands
 

@@ -43,6 +43,7 @@ import {
   listR2,
 } from '../lib/assetBridge';
 import { assetIdFromPath } from '../lib/assetCatalogSchema';
+import { ObjectStorageService, ObjectNotFoundError } from '../lib/objectStorage';
 
 const router: Router = Router();
 
@@ -380,5 +381,73 @@ router.post('/assets/bridge/sync', async (req, res) => {
 function tryEnv<T>(fn: () => T): T | null {
   try { return fn(); } catch { return null; }
 }
+
+// ── public-objects serving (immutable game assets) ───────────────────────────
+//
+// Lazy-fetches a public asset from the GCS bucket via PUBLIC_OBJECT_SEARCH_PATHS.
+// Used by the game client to stream VFX/bullet GLBs on demand without bundling.
+// Path is wildcard-captured everything after `/assets/public/`.
+
+const _publicStore = new ObjectStorageService();
+
+router.get(/^\/assets\/public\/(.+)$/, async (req, res) => {
+  const filePath = (req.params as unknown as Record<string, string>)[0] ?? '';
+  // Reject empty paths, parent-traversal segments, leading slash, NUL bytes,
+  // and backslash variants (defensive — express normalises but be explicit).
+  if (
+    !filePath ||
+    filePath.startsWith('/') ||
+    filePath.includes('\0') ||
+    filePath.includes('\\') ||
+    filePath.split('/').some((seg) => seg === '..' || seg === '')
+  ) {
+    return bad(res, 'invalid path', 400);
+  }
+
+  let file;
+  try {
+    file = await _publicStore.searchPublicObject(filePath);
+  } catch (e) {
+    req.log.error({ err: e, filePath }, '[assets] public-objects lookup failed');
+    return bad(res, 'lookup failed', 502);
+  }
+  if (!file) return bad(res, 'not found', 404);
+
+  let ct = 'application/octet-stream';
+  let size: string | null = null;
+  try {
+    const [metadata] = await file.getMetadata();
+    ct = (metadata.contentType as string) || ct;
+    if (metadata.size) size = String(metadata.size);
+  } catch (e) {
+    req.log.warn({ err: e, filePath }, '[assets] metadata fetch failed; serving without it');
+  }
+
+  res.setHeader('Content-Type', ct);
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  if (size) res.setHeader('Content-Length', size);
+
+  // Plain pipe with explicit error handlers. We deliberately AVOID
+  // stream/promises pipeline() here — the @google-cloud/storage SDK builds
+  // its read stream lazily (Duplexify) so destroying it before the inner
+  // request fires triggers ERR_STREAM_UNABLE_TO_PIPE on client-abort.
+  // pipe() with `{ end: true }` already propagates close upward correctly.
+  const source = file.createReadStream();
+
+  source.on('error', (err) => {
+    if (!res.headersSent) {
+      if (err instanceof ObjectNotFoundError) return bad(res, 'not found', 404);
+      return bad(res, 'serve failed', 502);
+    }
+    req.log.error({ err, filePath }, '[assets] public-objects stream errored mid-flight');
+    if (!res.writableEnded) res.destroy();
+  });
+
+  res.on('error', (err) => {
+    req.log.warn({ err, filePath }, '[assets] response stream errored');
+  });
+
+  source.pipe(res);
+});
 
 export default router;
