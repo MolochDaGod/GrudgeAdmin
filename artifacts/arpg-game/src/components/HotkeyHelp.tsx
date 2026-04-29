@@ -26,7 +26,20 @@ const GROUPS: Group[] = [
       { keys: ['LMB'], action: 'Attack / fire' },
       { keys: ['RMB'], action: 'Block / parry' },
       { keys: ['Q'], action: 'Swap weapon' },
-      { keys: ['1', '2', '3', '4', '5'], action: 'Abilities' },
+    ],
+  },
+  {
+    name: 'Active Skills',
+    bindings: [
+      { keys: ['1'], action: 'BIO active' },
+      { keys: ['2'], action: 'NEU active' },
+      { keys: ['3'], action: 'KIN active' },
+      { keys: ['4'], action: 'QNT active' },
+      { keys: ['5'], action: 'SYN active' },
+      { keys: ['6'], action: 'CHR active' },
+      { keys: ['7'], action: 'ENT active' },
+      { keys: ['8'], action: 'GRA active' },
+      { keys: ['Shift', '1-8'], action: 'Upgraded form (T6)' },
     ],
   },
   {

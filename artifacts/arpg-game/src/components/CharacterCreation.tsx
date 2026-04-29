@@ -549,6 +549,23 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
 
   const resetStats = () => setConfig(prev => ({ ...prev, stats: { ...DEFAULT_STATS } }));
 
+  const handleChoosePerk = useCallback(
+    (stat: keyof GrudgeStats, tier: 4 | 5, perkId: string) => {
+      setConfig(prev => {
+        const prevChoices = prev.perkChoices ?? { tier4: {}, tier5: {} };
+        const key = tier === 4 ? 'tier4' : 'tier5';
+        return {
+          ...prev,
+          perkChoices: {
+            ...prevChoices,
+            [key]: { ...prevChoices[key], [stat]: perkId },
+          },
+        };
+      });
+    },
+    [],
+  );
+
   const handleBeginSurvival = () => {
     onComplete({ ...config, name: nameInput.trim() || 'Survivor' });
   };
@@ -1010,7 +1027,11 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
           onClick={() => setShowPerkCatalog(false)}
         >
           <div style={{ width: 640, maxHeight: '80vh', overflow: 'auto' }} onClick={e => e.stopPropagation()}>
-            <PerkTierCatalog stats={config.stats} />
+            <PerkTierCatalog
+              stats={config.stats}
+              perkChoices={config.perkChoices ?? { tier4: {}, tier5: {} }}
+              onChoosePerk={handleChoosePerk}
+            />
             <button
               onClick={() => setShowPerkCatalog(false)}
               style={{
@@ -1093,8 +1114,8 @@ const IdentityTab: React.FC<{
     </div>
 
     <SectionLabel>Body Proportion</SectionLabel>
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 7, marginBottom: 20 }}>
-      {(['superhero', 'regular', 'teen'] as BodyProportionType[]).map(bp => {
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, marginBottom: 20 }}>
+      {(['superhero', 'regular'] as BodyProportionType[]).map(bp => {
         const cfg = BODY_TYPES.find(b => b.id === bp && b.gender === gender)!;
         const isSelected = bodyProportion === bp;
         return (

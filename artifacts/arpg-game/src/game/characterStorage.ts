@@ -16,6 +16,12 @@ export function loadCharacter(): CharacterConfig | null {
     const parsed = JSON.parse(raw) as CharacterConfig;
     if (!parsed.name || !parsed.gender || !parsed.stats) return null;
     if (!parsed.outfitId) parsed.outfitId = 'none';
+    // Migrate legacy "teen" body proportion (removed in favour of realistic-only humans).
+    if ((parsed.bodyProportion as string) === 'teen') parsed.bodyProportion = 'regular';
+    // Backfill perk choices for older saves.
+    if (!parsed.perkChoices) parsed.perkChoices = { tier4: {}, tier5: {} };
+    if (!parsed.perkChoices.tier4) parsed.perkChoices.tier4 = {};
+    if (!parsed.perkChoices.tier5) parsed.perkChoices.tier5 = {};
     return parsed;
   } catch {
     return null;

@@ -1,5 +1,5 @@
 export type Gender = 'male' | 'female';
-export type BodyProportionType = 'superhero' | 'regular' | 'teen';
+export type BodyProportionType = 'superhero' | 'regular';
 
 export interface GrudgeStats {
   bio: number;
@@ -177,8 +177,6 @@ export const BODY_TYPES: BodyTypeConfig[] = [
   { id: 'superhero', gender: 'female', label: 'Superhero F', icon: '🦸‍♀️', scaleX: 1.12, scaleY: 1.06, gltfPath: '/models/base/Superhero_Female_FullBody.gltf' },
   { id: 'regular',   gender: 'male',   label: 'Regular M',   icon: '🧍‍♂️', scaleX: 1.00, scaleY: 1.00, gltfPath: '/models/characters/male/Casual_2.gltf' },
   { id: 'regular',   gender: 'female', label: 'Regular F',   icon: '🧍‍♀️', scaleX: 0.97, scaleY: 1.00, gltfPath: '/models/characters/female/Casual.gltf' },
-  { id: 'teen',      gender: 'male',   label: 'Teen M',      icon: '🧒‍♂️', scaleX: 0.88, scaleY: 0.92, gltfPath: '/models/characters/male/Casual_Hoodie.gltf' },
-  { id: 'teen',      gender: 'female', label: 'Teen F',      icon: '🧒‍♀️', scaleX: 0.85, scaleY: 0.90, gltfPath: '/models/characters/female/Adventurer.gltf' },
 ];
 
 export interface CharacterBackground {
@@ -398,7 +396,26 @@ export interface CharacterConfig {
   faceShape: string;
   stats: GrudgeStats;
   backgroundId: string;
+  /** Pick-1-of-3 selections from the level-up choice tree. Optional for backward compatibility. */
+  perkChoices?: PerkChoices;
 }
+
+/**
+ * Player selections from the tier-4 (active) and tier-5 (passive) choice rows.
+ * Tier-6 upgrades are implicit: when stat >= 6, the chosen tier-4 active is upgraded.
+ * Maps stat key → chosen perk id.
+ */
+export interface PerkChoices {
+  /** Tier-4 active skill id chosen for each stat that has reached level 4. */
+  tier4: { [K in keyof GrudgeStats]?: string };
+  /** Tier-5 passive perk id chosen for each stat that has reached level 5. */
+  tier5: { [K in keyof GrudgeStats]?: string };
+}
+
+export const DEFAULT_PERK_CHOICES: PerkChoices = {
+  tier4: {},
+  tier5: {},
+};
 
 export const DEFAULT_CHARACTER_CONFIG: CharacterConfig = {
   name: 'Survivor',
@@ -414,4 +431,5 @@ export const DEFAULT_CHARACTER_CONFIG: CharacterConfig = {
   faceShape: 'oval',
   stats: { ...DEFAULT_STATS },
   backgroundId: 'street',
+  perkChoices: { tier4: {}, tier5: {} },
 };

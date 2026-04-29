@@ -1,9 +1,42 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { STAT_META, STAT_MILESTONE_PERKS, GrudgeStats, DEFAULT_STATS, MilestonePerk, StatMeta } from '../game/CharacterConfig';
+import { STAT_META, STAT_MILESTONE_PERKS, GrudgeStats, DEFAULT_STATS, MilestonePerk, StatMeta, PerkChoices } from '../game/CharacterConfig';
+import {
+  TIER4_BY_STAT,
+  TIER5_BY_STAT,
+  TIER6_BY_BASE_ID,
+  type ActiveSkillDef,
+  type PassivePerkDef,
+} from '../game/progression/StatPerkChoices';
+import { LevelUpChoiceModal, type ChoiceTier } from './LevelUpChoiceModal';
 
 interface PerkTierCatalogProps {
   compact?: boolean;
   stats?: GrudgeStats;
+  /** Optional. If omitted, tier-4/5/6 cells render in a read-only locked state. */
+  perkChoices?: PerkChoices;
+  /** Called when the player picks a tier-4 active or tier-5 passive option. */
+  onChoosePerk?: (stat: keyof GrudgeStats, tier: ChoiceTier, perkId: string) => void;
+}
+
+interface ChoiceCellPayload {
+  stat: keyof GrudgeStats;
+  tier: ChoiceTier;
+}
+
+/** Adapt a chosen ActiveSkillDef / PassivePerkDef into the MilestonePerk shape used by hover card. */
+function activeAsMilestone(active: ActiveSkillDef): MilestonePerk {
+  return {
+    perkName: active.name,
+    perkDesc: `${active.description}  •  ${active.cooldownS}s CD${active.energyCost > 0 ? `, ${active.energyCost} EN` : ''}`,
+    icon: active.icon,
+  };
+}
+function passiveAsMilestone(passive: PassivePerkDef): MilestonePerk {
+  return {
+    perkName: passive.name,
+    perkDesc: passive.description,
+    icon: passive.icon,
+  };
 }
 
 const TIER_LABELS = ['TIER I', 'TIER II', 'TIER III', 'TIER IV', 'TIER V', 'TIER VI'];
@@ -183,8 +216,54 @@ const PerkHoverCard: React.FC<PerkHoverCardProps> = ({ hovered }) => {
   );
 };
 
-export const PerkTierCatalog: React.FC<PerkTierCatalogProps> = ({ compact = false, stats = DEFAULT_STATS }) => {
+export const PerkTierCatalog: React.FC<PerkTierCatalogProps> = ({
+  compact = false,
+  stats = DEFAULT_STATS,
+  perkChoices,
+  onChoosePerk,
+}) => {
   const [hoveredPerk, setHoveredPerk] = useState<HoveredPerk | null>(null);
+  const [openChoice, setOpenChoice] = useState<ChoiceCellPayload | null>(null);
+
+  /**
+   * Resolve the perk that should appear in a given cell, taking choice picks
+   * into account for tiers 4-6. Returns the default milestone perk for 1-3.
+   */
+  const perkForCell = useCallback((sm: StatMeta, tierNumber: number): {
+    perk: MilestonePerk | undefined;
+    pickable: boolean;        // true if tier-4/5 unlocked but no choice yet
+    awaitingPick: boolean;    // true if tier-6 unlocked but no tier-4 picked
+  } => {
+    const statLevel = stats[sm.key];
+    if (tierNumber <= 3) {
+      return { perk: STAT_MILESTONE_PERKS[sm.key][tierNumber - 1], pickable: false, awaitingPick: false };
+    }
+    if (tierNumber === 4) {
+      const picked = perkChoices?.tier4?.[sm.key];
+      if (picked) {
+        const def = TIER4_BY_STAT[sm.key].find(a => a.id === picked);
+        return { perk: def ? activeAsMilestone(def) : undefined, pickable: false, awaitingPick: false };
+      }
+      const unlocked = statLevel >= 4;
+      return { perk: undefined, pickable: unlocked && !!onChoosePerk, awaitingPick: false };
+    }
+    if (tierNumber === 5) {
+      const picked = perkChoices?.tier5?.[sm.key];
+      if (picked) {
+        const def = TIER5_BY_STAT[sm.key].find(p => p.id === picked);
+        return { perk: def ? passiveAsMilestone(def) : undefined, pickable: false, awaitingPick: false };
+      }
+      const unlocked = statLevel >= 5;
+      return { perk: undefined, pickable: unlocked && !!onChoosePerk, awaitingPick: false };
+    }
+    // tier 6: derive upgraded form from picked tier-4
+    const pickedT4 = perkChoices?.tier4?.[sm.key];
+    if (!pickedT4) {
+      return { perk: undefined, pickable: false, awaitingPick: statLevel >= 6 };
+    }
+    const upgrade = TIER6_BY_BASE_ID[pickedT4];
+    return { perk: upgrade ? activeAsMilestone(upgrade) : undefined, pickable: false, awaitingPick: false };
+  }, [stats, perkChoices, onChoosePerk]);
 
   const handleMouseEnter = useCallback((
     e: React.MouseEvent,
@@ -244,36 +323,56 @@ export const PerkTierCatalog: React.FC<PerkTierCatalogProps> = ({ compact = fals
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 4 }}>
                   {TIER_LABELS.map((tier, i) => {
-                    const perk = STAT_MILESTONE_PERKS[sm.key][i];
-                    const imgSrc = perkIconPath(sm.key, i + 1);
                     const tierNumber = i + 1;
+                    const cell = perkForCell(sm, tierNumber);
+                    const perk = cell.perk;
+                    const imgSrc = perkIconPath(sm.key, tierNumber);
                     const isUnlocked = statLevel >= tierNumber;
                     const isNextUnlock = statLevel === i;
+                    const isPickable = cell.pickable;
+                    const isAwaitingPick = cell.awaitingPick;
+                    const onClickCell = isPickable && (tierNumber === 4 || tierNumber === 5)
+                      ? () => setOpenChoice({ stat: sm.key, tier: tierNumber as ChoiceTier })
+                      : undefined;
 
                     return (
                       <div
                         key={tier}
+                        onClick={onClickCell}
                         onMouseEnter={perk ? (e) => handleMouseEnter(e, perk, sm, i, isUnlocked, imgSrc) : undefined}
                         onMouseMove={perk ? handleMouseMove : undefined}
                         onMouseLeave={perk ? handleMouseLeave : undefined}
+                        title={
+                          isPickable ? `Choose your ${tierNumber === 4 ? 'active skill' : 'passive perk'}` :
+                          isAwaitingPick ? 'Pick your Tier IV active first' :
+                          undefined
+                        }
                         style={{
                           aspectRatio: '1',
                           borderRadius: 4,
-                          border: isNextUnlock
-                            ? `1.5px solid ${sm.color}cc`
+                          border: isPickable
+                            ? `2px dashed ${sm.color}cc`
+                            : isNextUnlock
+                              ? `1.5px solid ${sm.color}cc`
+                              : isUnlocked
+                                ? `1px solid ${sm.color}66`
+                                : `1px solid ${sm.color}22`,
+                          background: isPickable
+                            ? `linear-gradient(135deg, ${sm.color}28, ${sm.color}10)`
                             : isUnlocked
-                              ? `1px solid ${sm.color}66`
-                              : `1px solid ${sm.color}22`,
-                          background: isUnlocked
-                            ? `linear-gradient(135deg, ${sm.color}18, ${sm.color}0c)`
-                            : `linear-gradient(135deg, rgba(4,8,16,0.9), rgba(4,8,16,0.8))`,
+                              ? `linear-gradient(135deg, ${sm.color}18, ${sm.color}0c)`
+                              : `linear-gradient(135deg, rgba(4,8,16,0.9), rgba(4,8,16,0.8))`,
                           display: 'flex', flexDirection: 'column',
                           alignItems: 'center', justifyContent: 'flex-start',
-                          gap: 0, cursor: 'default',
+                          gap: 0,
+                          cursor: onClickCell ? 'pointer' : 'default',
                           position: 'relative', overflow: 'hidden',
-                          boxShadow: isNextUnlock
-                            ? `0 0 6px ${sm.color}44, inset 0 0 6px ${sm.color}18`
-                            : 'none',
+                          boxShadow: isPickable
+                            ? `0 0 10px ${sm.color}66, inset 0 0 10px ${sm.color}22`
+                            : isNextUnlock
+                              ? `0 0 6px ${sm.color}44, inset 0 0 6px ${sm.color}18`
+                              : 'none',
+                          animation: isPickable ? 'perkPulse 1.6s ease-in-out infinite' : undefined,
                         }}
                       >
                         <img
@@ -328,6 +427,39 @@ export const PerkTierCatalog: React.FC<PerkTierCatalogProps> = ({ compact = fals
                           </div>
                         )}
 
+                        {isPickable && (
+                          <div style={{
+                            position: 'absolute',
+                            top: 0, left: 0, right: 0,
+                            height: compact ? 28 : 44,
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            zIndex: 2, pointerEvents: 'none',
+                          }}>
+                            <span style={{
+                              fontSize: compact ? 8 : 10, fontWeight: 800,
+                              color: sm.color, letterSpacing: '0.14em',
+                              textShadow: `0 0 6px ${sm.color}`,
+                            }}>PICK</span>
+                          </div>
+                        )}
+
+                        {isAwaitingPick && (
+                          <div style={{
+                            position: 'absolute',
+                            top: 0, left: 0, right: 0,
+                            height: compact ? 28 : 44,
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            zIndex: 2, pointerEvents: 'none',
+                          }}>
+                            <span style={{
+                              fontSize: compact ? 9 : 11,
+                              opacity: 0.75,
+                              lineHeight: 1,
+                              color: sm.color,
+                            }}>⤴</span>
+                          </div>
+                        )}
+
                         <span style={{
                           fontSize: 6, fontWeight: 700,
                           color: isUnlocked ? `${sm.color}cc` : 'rgba(255,255,255,0.25)',
@@ -362,6 +494,25 @@ export const PerkTierCatalog: React.FC<PerkTierCatalogProps> = ({ compact = fals
       </div>
 
       {hoveredPerk && <PerkHoverCard hovered={hoveredPerk} />}
+
+      {openChoice && onChoosePerk && (
+        <LevelUpChoiceModal
+          stat={openChoice.stat}
+          tier={openChoice.tier}
+          onPick={(perkId) => {
+            onChoosePerk(openChoice.stat, openChoice.tier, perkId);
+            setOpenChoice(null);
+          }}
+          onClose={() => setOpenChoice(null)}
+        />
+      )}
+
+      <style>{`
+        @keyframes perkPulse {
+          0%, 100% { filter: brightness(1); }
+          50%      { filter: brightness(1.35); }
+        }
+      `}</style>
     </>
   );
 };
