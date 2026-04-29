@@ -225,7 +225,7 @@ export const MainPanel: React.FC<MainPanelProps> = ({
             display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start',
             marginBottom: '14px', position: 'relative', overflow: 'hidden',
           }}>
-            <CharacterPreview3D modelPath="/models/characters/male_survivor_1.glb" width={140} height={170} />
+            <CharacterPreview3D modelPath="/models/characters/male/athletic.glb" width={140} height={170} />
             <div style={{ fontSize: '10px', color: '#4fc3f7', marginTop: '2px' }}>Retro Survivor</div>
             <div style={{ fontSize: '9px', color: '#555' }}>Level {stats.level}</div>
             {/* corner accents */}

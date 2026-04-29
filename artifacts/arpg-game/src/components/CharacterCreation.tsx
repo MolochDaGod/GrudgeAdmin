@@ -137,7 +137,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
     if (!rg) return;
     const { heightCm, build, bodyProportion, gender } = configRef.current;
     const bodyTypeCfg = BODY_TYPES.find(b => b.id === bodyProportion && b.gender === gender)
-      ?? BODY_TYPES.find(b => b.id === 'regular' && b.gender === 'female')!;
+      ?? BODY_TYPES.find(b => b.id === 'athletic' && b.gender === 'female')!;
     const yScale  = (0.88 + (heightCm - 155) / 45 * 0.24) * bodyTypeCfg.scaleY;
     const xzScale = (0.85 + (build / 100) * 0.30) * bodyTypeCfg.scaleX;
     rg.scale.set(xzScale, yScale, xzScale);
@@ -376,9 +376,36 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
 
   useEffect(() => {
     if (!canvasRef.current) return;
+    // Idempotent guard: if a renderer already exists for this canvas (e.g. due to
+    // React StrictMode running effects twice), reuse it instead of creating a
+    // second WebGL context — browsers refuse the second context, which used to
+    // trigger the 2D silhouette fallback. See CharacterPreview3D for the same
+    // probe-then-create pattern.
+    if (rendererRef.current) return;
+
+    // Defensive WebGL availability probe before instantiating the renderer.
+    const probe = document.createElement('canvas');
+    const probeCtx =
+      probe.getContext('webgl2') ||
+      probe.getContext('webgl') ||
+      probe.getContext('experimental-webgl' as 'webgl');
+    if (!probeCtx) {
+      setWebglFailed(true);
+      setShowSpinner(false);
+      return;
+    }
+    // Best-effort cleanup of the probe context so it doesn't count against the
+    // browser's per-page WebGL context budget.
+    try { (probeCtx as WebGLRenderingContext).getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
+
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas: canvasRef.current, antialias: true, alpha: true });
+      renderer = new THREE.WebGLRenderer({
+        canvas: canvasRef.current,
+        antialias: true,
+        alpha: true,
+        failIfMajorPerformanceCaveat: false,
+      });
     } catch {
       setWebglFailed(true);
       setShowSpinner(false);
@@ -491,6 +518,11 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
       }
       controls.dispose();
       renderer.dispose();
+      // Clear refs so a subsequent mount (e.g. React StrictMode replay) can
+      // re-initialize a fresh WebGL context. Without this the idempotent guard
+      // above would short-circuit and leave a disposed renderer in place.
+      rendererRef.current = null;
+      sceneRef.current = null;
     };
   }, []);
 
@@ -1113,37 +1145,54 @@ const IdentityTab: React.FC<{
       ))}
     </div>
 
-    <SectionLabel>Body Proportion</SectionLabel>
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, marginBottom: 20 }}>
-      {(['superhero', 'regular'] as BodyProportionType[]).map(bp => {
-        const cfg = BODY_TYPES.find(b => b.id === bp && b.gender === gender)!;
-        const isSelected = bodyProportion === bp;
-        return (
-          <button
-            key={bp}
-            onClick={() => onBodyProportionChange(bp)}
-            style={{
-              padding: '12px 6px',
-              background: isSelected
-                ? 'linear-gradient(135deg,rgba(200,120,40,0.35),rgba(200,120,40,0.15))'
-                : 'rgba(255,255,255,0.04)',
-              border: isSelected ? '2px solid #c87820' : '2px solid rgba(255,255,255,0.08)',
-              borderRadius: 8, cursor: 'pointer',
-              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5,
-              fontFamily: 'inherit', transition: 'all 0.15s ease',
-            }}
-          >
-            <span style={{ fontSize: 22 }}>{cfg?.icon ?? '🧍'}</span>
-            <span style={{
-              fontSize: 9, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase',
-              color: isSelected ? '#e8a030' : '#8899aa',
-            }}>
-              {bp}
-            </span>
-          </button>
-        );
-      })}
-    </div>
+    <SectionLabel>Body Type</SectionLabel>
+    {(['survivor', 'base', 'civilian'] as const).map(cat => {
+      const entries = BODY_TYPES.filter(b => b.gender === gender && b.category === cat);
+      if (entries.length === 0) return null;
+      const catLabel = cat === 'survivor' ? 'Survivor builds'
+                     : cat === 'base'     ? 'Base body (gear-ready)'
+                     : 'Civilian silhouettes';
+      return (
+        <div key={cat} style={{ marginBottom: 14 }}>
+          <div style={{
+            fontSize: 9, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase',
+            color: '#667788', marginBottom: 6,
+          }}>
+            {catLabel}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+            {entries.map(cfg => {
+              const isSelected = bodyProportion === cfg.id;
+              return (
+                <button
+                  key={cfg.id}
+                  onClick={() => onBodyProportionChange(cfg.id)}
+                  title={cfg.label}
+                  style={{
+                    padding: '10px 4px',
+                    background: isSelected
+                      ? 'linear-gradient(135deg,rgba(200,120,40,0.35),rgba(200,120,40,0.15))'
+                      : 'rgba(255,255,255,0.04)',
+                    border: isSelected ? '2px solid #c87820' : '2px solid rgba(255,255,255,0.08)',
+                    borderRadius: 8, cursor: 'pointer',
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
+                    fontFamily: 'inherit', transition: 'all 0.15s ease', minHeight: 64,
+                  }}
+                >
+                  <span style={{ fontSize: 22 }}>{cfg.icon}</span>
+                  <span style={{
+                    fontSize: 8, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase',
+                    color: isSelected ? '#e8a030' : '#8899aa', textAlign: 'center', lineHeight: 1.1,
+                  }}>
+                    {cfg.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    })}
 
     <SectionLabel>Starting Gear</SectionLabel>
     <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 7, padding: 10, marginBottom: 4 }}>

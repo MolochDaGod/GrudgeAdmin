@@ -1,5 +1,24 @@
 export type Gender = 'male' | 'female';
-export type BodyProportionType = 'superhero' | 'regular';
+
+/**
+ * Every available body silhouette / starter mesh for the character creator.
+ * The mesh files live at `/models/characters/<gender>/<id>.{glb,gltf}` (or
+ * `/models/characters/base/<gender>.gltf` for the `superhero` true-base).
+ *
+ * Each id is treated as a "build" the player can pick at creation. When the
+ * gear/equipment system lands, equipped items will replace pieces on top of
+ * the chosen base mesh; until then each mesh ships with its own baked-in
+ * starter clothing.
+ */
+export type BodyProportionType =
+  // Survivor base builds (purpose-built game characters)
+  | 'athletic' | 'lean'
+  // True-base hero physique (used as the equip canvas for future gear)
+  | 'superhero'
+  // Quaternius character pack — body-type/silhouette references with built-in starter clothing
+  | 'adventurer' | 'beach' | 'casual' | 'casual-hoodie' | 'farmer'
+  | 'formal' | 'king' | 'medieval' | 'punk' | 'scifi'
+  | 'soldier' | 'spacesuit' | 'suit' | 'swat' | 'witch' | 'worker';
 
 export interface GrudgeStats {
   bio: number;
@@ -162,22 +181,70 @@ export const STAT_META: StatMeta[] = [
   { key: 'gra', abbr: 'GRA', label: 'Gravitic Harmony',   color: '#009688', desc: 'Fall damage reduction, zero-G adaptation & spatial force manipulation' },
 ];
 
+/**
+ * One row per (gender, body-type) combination. The Character Creator's Identity
+ * tab pulls from this list to render the body-type picker. Each entry maps to a
+ * single mesh on disk under `public/models/characters/<gender>/`.
+ *
+ * `category` is for the UI to group entries:
+ *   - 'survivor' = purpose-built game characters
+ *   - 'base'     = true-base bodies for the future equip system
+ *   - 'civilian' = Quaternius pack with baked-in starter outfits
+ */
+export type BodyTypeCategory = 'survivor' | 'base' | 'civilian';
+
 export interface BodyTypeConfig {
   id: BodyProportionType;
   gender: Gender;
   label: string;
   icon: string;
+  category: BodyTypeCategory;
   scaleX: number;
   scaleY: number;
   gltfPath: string;
 }
 
 export const BODY_TYPES: BodyTypeConfig[] = [
-  { id: 'superhero', gender: 'male',   label: 'Superhero M', icon: '🦸‍♂️', scaleX: 1.15, scaleY: 1.08, gltfPath: '/models/base/Superhero_Male_FullBody.gltf' },
-  { id: 'superhero', gender: 'female', label: 'Superhero F', icon: '🦸‍♀️', scaleX: 1.12, scaleY: 1.06, gltfPath: '/models/base/Superhero_Female_FullBody.gltf' },
-  { id: 'regular',   gender: 'male',   label: 'Regular M',   icon: '🧍‍♂️', scaleX: 1.00, scaleY: 1.00, gltfPath: '/models/characters/male/Casual_2.gltf' },
-  { id: 'regular',   gender: 'female', label: 'Regular F',   icon: '🧍‍♀️', scaleX: 0.97, scaleY: 1.00, gltfPath: '/models/characters/female/Casual.gltf' },
+  // ── Survivor base builds (the actual game characters) ──────────────────
+  { id: 'athletic',      gender: 'male',   label: 'Athletic',      icon: '🏃‍♂️', category: 'survivor', scaleX: 1.00, scaleY: 1.00, gltfPath: '/models/characters/male/athletic.glb' },
+  { id: 'lean',          gender: 'male',   label: 'Lean',          icon: '🚶‍♂️', category: 'survivor', scaleX: 0.96, scaleY: 1.02, gltfPath: '/models/characters/male/lean.glb' },
+  { id: 'athletic',      gender: 'female', label: 'Athletic',      icon: '🏃‍♀️', category: 'survivor', scaleX: 0.97, scaleY: 1.00, gltfPath: '/models/characters/female/athletic.glb' },
+  { id: 'lean',          gender: 'female', label: 'Lean',          icon: '🚶‍♀️', category: 'survivor', scaleX: 0.93, scaleY: 1.02, gltfPath: '/models/characters/female/lean.glb' },
+
+  // ── True-base bodies (heroic physique — equip canvas for future gear) ──
+  { id: 'superhero',     gender: 'male',   label: 'Heroic',        icon: '🦸‍♂️', category: 'base',     scaleX: 1.15, scaleY: 1.08, gltfPath: '/models/characters/base/male.gltf' },
+  { id: 'superhero',     gender: 'female', label: 'Heroic',        icon: '🦸‍♀️', category: 'base',     scaleX: 1.12, scaleY: 1.06, gltfPath: '/models/characters/base/female.gltf' },
+
+  // ── Quaternius civilian pack — Male (11 silhouettes) ───────────────────
+  { id: 'adventurer',    gender: 'male',   label: 'Adventurer',    icon: '🗺️',  category: 'civilian', scaleX: 1.00, scaleY: 1.00, gltfPath: '/models/characters/male/adventurer.gltf' },
+  { id: 'beach',         gender: 'male',   label: 'Beachgoer',     icon: '🏖️',  category: 'civilian', scaleX: 1.00, scaleY: 1.00, gltfPath: '/models/characters/male/beach.gltf' },
+  { id: 'casual',        gender: 'male',   label: 'Casual',        icon: '👕',  category: 'civilian', scaleX: 1.00, scaleY: 1.00, gltfPath: '/models/characters/male/casual.gltf' },
+  { id: 'casual-hoodie', gender: 'male',   label: 'Casual Hoodie', icon: '🧥',  category: 'civilian', scaleX: 1.00, scaleY: 1.00, gltfPath: '/models/characters/male/casual-hoodie.gltf' },
+  { id: 'farmer',        gender: 'male',   label: 'Farmer',        icon: '🚜',  category: 'civilian', scaleX: 1.02, scaleY: 1.00, gltfPath: '/models/characters/male/farmer.gltf' },
+  { id: 'king',          gender: 'male',   label: 'King',          icon: '👑',  category: 'civilian', scaleX: 1.05, scaleY: 1.02, gltfPath: '/models/characters/male/king.gltf' },
+  { id: 'punk',          gender: 'male',   label: 'Punk',          icon: '🤘',  category: 'civilian', scaleX: 0.98, scaleY: 1.00, gltfPath: '/models/characters/male/punk.gltf' },
+  { id: 'spacesuit',     gender: 'male',   label: 'Spacesuit',     icon: '🧑‍🚀', category: 'civilian', scaleX: 1.08, scaleY: 1.02, gltfPath: '/models/characters/male/spacesuit.gltf' },
+  { id: 'suit',          gender: 'male',   label: 'Business Suit', icon: '🤵',  category: 'civilian', scaleX: 1.00, scaleY: 1.02, gltfPath: '/models/characters/male/suit.gltf' },
+  { id: 'swat',          gender: 'male',   label: 'SWAT',          icon: '🛡️',  category: 'civilian', scaleX: 1.05, scaleY: 1.02, gltfPath: '/models/characters/male/swat.gltf' },
+  { id: 'worker',        gender: 'male',   label: 'Worker',        icon: '🦺',  category: 'civilian', scaleX: 1.02, scaleY: 1.00, gltfPath: '/models/characters/male/worker.gltf' },
+
+  // ── Quaternius civilian pack — Female (10 silhouettes) ─────────────────
+  { id: 'adventurer',    gender: 'female', label: 'Adventurer',    icon: '🗺️',  category: 'civilian', scaleX: 0.97, scaleY: 1.00, gltfPath: '/models/characters/female/adventurer.gltf' },
+  { id: 'casual',        gender: 'female', label: 'Casual',        icon: '👕',  category: 'civilian', scaleX: 0.97, scaleY: 1.00, gltfPath: '/models/characters/female/casual.gltf' },
+  { id: 'formal',        gender: 'female', label: 'Formal',        icon: '👗',  category: 'civilian', scaleX: 0.97, scaleY: 1.02, gltfPath: '/models/characters/female/formal.gltf' },
+  { id: 'medieval',      gender: 'female', label: 'Medieval',      icon: '🏰',  category: 'civilian', scaleX: 0.97, scaleY: 1.02, gltfPath: '/models/characters/female/medieval.gltf' },
+  { id: 'punk',          gender: 'female', label: 'Punk',          icon: '🤘',  category: 'civilian', scaleX: 0.95, scaleY: 1.00, gltfPath: '/models/characters/female/punk.gltf' },
+  { id: 'scifi',         gender: 'female', label: 'Sci-Fi',        icon: '🛸',  category: 'civilian', scaleX: 0.97, scaleY: 1.02, gltfPath: '/models/characters/female/scifi.gltf' },
+  { id: 'soldier',       gender: 'female', label: 'Soldier',       icon: '🪖',  category: 'civilian', scaleX: 1.00, scaleY: 1.02, gltfPath: '/models/characters/female/soldier.gltf' },
+  { id: 'suit',          gender: 'female', label: 'Business Suit', icon: '👩‍💼', category: 'civilian', scaleX: 0.97, scaleY: 1.02, gltfPath: '/models/characters/female/suit.gltf' },
+  { id: 'witch',         gender: 'female', label: 'Witch',         icon: '🧙‍♀️', category: 'civilian', scaleX: 0.95, scaleY: 1.04, gltfPath: '/models/characters/female/witch.gltf' },
+  { id: 'worker',        gender: 'female', label: 'Worker',        icon: '🦺',  category: 'civilian', scaleX: 1.00, scaleY: 1.00, gltfPath: '/models/characters/female/worker.gltf' },
 ];
+
+/** Body types available for the given gender. */
+export function getBodyTypesForGender(gender: Gender): BodyTypeConfig[] {
+  return BODY_TYPES.filter(b => b.gender === gender);
+}
 
 export interface CharacterBackground {
   id: string;
@@ -339,36 +406,45 @@ export const HAIR_STYLES: HairStyle[] = [
   { id: 'Hair_Military',     label: 'Military',    gltfPath: '/models/hairstyles/Hair_Buzzed.gltf',                 gender: 'male',   icon: '🪖' },
 ];
 
+/**
+ * Legacy "outfit preset" lists (kept for backward-compat with any UI that still
+ * surfaces the Quaternius pack as outfits). Going forward, prefer `BODY_TYPES`
+ * — every Quaternius variant is also a body type with built-in starter clothing.
+ */
 export const FEMALE_OUTFITS: OutfitPreset[] = [
-  { id: 'Adventurer', label: 'Adventurer', icon: '⚔️',  gender: 'female', gltfPath: '/models/characters/female/Adventurer.gltf' },
-  { id: 'Casual',     label: 'Survivor',   icon: '🧥',  gender: 'female', gltfPath: '/models/characters/female/Casual.gltf' },
-  { id: 'Formal',     label: 'Formal',     icon: '👗',  gender: 'female', gltfPath: '/models/characters/female/Formal.gltf' },
-  { id: 'Medieval',   label: 'Medieval',   icon: '🏰',  gender: 'female', gltfPath: '/models/characters/female/Medieval.gltf' },
-  { id: 'Punk',       label: 'Punk',       icon: '⚡',  gender: 'female', gltfPath: '/models/characters/female/Punk.gltf' },
-  { id: 'SciFi',      label: 'Sci-Fi',     icon: '🚀',  gender: 'female', gltfPath: '/models/characters/female/SciFi.gltf' },
-  { id: 'Soldier',    label: 'Soldier',    icon: '🪖',  gender: 'female', gltfPath: '/models/characters/female/Soldier.gltf' },
-  { id: 'Suit',       label: 'Elite',      icon: '💼',  gender: 'female', gltfPath: '/models/characters/female/Suit.gltf' },
-  { id: 'Witch',      label: 'Witch',      icon: '🔮',  gender: 'female', gltfPath: '/models/characters/female/Witch.gltf' },
-  { id: 'Worker',     label: 'Engineer',   icon: '🔧',  gender: 'female', gltfPath: '/models/characters/female/Worker.gltf' },
+  { id: 'adventurer', label: 'Adventurer', icon: '⚔️',  gender: 'female', gltfPath: '/models/characters/female/adventurer.gltf' },
+  { id: 'casual',     label: 'Survivor',   icon: '🧥',  gender: 'female', gltfPath: '/models/characters/female/casual.gltf' },
+  { id: 'formal',     label: 'Formal',     icon: '👗',  gender: 'female', gltfPath: '/models/characters/female/formal.gltf' },
+  { id: 'medieval',   label: 'Medieval',   icon: '🏰',  gender: 'female', gltfPath: '/models/characters/female/medieval.gltf' },
+  { id: 'punk',       label: 'Punk',       icon: '⚡',  gender: 'female', gltfPath: '/models/characters/female/punk.gltf' },
+  { id: 'scifi',      label: 'Sci-Fi',     icon: '🚀',  gender: 'female', gltfPath: '/models/characters/female/scifi.gltf' },
+  { id: 'soldier',    label: 'Soldier',    icon: '🪖',  gender: 'female', gltfPath: '/models/characters/female/soldier.gltf' },
+  { id: 'suit',       label: 'Elite',      icon: '💼',  gender: 'female', gltfPath: '/models/characters/female/suit.gltf' },
+  { id: 'witch',      label: 'Witch',      icon: '🔮',  gender: 'female', gltfPath: '/models/characters/female/witch.gltf' },
+  { id: 'worker',     label: 'Engineer',   icon: '🔧',  gender: 'female', gltfPath: '/models/characters/female/worker.gltf' },
 ];
 
 export const MALE_OUTFITS: OutfitPreset[] = [
-  { id: 'Adventurer',    label: 'Adventurer', icon: '⚔️',  gender: 'male', gltfPath: '/models/characters/male/Adventurer.gltf' },
-  { id: 'Beach',         label: 'Scout',      icon: '🏖️', gender: 'male', gltfPath: '/models/characters/male/Beach.gltf' },
-  { id: 'Casual_2',      label: 'Survivor',   icon: '🧥',  gender: 'male', gltfPath: '/models/characters/male/Casual_2.gltf' },
-  { id: 'Casual_Hoodie', label: 'Scavenger',  icon: '🪝',  gender: 'male', gltfPath: '/models/characters/male/Casual_Hoodie.gltf' },
-  { id: 'Farmer',        label: 'Settler',    icon: '🌾',  gender: 'male', gltfPath: '/models/characters/male/Farmer.gltf' },
-  { id: 'King',          label: 'Warlord',    icon: '👑',  gender: 'male', gltfPath: '/models/characters/male/King.gltf' },
-  { id: 'Punk',          label: 'Raider',     icon: '💀',  gender: 'male', gltfPath: '/models/characters/male/Punk.gltf' },
-  { id: 'Spacesuit',     label: 'Vanguard',   icon: '🚀',  gender: 'male', gltfPath: '/models/characters/male/Spacesuit.gltf' },
-  { id: 'Suit',          label: 'Commander',  icon: '🕴️', gender: 'male', gltfPath: '/models/characters/male/Suit.gltf' },
-  { id: 'Swat',          label: 'Enforcer',   icon: '🛡️', gender: 'male', gltfPath: '/models/characters/male/Swat.gltf' },
-  { id: 'Worker',        label: 'Builder',    icon: '🔧',  gender: 'male', gltfPath: '/models/characters/male/Worker.gltf' },
+  { id: 'adventurer',    label: 'Adventurer', icon: '⚔️',  gender: 'male', gltfPath: '/models/characters/male/adventurer.gltf' },
+  { id: 'beach',         label: 'Scout',      icon: '🏖️', gender: 'male', gltfPath: '/models/characters/male/beach.gltf' },
+  { id: 'casual',        label: 'Survivor',   icon: '🧥',  gender: 'male', gltfPath: '/models/characters/male/casual.gltf' },
+  { id: 'casual-hoodie', label: 'Scavenger',  icon: '🪝',  gender: 'male', gltfPath: '/models/characters/male/casual-hoodie.gltf' },
+  { id: 'farmer',        label: 'Settler',    icon: '🌾',  gender: 'male', gltfPath: '/models/characters/male/farmer.gltf' },
+  { id: 'king',          label: 'Warlord',    icon: '👑',  gender: 'male', gltfPath: '/models/characters/male/king.gltf' },
+  { id: 'punk',          label: 'Raider',     icon: '💀',  gender: 'male', gltfPath: '/models/characters/male/punk.gltf' },
+  { id: 'spacesuit',     label: 'Vanguard',   icon: '🚀',  gender: 'male', gltfPath: '/models/characters/male/spacesuit.gltf' },
+  { id: 'suit',          label: 'Commander',  icon: '🕴️', gender: 'male', gltfPath: '/models/characters/male/suit.gltf' },
+  { id: 'swat',          label: 'Enforcer',   icon: '🛡️', gender: 'male', gltfPath: '/models/characters/male/swat.gltf' },
+  { id: 'worker',        label: 'Builder',    icon: '🔧',  gender: 'male', gltfPath: '/models/characters/male/worker.gltf' },
 ];
 
+/**
+ * The default mesh per gender if no body type is selected — points at the
+ * purpose-built survivor "athletic" build (the actual game character).
+ */
 export const STARTING_MODEL: Record<Gender, string> = {
-  female: '/models/characters/female/Casual.gltf',
-  male:   '/models/characters/male/Casual_2.gltf',
+  female: '/models/characters/female/athletic.glb',
+  male:   '/models/characters/male/athletic.glb',
 };
 
 export const DEFAULT_STATS: GrudgeStats = {
@@ -420,7 +496,7 @@ export const DEFAULT_PERK_CHOICES: PerkChoices = {
 export const DEFAULT_CHARACTER_CONFIG: CharacterConfig = {
   name: 'Survivor',
   gender: 'female',
-  bodyProportion: 'regular',
+  bodyProportion: 'athletic',
   outfitId: 'none',
   hairStyleId: 'Hair_Long',
   skinColor: '#D4905A',

@@ -30,6 +30,13 @@ The project is structured as a pnpm workspace monorepo using Node.js 24 and Type
 - **Cloud Save:** `SaveGameService` utilizing `grudge-id` for cloud saves, auto-saving every 90 seconds and on `beforeunload`. JSON data is stored in a GCS bucket via the API server.
 - **Survival Systems:** HP, hunger, thirst, stamina, fatigue, body temperature, bleeding/infected status. Features a 100+ item catalog, 16 crafting recipes with workstation gating, and dedicated HUD/inventory/crafting/build panels.
 - **3D Models:** Real 3D character models loaded via GLTFLoader/FBXLoader for players and enemies.
+- **Character Model Layout (MMO-style, body-type-first):**
+    - `public/models/characters/<gender>/<body_type>.{glb,gltf}` — flat per-gender catalog. Two purpose-built `survivor` builds (athletic.glb, lean.glb) plus the Quaternius pack (~10–11 silhouettes per gender) used as **body-type silhouettes with built-in starter clothing**, NOT as outfit overlays.
+    - `public/models/characters/base/{male,female}.gltf` — true-base "heroic" Superhero bodies, paired with sidecar `.bin` files and shared textures in the same folder. These are the equip canvas for the future gear system.
+    - `public/models/gear/{head,chest,legs,feet,hands,back,shoulders}/` — empty slot tree, populated as the equip system lands. Future gear meshes will be UUID-keyed per item and attached to the equipped slot on the base mesh.
+    - `src/game/CharacterConfig.ts` exports the single source of truth: `BODY_TYPES` (24 entries, grouped by `category` = `'survivor' | 'base' | 'civilian'`), `STARTING_MODEL` (per-gender default), and `getBodyTypesForGender(g)`.
+    - `STARTING_MODEL` defaults to `<gender>/athletic.glb` (the survivor mesh) and `DEFAULT_CHARACTER_CONFIG.bodyProportion = 'athletic'`. Legacy `'regular'` ids in saved characters are auto-migrated to `'athletic'` in `characterStorage.ts`.
+    - The Identity tab in `CharacterCreation.tsx` renders the body-type picker from `BODY_TYPES`, grouped by category, with the survivor 3D mesh shown by default. The previous WebGL fallback bug (silhouette SVG instead of mesh) was fixed with a defensive context probe and an idempotent renderer-init guard so React StrictMode doesn't trigger a second context creation on the same canvas.
 - **Environmental Graphics:**
     - **Volumetric Sky:** Raymarched ground and volumetric clouds from a Shadertoy shader, replacing previous static skyboxes.
     - **GPU Shader VFX:** Raymarched noise-sphere shader for various effects (fire, ice, lightning, void, heal, damage, impact), used for projectiles and character effects.

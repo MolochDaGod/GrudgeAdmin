@@ -16,8 +16,10 @@ export function loadCharacter(): CharacterConfig | null {
     const parsed = JSON.parse(raw) as CharacterConfig;
     if (!parsed.name || !parsed.gender || !parsed.stats) return null;
     if (!parsed.outfitId) parsed.outfitId = 'none';
-    // Migrate legacy "teen" body proportion (removed in favour of realistic-only humans).
-    if ((parsed.bodyProportion as string) === 'teen') parsed.bodyProportion = 'regular';
+    // Migrate legacy body-proportion ids to the new MMO-style body-type catalog.
+    // 'teen' was removed; 'regular' was renamed to 'athletic' (the survivor mesh).
+    if ((parsed.bodyProportion as string) === 'teen') parsed.bodyProportion = 'athletic';
+    if ((parsed.bodyProportion as string) === 'regular') parsed.bodyProportion = 'athletic';
     // Backfill perk choices for older saves.
     if (!parsed.perkChoices) parsed.perkChoices = { tier4: {}, tier5: {} };
     if (!parsed.perkChoices.tier4) parsed.perkChoices.tier4 = {};
