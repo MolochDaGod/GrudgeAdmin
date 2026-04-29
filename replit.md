@@ -103,8 +103,34 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Full asset catalog:** `artifacts/arpg-game/ASSET_CATALOG.md` — documents all 40 source archives, what's web-ready, what needs conversion, and file locations within `public/`.
 
 ### API Server (`artifacts/api-server`)
-- Express 5 backend
-- Serves health endpoint at `/api/healthz`
+- Express 5 backend (pino-http logger, CORS, JSON body parser)
+- Mounted at `/api` via the shared proxy
+- Routes:
+  - `GET /api/healthz` — liveness probe
+  - `POST/GET/DELETE /api/savegame/:sessionId` — Grudge Nexus cloud saves (Replit App Storage / GCS)
+  - `/api/assets/*` — **Asset Bridge** unifying Replit App Storage (GCS) + Cloudflare R2 + Cloudflare D1 (catalog)
+
+#### Asset Bridge (`src/lib/{r2Storage,d1Client,assetBridge,assetCatalogSchema}.ts`)
+- **R2 client** uses the AWS S3 SDK against `https://{CF_ACCOUNT_ID}.r2.cloudflarestorage.com` (the standard R2 S3 API, **not** the public custom domain). Two known buckets: `R2_BUCKET_ASSETS` (public/CDN, e.g. `grudge-assets`) and `R2_BUCKET_OBJECTSTORE` (internal, e.g. `objectstore-assets`).
+- **D1 client** posts to `https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT_ID}/d1/database/{CLOUDFLARE_D1_OBJECTSTORE_ID}/query` with a Bearer token (`CLOUDFLARE_USER_API`).
+  - **Token must have `Account → D1: Edit` scope** — a User-only token returns 403 `7403`.
+  - When unavailable, the bridge degrades gracefully: storage-only endpoints (R2/GCS list, presigned PUT, diff, sync) keep working; catalog endpoints (`GET /assets`, tag, complete, delete) return HTTP 503.
+- **Bridge service** (`assetBridge.ts`) wraps both stores with: `listGcs`, `listR2`, `diff`, `mirrorGcsToR2`, plus catalog helpers (`catalogUpsert`, `catalogTag`, `catalogList`, `catalogGet`, `catalogDelete`).
+- **D1 schema** (`assetCatalogSchema.ts`): `assets` (one row per logical path, source ∈ gcs|r2|both), `asset_tags` (M2M), `bridge_events` (audit log). Schema is bootstrapped on api-server boot via `ensureCatalog()` — idempotent.
+- **Endpoints**:
+  - `GET  /api/assets/bridge/status` — health for R2 + GCS + D1 + bucket names
+  - `POST /api/assets/bridge/ensure-catalog` — retry D1 schema bootstrap after token fix
+  - `GET  /api/assets/storage/r2/buckets` — known R2 bucket names
+  - `GET  /api/assets/storage/r2?bucket=assets|objectstore&prefix=&cursor=&limit=` — paginated R2 list (each entry includes a `url` from the public CDN)
+  - `GET  /api/assets/storage/gcs?prefix=&limit=` — Replit App Storage list
+  - `POST /api/assets/bridge/diff   {prefix?, r2Bucket?}` — what's only in GCS / R2 / mismatched
+  - `POST /api/assets/bridge/sync   {prefix?, r2Bucket?, maxObjects?, skipIfPresent?, dryRun?}` — mirror GCS→R2 (and catalog)
+  - `POST /api/assets/upload        {key, contentType?, bucket?, ttlSeconds?}` → presigned R2 PUT URL + catalog placeholder
+  - `POST /api/assets/upload/complete {id, sha256?, tags?[]}` — finalize catalog row from R2 HEAD
+  - `GET  /api/assets?source=&tag=&q=&limit=&offset=` — catalog search
+  - `GET  /api/assets/:id` — single row + 5-min presigned GET
+  - `PUT  /api/assets/:id/tags  {add?[], remove?[]}` — tag management
+  - `DELETE /api/assets/:id?from=both|gcs|r2`
 
 ## Key Commands
 

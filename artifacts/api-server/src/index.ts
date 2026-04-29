@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { ensureCatalog } from "./lib/assetBridge";
 
 const rawPort = process.env["PORT"];
 
@@ -22,4 +23,9 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
+
+  // Probe D1 + ensure catalog schema in the background — never blocks boot.
+  ensureCatalog(logger).catch((e) => {
+    logger.error({ err: e }, "ensureCatalog threw unexpectedly");
+  });
 });
