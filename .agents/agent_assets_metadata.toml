@@ -209,3 +209,45 @@ id = "nFrcwfASF9XR3Xx8juqoz"
 uri = "file://attached_assets/exports/male_survivor_1_tpose.zip"
 type = "unspecified"
 title = "male_survivor_1_tpose.obj (zipped) — ready for Mixamo upload"
+
+[[outputs]]
+id = "oXG2_DexxdFKRzq4tuZlJ"
+uri = "file://attached_assets/exports/screenshots/01_login.jpg"
+type = "image"
+title = "01 — Login (Sign in / Guest)"
+
+[[outputs]]
+id = "HL8VNfo8_SzOxAtxaFFPH"
+uri = "file://attached_assets/exports/screenshots/02_creation_identity.jpg"
+type = "image"
+title = "02 — Creation · Identity (name, gender, body, gear)"
+
+[[outputs]]
+id = "KgOnuGEaUnIGInTxtw54u"
+uri = "file://attached_assets/exports/screenshots/03_creation_looks.jpg"
+type = "image"
+title = "03 — Creation · Looks (face, height, build, skin/hair/eye color)"
+
+[[outputs]]
+id = "tyeIiFeYzio2cF0Up4cd8"
+uri = "file://attached_assets/exports/screenshots/04_creation_hair.jpg"
+type = "image"
+title = "04 — Creation · Hair (18 styles)"
+
+[[outputs]]
+id = "ifGfv0PgqRjlC1fCfSRYk"
+uri = "file://attached_assets/exports/screenshots/05_creation_outfit.jpg"
+type = "image"
+title = "05 — Creation · Outfit (12 outfits)"
+
+[[outputs]]
+id = "gyM8KHz0nAMulLJ8vjxEP"
+uri = "file://attached_assets/exports/screenshots/06_creation_stats.jpg"
+type = "image"
+title = "06 — Creation · Stats (8 grudge stats + radar + biometrics)"
+
+[[outputs]]
+id = "evUz2EA0XcTiGMcwHBntE"
+uri = "file://attached_assets/exports/screenshots/07_creation_origin.jpg"
+type = "image"
+title = "07 — Creation · Origin (background classes)"
