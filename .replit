@@ -52,4 +52,4 @@ defaultBucketID = "replit-objstore-a684c1c0-30ab-401f-954a-a1b409c48c73"
 [userenv]
 
 [userenv.shared]
-VITE_ADMIN_TOKEN = "280a8d2d1de65382a722a9c7836e60e56e414b942b8fa9b0"
+VITE_ADMIN_TOKEN = "7f7206bc358687a52d4fb364d6c0dd944a65b7e2881d4f01bfa7a461ca9810d8"
