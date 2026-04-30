@@ -307,7 +307,7 @@ export async function catalogTag(id: string, addTags: string[] = [], removeTags:
   await D1.exec(`UPDATE gn_assets SET updated_at = ? WHERE id = ?`, [Date.now(), id]);
 }
 
-export async function catalogList(filter: { source?: string; tag?: string; q?: string; limit?: number; offset?: number } = {}): Promise<{
+export async function catalogList(filter: { source?: string; tag?: string; q?: string; ext?: string[]; limit?: number; offset?: number } = {}): Promise<{
   rows: Array<BridgeAssetRow & { tags: string[] }>;
   total: number;
 }> {
@@ -316,6 +316,11 @@ export async function catalogList(filter: { source?: string; tag?: string; q?: s
   const params: unknown[] = [];
   if (filter.source) { where.push(`a.source = ?`); params.push(filter.source); }
   if (filter.q) { where.push(`a.path LIKE ?`); params.push(`%${filter.q}%`); }
+  if (filter.ext && filter.ext.length > 0) {
+    const clauses = filter.ext.map(() => `a.path LIKE ?`).join(' OR ');
+    where.push(`(${clauses})`);
+    for (const e of filter.ext) params.push(`%.${e.toLowerCase()}`);
+  }
   if (filter.tag) {
     where.push(`a.id IN (SELECT asset_id FROM gn_asset_tags WHERE tag = ?)`);
     params.push(filter.tag);

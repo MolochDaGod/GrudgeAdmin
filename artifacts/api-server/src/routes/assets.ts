@@ -260,6 +260,7 @@ const listQuery = z.object({
   source: z.enum(['gcs', 'r2', 'both']).optional(),
   tag:    z.string().optional(),
   q:      z.string().optional(),
+  ext:    z.string().optional(), // comma-separated extensions e.g. "glb,gltf,fbx"
   limit:  z.coerce.number().int().min(1).max(500).optional().default(50),
   offset: z.coerce.number().int().min(0).optional().default(0),
 });
@@ -272,6 +273,7 @@ const listQuery = z.object({
 async function listFromStorage(opts: {
   source: 'gcs' | 'r2' | 'both';
   q?: string;
+  ext?: string[];
   limit: number;
   offset: number;
 }): Promise<{ rows: unknown[]; total: number; storageOnly: true }> {
@@ -359,6 +361,10 @@ async function listFromStorage(opts: {
   const q = opts.q?.trim().toLowerCase();
   let merged = Array.from(byKey.values());
   if (q) merged = merged.filter(m => m.key.toLowerCase().includes(q));
+  if (opts.ext && opts.ext.length > 0) {
+    const exts = opts.ext.map(e => `.${e.toLowerCase()}`);
+    merged = merged.filter(m => exts.some(e => m.key.toLowerCase().endsWith(e)));
+  }
   // Stable, useful default sort: most recently updated first.
   merged.sort((a, b) => {
     const at = (a.r2Updated || a.gcsUpdated || '');
@@ -473,11 +479,14 @@ router.get('/assets/public-catalog', async (req, res) => {
 router.get('/assets', async (req, res) => {
   const parsed = listQuery.safeParse(req.query);
   if (!parsed.success) return bad(res, parsed.error.message);
+  const extList = parsed.data.ext
+    ? parsed.data.ext.split(',').map(e => e.trim().toLowerCase()).filter(Boolean)
+    : undefined;
   // When the D1 catalog is up, use it (richer metadata + tags). Otherwise fall
   // back to listing R2 + GCS directly so the admin still has something to show.
   if (catalogState().available) {
     try {
-      const out = await catalogList(parsed.data);
+      const out = await catalogList({ ...parsed.data, ext: extList });
       return res.json(out);
     } catch (e) {
       req.log.error({ err: e }, '[assets] catalog list failed');
@@ -488,6 +497,7 @@ router.get('/assets', async (req, res) => {
     const out = await listFromStorage({
       source: parsed.data.source ?? 'both',
       q: parsed.data.q,
+      ext: extList,
       limit: parsed.data.limit,
       offset: parsed.data.offset,
     });

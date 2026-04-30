@@ -7,7 +7,6 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -100,7 +99,16 @@ function InfraDot({ ok }: { ok: boolean | null }) {
   );
 }
 
-type FilterKind = "all" | "model" | "image" | "other";
+type MacroCat = "all" | "3d" | "2d" | "vfx" | "sound" | "topdown";
+
+const MACRO_CATS: { id: MacroCat; label: string; icon: string; ext?: string; q?: string }[] = [
+  { id: "all",     label: "All",      icon: "⬡" },
+  { id: "3d",      label: "3D",       icon: "▲", ext: "glb,gltf,fbx,obj,dae" },
+  { id: "2d",      label: "2D",       icon: "◉", ext: "png,jpg,jpeg,webp,gif,svg,avif,bmp" },
+  { id: "vfx",     label: "VFX",      icon: "✦", q: "vfx" },
+  { id: "sound",   label: "Sound",    icon: "♪", ext: "mp3,wav,ogg,flac,m4a" },
+  { id: "topdown", label: "Top-Down", icon: "⊞", q: "groundrts" },
+];
 
 /* ══════════════════════════════════════════════════════════════════
    Page
@@ -122,7 +130,7 @@ export function AssetsPage() {
   /* filters */
   const [search, setSearch] = useState("");
   const [source, setSource] = useState<"all" | "gcs" | "r2">("all");
-  const [kindFilter, setKindFilter] = useState<FilterKind>("all");
+  const [macro, setMacro]   = useState<MacroCat>("all");
 
   /* selection */
   const [selected, setSelected] = useState<AssetRow | null>(null);
@@ -160,12 +168,18 @@ export function AssetsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const refresh = useCallback(async (): Promise<void> => {
+  const refresh = useCallback(async (overrideMacro?: MacroCat): Promise<void> => {
     setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams({ limit: "200" });
-      if (search) params.set("q", search);
+      const activeMacro = overrideMacro ?? macro;
+      const params = new URLSearchParams({ limit: "500" });
+      const cat = MACRO_CATS.find(c => c.id === activeMacro);
+      // Macro category provides server-side extension or path filter.
+      if (cat?.ext) params.set("ext", cat.ext);
+      // User search overrides macro q; macro q only applies when user isn't typing.
+      if (search)       params.set("q", search);
+      else if (cat?.q)  params.set("q", cat.q);
       if (source !== "all") params.set("source", source);
       const data = await apiFetch<ListResponse>(`/assets?${params.toString()}`);
       setRows(data.rows ?? []);
@@ -175,18 +189,10 @@ export function AssetsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, source]);
+  }, [search, source, macro]);
 
-  /* ── filtered list (client-side kind filter) ── */
-  const filtered = useMemo<AssetRow[]>(() => {
-    if (kindFilter === "all") return rows;
-    return rows.filter((r) => {
-      const ext = extOf(r.path);
-      if (kindFilter === "model") return MODEL_EXTS.has(ext);
-      if (kindFilter === "image") return IMAGE_EXTS.has(ext);
-      return !MODEL_EXTS.has(ext) && !IMAGE_EXTS.has(ext);
-    });
-  }, [rows, kindFilter]);
+  /* filtering is server-side; rows is already the filtered set */
+  const filtered = rows;
 
   /* ── upload ── */
   async function handleUpload(): Promise<void> {
@@ -313,8 +319,30 @@ export function AssetsPage() {
           </div>
         </div>
 
+        {/* Macro category pills */}
+        <div className="flex gap-1 overflow-x-auto px-3 py-2 shrink-0 border-b border-gs-border scrollbar-none">
+          {MACRO_CATS.map((cat) => {
+            const active = macro === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => { setMacro(cat.id); void refresh(cat.id); }}
+                className={`flex items-center gap-1 whitespace-nowrap rounded px-2.5 py-1 text-[9px] font-heading uppercase tracking-widest transition-all shrink-0 ${
+                  active
+                    ? "bg-gs-gold text-black shadow-[0_0_8px_rgba(212,175,55,0.4)]"
+                    : "border border-gs-border text-gs-dim hover:border-gs-gold-dim hover:text-gs-parch"
+                }`}
+              >
+                <span>{cat.icon}</span>
+                <span>{cat.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Filters */}
-        <div className="flex flex-col gap-1.5 border-b border-gs-border px-3 py-2.5 shrink-0">
+        <div className="flex flex-col gap-1.5 border-b border-gs-border px-3 py-2 shrink-0">
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -322,21 +350,15 @@ export function AssetsPage() {
             placeholder="Search path…"
             className={`${inputCls} w-full`}
           />
-          <div className="flex gap-1.5">
-            <select value={source} onChange={(e) => setSource(e.target.value as "all"|"gcs"|"r2")}
-              className={`${inputCls} flex-1 text-[10px]`}>
-              <option value="all">All sources</option>
-              <option value="r2">R2 only</option>
-              <option value="gcs">GCS only</option>
-            </select>
-            <select value={kindFilter} onChange={(e) => setKindFilter(e.target.value as FilterKind)}
-              className={`${inputCls} flex-1 text-[10px]`}>
-              <option value="all">All types</option>
-              <option value="model">3-D models</option>
-              <option value="image">Images</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
+          <select value={source} onChange={(e) => {
+              setSource(e.target.value as "all"|"gcs"|"r2");
+              void refresh();
+            }}
+            className={`${inputCls} w-full text-[10px]`}>
+            <option value="all">All sources</option>
+            <option value="r2">R2 only</option>
+            <option value="gcs">GCS only</option>
+          </select>
         </div>
 
         {/* Upload — admin only */}
