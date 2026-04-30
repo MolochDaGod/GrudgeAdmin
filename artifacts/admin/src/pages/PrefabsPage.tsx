@@ -9,6 +9,7 @@ import {
   type PrefabKind,
   type UpsertPrefabRequest,
 } from "@workspace/api-client-react";
+import { AssetViewerModal } from "../components/AssetViewerModal";
 
 const KINDS: PrefabKind[] = [
   "monster",
@@ -105,6 +106,7 @@ export function PrefabsPage() {
   const [mode, setMode] = useState<"create" | "edit">("create");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ url: string; filename: string } | null>(null);
 
   const listParams = {
     ...(kindFilter !== "all" && { kind: kindFilter }),
@@ -382,24 +384,56 @@ export function PrefabsPage() {
               />
             </Field>
             <Field label="Model path">
-              <input
-                value={editor.modelPath}
-                onChange={(e) =>
-                  setEditor((s) => ({ ...s, modelPath: e.target.value }))
-                }
-                placeholder="models/monster/monster_clown/model.glb"
-                className={inputCls}
-              />
+              <div className="flex gap-2">
+                <input
+                  value={editor.modelPath}
+                  onChange={(e) =>
+                    setEditor((s) => ({ ...s, modelPath: e.target.value }))
+                  }
+                  placeholder="models/monster/monster_clown/model.glb"
+                  className={inputCls}
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    editor.modelPath.trim() &&
+                    setPreview({
+                      url: `/api/assets/public/${editor.modelPath.trim()}`,
+                      filename: editor.modelPath.trim(),
+                    })
+                  }
+                  disabled={!editor.modelPath.trim()}
+                  className="rounded border border-zinc-700 px-2 py-1 text-xs text-zinc-200 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Preview
+                </button>
+              </div>
             </Field>
             <Field label="Texture path">
-              <input
-                value={editor.texturePath}
-                onChange={(e) =>
-                  setEditor((s) => ({ ...s, texturePath: e.target.value }))
-                }
-                placeholder="textures/monster_clown/diffuse.png"
-                className={inputCls}
-              />
+              <div className="flex gap-2">
+                <input
+                  value={editor.texturePath}
+                  onChange={(e) =>
+                    setEditor((s) => ({ ...s, texturePath: e.target.value }))
+                  }
+                  placeholder="textures/monster_clown/diffuse.png"
+                  className={inputCls}
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    editor.texturePath.trim() &&
+                    setPreview({
+                      url: `/api/assets/public/${editor.texturePath.trim()}`,
+                      filename: editor.texturePath.trim(),
+                    })
+                  }
+                  disabled={!editor.texturePath.trim()}
+                  className="rounded border border-zinc-700 px-2 py-1 text-xs text-zinc-200 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Preview
+                </button>
+              </div>
             </Field>
             <Field label="Tags (comma-separated)" wide>
               <input
@@ -452,6 +486,15 @@ export function PrefabsPage() {
           </div>
         </div>
       </section>
+
+      {preview ? (
+        <AssetViewerModal
+          url={preview.url}
+          filename={preview.filename}
+          title={preview.filename}
+          onClose={() => setPreview(null)}
+        />
+      ) : null}
     </div>
   );
 }

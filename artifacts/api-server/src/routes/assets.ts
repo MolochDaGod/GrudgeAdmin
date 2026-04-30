@@ -96,9 +96,99 @@ router.post('/assets/bridge/ensure-catalog', requireAdmin, async (req, res) => {
   res.json(state);
 });
 
+// Backfill catalog from storage: scan R2 (assets + objectstore) + GCS and
+// upsert a row for each key. Idempotent. Optional `prefix` narrows the scan.
+router.post('/assets/bridge/backfill', requireAdmin, async (req, res) => {
+  if (!catalogState().available) {
+    return bad(res, 'D1 catalog unavailable', 503);
+  }
+  const prefix = typeof req.body?.prefix === 'string' && req.body.prefix.length > 0
+    ? String(req.body.prefix)
+    : undefined;
+  const cap = Math.min(50_000, Number(req.body?.cap) || 25_000);
+  try {
+    const r2AssetsBucket = R2.buckets.assets();
+    const r2ObjBucket    = R2.buckets.objectstore();
+    const scanWarnings: string[] = [];
+    const safeList = async <T>(label: string, p: Promise<T[]>): Promise<T[]> => {
+      try { return await p; }
+      catch (e) {
+        scanWarnings.push(`${label}: ${(e as Error).message}`);
+        return [];
+      }
+    };
+    const [r2A, r2O, gcsList] = await Promise.all([
+      safeList('r2-assets',     listR2(prefix, r2AssetsBucket, cap)),
+      safeList('r2-objectstore', listR2(prefix, r2ObjBucket,   cap)),
+      safeList('gcs',           listGcs(prefix, cap)),
+    ]);
+    type Acc = {
+      gcsKey?:    string; gcsBucket?: string;
+      r2Key?:     string; r2Bucket?:  string;
+      sizeBytes?: number; contentType?: string;
+    };
+    const byKey = new Map<string, Acc>();
+    for (const e of r2A) {
+      const cur = byKey.get(e.key) ?? {};
+      cur.r2Key = e.key; cur.r2Bucket = r2AssetsBucket;
+      cur.sizeBytes = cur.sizeBytes ?? e.size;
+      cur.contentType = cur.contentType ?? e.contentType;
+      byKey.set(e.key, cur);
+    }
+    for (const e of r2O) {
+      const cur = byKey.get(e.key) ?? {};
+      if (!cur.r2Key) { cur.r2Key = e.key; cur.r2Bucket = r2ObjBucket; }
+      cur.sizeBytes = cur.sizeBytes ?? e.size;
+      cur.contentType = cur.contentType ?? e.contentType;
+      byKey.set(e.key, cur);
+    }
+    for (const e of gcsList) {
+      const cur = byKey.get(e.key) ?? {};
+      cur.gcsKey = e.key; cur.gcsBucket = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID ?? undefined;
+      cur.sizeBytes = cur.sizeBytes ?? e.size;
+      cur.contentType = cur.contentType ?? e.contentType;
+      byKey.set(e.key, cur);
+    }
+    let ok = 0; let failed = 0;
+    const failures: Array<{ path: string; error: string }> = [];
+    for (const [path, v] of byKey) {
+      try {
+        const result = await catalogUpsert({
+          path,
+          gcsBucket: v.gcsBucket ?? null,
+          gcsKey:    v.gcsKey ?? null,
+          r2Bucket:  v.r2Bucket ?? null,
+          r2Key:     v.r2Key ?? null,
+          contentType: v.contentType ?? null,
+          sizeBytes:   v.sizeBytes ?? null,
+          publicUrl:   v.r2Key ? R2.publicUrlFor(v.r2Key) : null,
+        });
+        if (result.ok) ok++;
+        else { failed++; failures.push({ path, error: result.reason ?? 'unknown' }); }
+      } catch (err) {
+        failed++;
+        const msg = (err as Error).message ?? String(err);
+        failures.push({ path, error: msg });
+        req.log.warn({ path, err: msg }, '[assets] backfill upsert failed');
+      }
+    }
+    res.json({
+      scanned: byKey.size,
+      upserted: ok,
+      failed,
+      // Cap the failure list so a fully-broken backfill doesn't return MBs of JSON.
+      failures: failures.slice(0, 25),
+      scanWarnings,
+    });
+  } catch (e) {
+    req.log.error({ err: e }, '[assets] backfill failed');
+    bad(res, (e as Error).message, 500);
+  }
+});
+
 // ── raw storage listings (don't require D1) ──────────────────────────────────
 
-router.get('/assets/storage/r2/buckets', (_req, res) => {
+router.get('/assets/storage/r2/buckets', requireAdmin, (_req, res) => {
   res.json({
     buckets: {
       assets:      tryEnv(() => R2.buckets.assets()),
@@ -114,7 +204,7 @@ const r2ListQuery = z.object({
   limit:  z.coerce.number().int().min(1).max(1000).optional().default(100),
 });
 
-router.get('/assets/storage/r2', async (req, res) => {
+router.get('/assets/storage/r2', requireAdmin, async (req, res) => {
   const parsed = r2ListQuery.safeParse(req.query);
   if (!parsed.success) return bad(res, parsed.error.message);
   const { bucket, prefix, cursor, limit } = parsed.data;
@@ -142,7 +232,7 @@ const gcsListQuery = z.object({
   limit:  z.coerce.number().int().min(1).max(1000).optional().default(100),
 });
 
-router.get('/assets/storage/gcs', async (req, res) => {
+router.get('/assets/storage/gcs', requireAdmin, async (req, res) => {
   const parsed = gcsListQuery.safeParse(req.query);
   if (!parsed.success) return bad(res, parsed.error.message);
   try {
@@ -301,7 +391,7 @@ async function listFromStorage(opts: {
   return { rows, total, storageOnly: true };
 }
 
-router.get('/assets', async (req, res) => {
+router.get('/assets', requireAdmin, async (req, res) => {
   const parsed = listQuery.safeParse(req.query);
   if (!parsed.success) return bad(res, parsed.error.message);
   // When the D1 catalog is up, use it (richer metadata + tags). Otherwise fall
@@ -329,7 +419,7 @@ router.get('/assets', async (req, res) => {
   }
 });
 
-router.get('/assets/:id', async (req, res) => {
+router.get('/assets/:id', requireAdmin, async (req, res) => {
   const id = String(req.params.id);
   if (catalogState().available) {
     try {

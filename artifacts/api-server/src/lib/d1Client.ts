@@ -10,7 +10,8 @@
  * Required env:
  *   CF_ACCOUNT_ID                   – the account containing the D1 database
  *   CLOUDFLARE_D1_OBJECTSTORE_ID    – the D1 database UUID
- *   CLOUDFLARE_USER_API             – API token with "Account → D1: Edit" scope
+ *   CF_D1_API                       – preferred D1-scoped token (recommended)
+ *   CLOUDFLARE_USER_API             – fallback API token (must have D1: Edit)
  *
  * NOTE: A user-scoped token without "Account → D1: Edit" will return 403
  * with code 7403. We expose `available()` so callers can degrade gracefully
@@ -49,6 +50,18 @@ function endpoint(suffix: string): string {
   return `https://api.cloudflare.com/client/v4/accounts/${requireEnv('CF_ACCOUNT_ID')}/d1/database/${requireEnv('CLOUDFLARE_D1_OBJECTSTORE_ID')}${suffix}`;
 }
 
+/** Resolve which token to use for D1, in priority order. */
+function pickToken(): { token: string; source: string } {
+  const candidates: Array<{ name: string; value: string | undefined }> = [
+    { name: 'CF_D1_API',          value: process.env.CF_D1_API },
+    { name: 'CLOUDFLARE_USER_API', value: process.env.CLOUDFLARE_USER_API },
+  ];
+  for (const c of candidates) {
+    if (c.value && c.value.length > 0) return { token: c.value, source: c.name };
+  }
+  throw new Error('[d1Client] no D1 token found (set CF_D1_API or CLOUDFLARE_USER_API)');
+}
+
 interface CfApiEnvelope {
   success?: boolean;
   errors?:  Array<{ code?: number; message?: string }>;
@@ -56,10 +69,11 @@ interface CfApiEnvelope {
 }
 
 async function callD1<T>(suffix: string, body: unknown): Promise<T> {
+  const { token } = pickToken();
   const r = await fetch(endpoint(suffix), {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${requireEnv('CLOUDFLARE_USER_API')}`,
+      Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
@@ -78,15 +92,20 @@ async function callD1<T>(suffix: string, body: unknown): Promise<T> {
 
 export const D1 = {
   /** Quickly check whether the configured token can talk to D1. */
-  async available(): Promise<{ ok: true } | { ok: false; status: number; message: string; code?: number }> {
+  async available(): Promise<
+    | { ok: true; tokenSource: string }
+    | { ok: false; status: number; message: string; code?: number; tokenSource?: string }
+  > {
+    let tokenSource: string | undefined;
     try {
+      tokenSource = pickToken().source;
       await callD1<unknown>('/query', { sql: 'SELECT 1' });
-      return { ok: true };
+      return { ok: true, tokenSource };
     } catch (e) {
       if (e instanceof D1Error) {
-        return { ok: false, status: e.status, message: e.message, code: e.code };
+        return { ok: false, status: e.status, message: e.message, code: e.code, tokenSource };
       }
-      return { ok: false, status: 0, message: (e as Error).message };
+      return { ok: false, status: 0, message: (e as Error).message, tokenSource };
     }
   },
 

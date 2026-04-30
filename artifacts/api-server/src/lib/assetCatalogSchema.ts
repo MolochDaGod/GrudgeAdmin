@@ -17,7 +17,7 @@
 import { createHash } from 'crypto';
 
 export const SCHEMA_STATEMENTS: ReadonlyArray<string> = [
-  `CREATE TABLE IF NOT EXISTS assets (
+  `CREATE TABLE IF NOT EXISTS gn_assets (
     id            TEXT PRIMARY KEY,
     path          TEXT NOT NULL,
     source        TEXT NOT NULL CHECK (source IN ('gcs','r2','both')),
@@ -36,19 +36,19 @@ export const SCHEMA_STATEMENTS: ReadonlyArray<string> = [
     created_at    INTEGER NOT NULL,
     updated_at    INTEGER NOT NULL
   )`,
-  `CREATE INDEX IF NOT EXISTS idx_assets_path        ON assets(path)`,
-  `CREATE INDEX IF NOT EXISTS idx_assets_source      ON assets(source)`,
-  `CREATE INDEX IF NOT EXISTS idx_assets_content_type ON assets(content_type)`,
-  `CREATE INDEX IF NOT EXISTS idx_assets_updated_at  ON assets(updated_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_gn_assets_path ON gn_assets(path)`,
+  `CREATE INDEX IF NOT EXISTS idx_gn_assets_source ON gn_assets(source)`,
+  `CREATE INDEX IF NOT EXISTS idx_gn_assets_content_type ON gn_assets(content_type)`,
+  `CREATE INDEX IF NOT EXISTS idx_gn_assets_updated_at ON gn_assets(updated_at)`,
 
-  `CREATE TABLE IF NOT EXISTS asset_tags (
+  `CREATE TABLE IF NOT EXISTS gn_asset_tags (
     asset_id  TEXT NOT NULL,
     tag       TEXT NOT NULL,
     PRIMARY KEY (asset_id, tag)
   )`,
-  `CREATE INDEX IF NOT EXISTS idx_asset_tags_tag ON asset_tags(tag)`,
+  `CREATE INDEX IF NOT EXISTS idx_gn_asset_tags_tag ON gn_asset_tags(tag)`,
 
-  `CREATE TABLE IF NOT EXISTS bridge_events (
+  `CREATE TABLE IF NOT EXISTS gn_bridge_events (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     op          TEXT NOT NULL,
     asset_id    TEXT,
@@ -57,8 +57,8 @@ export const SCHEMA_STATEMENTS: ReadonlyArray<string> = [
     error       TEXT,
     occurred_at INTEGER NOT NULL
   )`,
-  `CREATE INDEX IF NOT EXISTS idx_bridge_events_op ON bridge_events(op)`,
-  `CREATE INDEX IF NOT EXISTS idx_bridge_events_occurred_at ON bridge_events(occurred_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_gn_bridge_events_op ON gn_bridge_events(op)`,
+  `CREATE INDEX IF NOT EXISTS idx_gn_bridge_events_occurred_at ON gn_bridge_events(occurred_at)`,
 ];
 
 /**

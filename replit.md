@@ -106,7 +106,10 @@ The project is structured as a pnpm workspace monorepo using Node.js 24 and Type
 - **R2 Client:** Uses AWS S3 SDK against Cloudflare R2 for public/CDN assets (`R2_BUCKET_ASSETS`) and internal object storage (`R2_BUCKET_OBJECTSTORE`).
 - **D1 Client:** Interacts with Cloudflare D1 for asset cataloging, requiring `Account → D1: Edit` scope. Graceful degradation if D1 is unavailable.
 - **Bridge Service:** Wraps GCS and R2 operations with `listGcs`, `listR2`, `diff`, `mirrorGcsToR2`, and catalog helpers (`catalogUpsert`, `catalogTag`, `catalogList`, `catalogGet`, `catalogDelete`).
-- **D1 Schema:** `assets`, `asset_tags`, `bridge_events`, bootstrapped on API server boot.
+- **D1 Schema:** `gn_assets`, `gn_asset_tags`, `gn_bridge_events` — the `gn_` prefix lets us coexist with other projects sharing the same D1 instance. Bootstrapped on API server boot. Token preference: `CF_D1_API` (purpose-built D1 token) is preferred over `CLOUDFLARE_USER_API` (which lacks `D1: Edit` in some envs).
+- **Backfill:** `POST /api/assets/bridge/backfill` (admin) scans both R2 buckets + GCS and upserts a catalog row per object. Idempotent; per-row errors are isolated; returns `{scanned, upserted, failed, failures, scanWarnings}`. Sequential D1 writes ~100ms each.
+- **Admin shell:** Multi-game admin console at `/admin/`. `Sidebar` is sectioned (`Admin → Dashboard`, `Grudge Nexus → Prefabs/Assets/Characters`, placeholder `+ Add game`). Old flat URLs (`/prefabs`, `/assets`, `/characters`) redirect to `/grudge/...`. `GET /api/admin/dashboard` powers the front page.
+- **Asset preview modal:** `AssetViewerModal` (admin/components) renders `.glb/.gltf` via three.js + GLTFLoader + OrbitControls; raster/SVG via `<img>`. Disposes geometries, materials, AND traversed textures on unmount.
 - **Public Assets:** `GET /api/assets/public/<key>` streams files from public GCS, with aggressive caching.
 
 ## External Dependencies

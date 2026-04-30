@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { adminFetch } from "../lib/adminFetch";
+import { AssetViewerModal } from "../components/AssetViewerModal";
 
 type AssetRow = {
   id: string;
@@ -66,6 +67,8 @@ export function AssetsPage() {
   const [uploadKey, setUploadKey] = useState("");
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+
+  const [previewing, setPreviewing] = useState<AssetRow | null>(null);
 
   async function refresh(): Promise<void> {
     setLoading(true);
@@ -351,13 +354,24 @@ export function AssetsPage() {
                     {fmtDate(row.updated_at)}
                   </td>
                   <td className="px-4 py-2 text-right">
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(row.id)}
-                      className="rounded border border-red-700 px-2 py-0.5 text-xs text-red-300 hover:bg-red-900/30"
-                    >
-                      Delete
-                    </button>
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewing(row)}
+                        disabled={!row.public_url}
+                        className="rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-200 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+                        title={row.public_url ? "Preview" : "No public URL"}
+                      >
+                        Preview
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(row.id)}
+                        className="rounded border border-red-700 px-2 py-0.5 text-xs text-red-300 hover:bg-red-900/30"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -365,6 +379,15 @@ export function AssetsPage() {
           </table>
         </div>
       </div>
+
+      {previewing && previewing.public_url ? (
+        <AssetViewerModal
+          url={previewing.public_url}
+          filename={previewing.path.split("/").pop() ?? previewing.path}
+          title={previewing.path}
+          onClose={() => setPreviewing(null)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { accountsRouter } from "./accounts";
 import { charactersRouter } from "./characters";
 import { prefabsRouter } from "./prefabs";
 import { spawnRulesRouter } from "./spawnRules";
+import { adminRouter } from "./admin";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use("/accounts", accountsRouter);
 router.use("/characters", charactersRouter);
 router.use("/prefabs", prefabsRouter);
 router.use("/spawn-rules", spawnRulesRouter);
+router.use("/admin", adminRouter);
 
 export default router;

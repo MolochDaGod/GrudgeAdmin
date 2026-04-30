@@ -268,20 +268,20 @@ export async function catalogUpsert(args: {
     /* fallback */              'r2';
 
   await D1.exec(
-    `INSERT INTO assets (id, path, source, gcs_bucket, gcs_key, r2_bucket, r2_key,
+    `INSERT INTO gn_assets (id, path, source, gcs_bucket, gcs_key, r2_bucket, r2_key,
                          content_type, size_bytes, sha256, public_url, metadata_json, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
        source        = excluded.source,
-       gcs_bucket    = COALESCE(excluded.gcs_bucket,   assets.gcs_bucket),
-       gcs_key       = COALESCE(excluded.gcs_key,      assets.gcs_key),
-       r2_bucket     = COALESCE(excluded.r2_bucket,    assets.r2_bucket),
-       r2_key        = COALESCE(excluded.r2_key,       assets.r2_key),
-       content_type  = COALESCE(excluded.content_type, assets.content_type),
-       size_bytes    = COALESCE(excluded.size_bytes,   assets.size_bytes),
-       sha256        = COALESCE(excluded.sha256,       assets.sha256),
-       public_url    = COALESCE(excluded.public_url,   assets.public_url),
-       metadata_json = COALESCE(excluded.metadata_json, assets.metadata_json),
+       gcs_bucket    = COALESCE(excluded.gcs_bucket,   gn_assets.gcs_bucket),
+       gcs_key       = COALESCE(excluded.gcs_key,      gn_assets.gcs_key),
+       r2_bucket     = COALESCE(excluded.r2_bucket,    gn_assets.r2_bucket),
+       r2_key        = COALESCE(excluded.r2_key,       gn_assets.r2_key),
+       content_type  = COALESCE(excluded.content_type, gn_assets.content_type),
+       size_bytes    = COALESCE(excluded.size_bytes,   gn_assets.size_bytes),
+       sha256        = COALESCE(excluded.sha256,       gn_assets.sha256),
+       public_url    = COALESCE(excluded.public_url,   gn_assets.public_url),
+       metadata_json = COALESCE(excluded.metadata_json, gn_assets.metadata_json),
        updated_at    = excluded.updated_at`,
     [
       id, args.path, source,
@@ -299,12 +299,12 @@ export async function catalogUpsert(args: {
 export async function catalogTag(id: string, addTags: string[] = [], removeTags: string[] = []): Promise<void> {
   if (!_catalog.available) throw new Error(`catalog unavailable: ${_catalog.reason}`);
   for (const t of addTags) {
-    await D1.exec(`INSERT OR IGNORE INTO asset_tags (asset_id, tag) VALUES (?, ?)`, [id, t]);
+    await D1.exec(`INSERT OR IGNORE INTO gn_asset_tags (asset_id, tag) VALUES (?, ?)`, [id, t]);
   }
   for (const t of removeTags) {
-    await D1.exec(`DELETE FROM asset_tags WHERE asset_id = ? AND tag = ?`, [id, t]);
+    await D1.exec(`DELETE FROM gn_asset_tags WHERE asset_id = ? AND tag = ?`, [id, t]);
   }
-  await D1.exec(`UPDATE assets SET updated_at = ? WHERE id = ?`, [Date.now(), id]);
+  await D1.exec(`UPDATE gn_assets SET updated_at = ? WHERE id = ?`, [Date.now(), id]);
 }
 
 export async function catalogList(filter: { source?: string; tag?: string; q?: string; limit?: number; offset?: number } = {}): Promise<{
@@ -317,7 +317,7 @@ export async function catalogList(filter: { source?: string; tag?: string; q?: s
   if (filter.source) { where.push(`a.source = ?`); params.push(filter.source); }
   if (filter.q) { where.push(`a.path LIKE ?`); params.push(`%${filter.q}%`); }
   if (filter.tag) {
-    where.push(`a.id IN (SELECT asset_id FROM asset_tags WHERE tag = ?)`);
+    where.push(`a.id IN (SELECT asset_id FROM gn_asset_tags WHERE tag = ?)`);
     params.push(filter.tag);
   }
   const wsql = where.length ? `WHERE ${where.join(' AND ')}` : '';
@@ -325,17 +325,17 @@ export async function catalogList(filter: { source?: string; tag?: string; q?: s
   const offset = Math.max(0, filter.offset ?? 0);
 
   const rowsRaw = await D1.rows<BridgeAssetRow>(
-    `SELECT * FROM assets a ${wsql} ORDER BY a.updated_at DESC LIMIT ? OFFSET ?`,
+    `SELECT * FROM gn_assets a ${wsql} ORDER BY a.updated_at DESC LIMIT ? OFFSET ?`,
     [...params, limit, offset],
   );
-  const totalRow = await D1.one<{ n: number }>(`SELECT COUNT(*) AS n FROM assets a ${wsql}`, params);
+  const totalRow = await D1.one<{ n: number }>(`SELECT COUNT(*) AS n FROM gn_assets a ${wsql}`, params);
 
   // Hydrate tags in a single batch query (avoids N+1).
   const tagsByAsset = new Map<string, string[]>();
   if (rowsRaw.length > 0) {
     const placeholders = rowsRaw.map(() => '?').join(',');
     const tagRows = await D1.rows<{ asset_id: string; tag: string }>(
-      `SELECT asset_id, tag FROM asset_tags WHERE asset_id IN (${placeholders}) ORDER BY tag`,
+      `SELECT asset_id, tag FROM gn_asset_tags WHERE asset_id IN (${placeholders}) ORDER BY tag`,
       rowsRaw.map(r => r.id),
     );
     for (const tr of tagRows) {
@@ -350,25 +350,25 @@ export async function catalogList(filter: { source?: string; tag?: string; q?: s
 
 export async function catalogGet(id: string): Promise<(BridgeAssetRow & { tags: string[] }) | null> {
   if (!_catalog.available) return null;
-  const row = await D1.one<BridgeAssetRow>(`SELECT * FROM assets WHERE id = ?`, [id]);
+  const row = await D1.one<BridgeAssetRow>(`SELECT * FROM gn_assets WHERE id = ?`, [id]);
   if (!row) return null;
   const tags = await D1.rows<{ tag: string }>(
-    `SELECT tag FROM asset_tags WHERE asset_id = ? ORDER BY tag`, [id],
+    `SELECT tag FROM gn_asset_tags WHERE asset_id = ? ORDER BY tag`, [id],
   );
   return { ...row, tags: tags.map(t => t.tag) };
 }
 
 export async function catalogDelete(id: string): Promise<void> {
   if (!_catalog.available) throw new Error(`catalog unavailable: ${_catalog.reason}`);
-  await D1.exec(`DELETE FROM asset_tags WHERE asset_id = ?`, [id]);
-  await D1.exec(`DELETE FROM assets WHERE id = ?`, [id]);
+  await D1.exec(`DELETE FROM gn_asset_tags WHERE asset_id = ?`, [id]);
+  await D1.exec(`DELETE FROM gn_assets WHERE id = ?`, [id]);
 }
 
 async function recordEvent(op: string, assetId: string | null, payload: unknown, ok: boolean, error?: string): Promise<void> {
   if (!_catalog.available) return;
   try {
     await D1.exec(
-      `INSERT INTO bridge_events (op, asset_id, payload, ok, error, occurred_at) VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO gn_bridge_events (op, asset_id, payload, ok, error, occurred_at) VALUES (?, ?, ?, ?, ?, ?)`,
       [op, assetId, JSON.stringify(payload), ok ? 1 : 0, error ?? null, Date.now()],
     );
   } catch {
