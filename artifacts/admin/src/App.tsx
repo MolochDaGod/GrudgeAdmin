@@ -1,16 +1,10 @@
 import { useEffect, useState } from "react";
-import { Switch, Route, Router as WouterRouter, Redirect } from "wouter";
+import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { TokenGate } from "./components/TokenGate";
+import { PuterLogin } from "./components/PuterLogin";
 import { Sidebar, MobileTopBar } from "./components/Sidebar";
 import { DashboardPage } from "./pages/DashboardPage";
-import { PrefabsPage } from "./pages/PrefabsPage";
-import { AssetsPage } from "./pages/AssetsPage";
-import { CharactersPage } from "./pages/CharactersPage";
-import {
-  getAdminToken,
-  subscribeAdminToken,
-} from "./lib/auth";
+import { getPuter } from "./lib/puter";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -18,44 +12,43 @@ const queryClient = new QueryClient({
   },
 });
 
-function useHasAdminToken(): boolean {
-  const [hasToken, setHasToken] = useState<boolean>(() => !!getAdminToken());
+function usePuterAuth() {
+  const [signedIn, setSignedIn] = useState<boolean>(false);
+  const [ready, setReady] = useState<boolean>(false);
+
   useEffect(() => {
-    const update = (): void => setHasToken(!!getAdminToken());
-    const offSubscribe = subscribeAdminToken(update);
-    const onStorage = (e: StorageEvent): void => {
-      if (e.key === "grudge_admin_token") update();
-    };
-    window.addEventListener("storage", onStorage);
-    return () => {
-      offSubscribe();
-      window.removeEventListener("storage", onStorage);
-    };
+    function check() {
+      try {
+        const puter = getPuter();
+        setSignedIn(puter.auth.isSignedIn());
+      } catch {
+        setSignedIn(false);
+      } finally {
+        setReady(true);
+      }
+    }
+    if (document.readyState === "complete") {
+      check();
+    } else {
+      window.addEventListener("load", check, { once: true });
+    }
   }, []);
-  return hasToken;
+
+  function onSignedIn() {
+    setSignedIn(true);
+  }
+
+  function onSignedOut() {
+    setSignedIn(false);
+  }
+
+  return { signedIn, ready, onSignedIn, onSignedOut };
 }
 
 function ShellRoutes() {
   return (
     <Switch>
       <Route path="/" component={DashboardPage} />
-
-      {/* Grudge Nexus game panel */}
-      <Route path="/grudge/prefabs" component={PrefabsPage} />
-      <Route path="/grudge/assets" component={AssetsPage} />
-      <Route path="/grudge/characters" component={CharactersPage} />
-
-      {/* Legacy redirects from the previous flat URL layout */}
-      <Route path="/prefabs">
-        <Redirect to="/grudge/prefabs" />
-      </Route>
-      <Route path="/assets">
-        <Redirect to="/grudge/assets" />
-      </Route>
-      <Route path="/characters">
-        <Redirect to="/grudge/characters" />
-      </Route>
-
       <Route>
         <div className="mx-auto max-w-3xl px-6 py-12 text-center text-zinc-400">
           <h1 className="text-2xl font-semibold text-zinc-100">Not found</h1>
@@ -67,22 +60,31 @@ function ShellRoutes() {
 }
 
 function App() {
-  const hasToken = useHasAdminToken();
+  const { signedIn, ready, onSignedIn, onSignedOut } = usePuterAuth();
+
+  if (!ready) {
+    return (
+      <div className="min-h-screen w-full flex items-center justify-center bg-zinc-950">
+        <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
+      </div>
+    );
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-        {hasToken ? (
+        {signedIn ? (
           <div className="flex min-h-screen bg-zinc-950 text-zinc-100">
-            <Sidebar />
+            <Sidebar onSignOut={onSignedOut} />
             <div className="flex min-w-0 flex-1 flex-col">
-              <MobileTopBar />
+              <MobileTopBar onSignOut={onSignedOut} />
               <main className="flex-1">
                 <ShellRoutes />
               </main>
             </div>
           </div>
         ) : (
-          <TokenGate />
+          <PuterLogin onSignedIn={onSignedIn} />
         )}
       </WouterRouter>
     </QueryClientProvider>

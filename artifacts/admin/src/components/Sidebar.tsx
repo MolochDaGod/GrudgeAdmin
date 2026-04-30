@@ -1,12 +1,11 @@
 import { Link, useLocation } from "wouter";
-import { clearAdminToken, notifyAdminTokenChanged } from "../lib/auth";
+import { getPuter } from "../lib/puter";
 
 type NavItem = { href: string; label: string };
 type NavSection = {
   id: string;
   title: string;
   items: NavItem[];
-  disabled?: boolean;
 };
 
 const SECTIONS: NavSection[] = [
@@ -15,15 +14,6 @@ const SECTIONS: NavSection[] = [
     title: "Admin",
     items: [{ href: "/", label: "Dashboard" }],
   },
-  {
-    id: "grudge",
-    title: "Grudge Nexus",
-    items: [
-      { href: "/grudge/prefabs", label: "Prefabs" },
-      { href: "/grudge/assets", label: "Assets" },
-      { href: "/grudge/characters", label: "Characters" },
-    ],
-  },
 ];
 
 function isActive(location: string, href: string): boolean {
@@ -31,12 +21,20 @@ function isActive(location: string, href: string): boolean {
   return location === href || location.startsWith(`${href}/`);
 }
 
-export function Sidebar() {
+interface SidebarProps {
+  onSignOut: () => void;
+}
+
+export function Sidebar({ onSignOut }: SidebarProps) {
   const [location] = useLocation();
 
-  function handleSignOut(): void {
-    clearAdminToken();
-    notifyAdminTokenChanged();
+  async function handleSignOut(): Promise<void> {
+    try {
+      await getPuter().auth.signOut();
+    } catch {
+      // sign out regardless
+    }
+    onSignOut();
   }
 
   return (
@@ -79,26 +77,13 @@ export function Sidebar() {
             </ul>
           </div>
         ))}
-
-        <div className="mb-6">
-          <div className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
-            Coming soon
-          </div>
-          <button
-            type="button"
-            disabled
-            className="w-full cursor-not-allowed rounded-md border border-dashed border-zinc-800 px-3 py-1.5 text-left text-sm text-zinc-600"
-          >
-            + Add game
-          </button>
-        </div>
       </nav>
 
       <div className="border-t border-zinc-800 px-5 py-3">
         <button
           type="button"
           onClick={handleSignOut}
-          className="w-full text-left text-xs text-zinc-500 hover:text-zinc-300"
+          className="w-full text-left text-xs text-zinc-500 hover:text-zinc-300 transition"
         >
           Sign out
         </button>
@@ -107,13 +92,23 @@ export function Sidebar() {
   );
 }
 
-/**
- * Mobile top bar — shown on screens smaller than `lg` since the Sidebar is
- * desktop-only. Keeps a minimal nav so the admin remains usable on a phone.
- */
-export function MobileTopBar() {
+interface MobileTopBarProps {
+  onSignOut: () => void;
+}
+
+export function MobileTopBar({ onSignOut }: MobileTopBarProps) {
   const [location] = useLocation();
   const flatItems: NavItem[] = SECTIONS.flatMap((s) => s.items);
+
+  async function handleSignOut(): Promise<void> {
+    try {
+      await getPuter().auth.signOut();
+    } catch {
+      // sign out regardless
+    }
+    onSignOut();
+  }
+
   return (
     <header className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950/95 px-4 py-2 backdrop-blur lg:hidden">
       <div className="flex items-center gap-2">
@@ -137,6 +132,13 @@ export function MobileTopBar() {
               </Link>
             );
           })}
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="whitespace-nowrap rounded-md px-2 py-1 text-xs text-zinc-500 hover:text-zinc-300 transition"
+          >
+            Sign out
+          </button>
         </nav>
       </div>
     </header>
