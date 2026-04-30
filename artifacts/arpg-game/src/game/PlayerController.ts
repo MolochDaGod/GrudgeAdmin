@@ -147,18 +147,35 @@ export class PlayerController {
         this.modelMixer = loaded.mixer;
         this.modelAnimations = loaded.animations;
 
+        // Auto-normalize the player model to a real-world human height
+        // regardless of the source units the artist exported in. The old
+        // Superhero base body shipped at ~1.8 m so a 1:1 scale worked, but
+        // the survivor and Quaternius body-type meshes export at much
+        // larger units (the survivor mesh measures ~17 m tall raw). Without
+        // normalization the player ends up as a 17-m giant in the world.
+        const PLAYER_TARGET_HEIGHT_M = 1.8;
         this.modelGroup.scale.setScalar(1.0);
-        // Plant feet at y=0 in playerGroup local space. The bbox-derived
-        // offset puts the model's lowest vertex on the ground instead of
-        // its hips (which is where Mixamo/FBX origins typically sit).
-        this.modelGroup.position.y = loaded.footOffsetY;
+        this.modelGroup.updateMatrixWorld(true);
+        const rawBox = new THREE.Box3().setFromObject(this.modelGroup);
+        const rawHeight = rawBox.max.y - rawBox.min.y;
+        const fitScale = (rawHeight > 0.01)
+          ? PLAYER_TARGET_HEIGHT_M / rawHeight
+          : 1.0;
+        this.modelGroup.scale.setScalar(fitScale);
+        // Recompute the foot offset *after* scaling so feet land exactly
+        // on y=0 in playerGroup local space. The precomputed offset from
+        // the AssetManager is in unscaled units and would mis-plant the
+        // model after we apply fitScale here.
+        this.modelGroup.updateMatrixWorld(true);
+        const scaledBox = new THREE.Box3().setFromObject(this.modelGroup);
+        this.modelGroup.position.y = -scaledBox.min.y;
         // One-time sanity log so we can see the actual rendered size of
         // the player model relative to the world (1 unit ≈ 1 metre).
         const bb = new THREE.Box3().setFromObject(this.modelGroup);
         const sz = new THREE.Vector3(); bb.getSize(sz);
         console.log(
           `[PlayerController] Model bbox: ${sz.x.toFixed(2)} × ${sz.y.toFixed(2)} × ${sz.z.toFixed(2)} m`,
-          `(footOffsetY=${loaded.footOffsetY.toFixed(2)})`,
+          `(rawHeight=${rawHeight.toFixed(2)} fitScale=${fitScale.toFixed(3)} footY=${this.modelGroup.position.y.toFixed(2)})`,
         );
         // Mixamo characters bind facing +Z, but our `getForwardDir`
         // returns -Z (camera-style "into the screen") at yaw=0. Without
