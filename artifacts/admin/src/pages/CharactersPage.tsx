@@ -51,7 +51,7 @@ export function CharactersPage() {
   const hasMore = search.data?.hasMore ?? false;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 px-6 py-6">
+    <div className="h-full overflow-y-auto"><div className="mx-auto max-w-5xl space-y-4 px-6 py-6">
       <div className="flex items-baseline justify-between mb-2">
         <h1 className="text-xl font-heading font-bold tracking-widest text-gs-parch">Characters</h1>
         {!isAdmin && <span className="text-[10px] text-gs-dim uppercase tracking-widest font-heading">Read-only view</span>}
@@ -167,6 +167,7 @@ export function CharactersPage() {
           ))}
         </div>
       )}
+    </div>
     </div>
   );
 }

@@ -57,7 +57,7 @@ export function DashboardPage() {
   });
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-8">
+    <div className="h-full overflow-y-auto"><div className="mx-auto max-w-7xl px-6 py-8">
       {/* Header */}
       <div className="flex items-start justify-between mb-8">
         <div>
@@ -168,6 +168,7 @@ export function DashboardPage() {
           </section>
         </>
       )}
+    </div>
     </div>
   );
 }

@@ -129,7 +129,7 @@ export function PrefabsPage() {
   }
 
   return (
-    <div className="mx-auto grid max-w-7xl grid-cols-12 gap-4 px-6 py-6">
+    <div className="h-full overflow-y-auto"><div className="mx-auto grid max-w-7xl grid-cols-12 gap-4 px-6 py-6">
       {/* List panel */}
       <aside className="col-span-12 md:col-span-4 lg:col-span-3">
         <div className="rounded-lg border border-gs-border bg-gs-card">
@@ -274,6 +274,7 @@ export function PrefabsPage() {
       </section>
 
       {preview && <AssetViewerModal url={preview.url} filename={preview.filename} title={preview.filename} onClose={() => setPreview(null)} />}
+    </div>
     </div>
   );
 }

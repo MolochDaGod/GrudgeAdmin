@@ -83,15 +83,15 @@ export function ContextMenu({ x, y, items, onClose, title }: ContextMenuProps) {
       ref={ref}
       role="menu"
       style={{ left: pos.left, top: pos.top }}
-      className="fixed z-50 min-w-[12rem] overflow-hidden rounded-md border border-zinc-700 bg-zinc-900/95 py-1 text-sm text-zinc-100 shadow-2xl backdrop-blur"
+      className="fixed z-50 min-w-[13rem] overflow-hidden rounded-md border border-gs-border bg-gs-panel/98 py-1 text-sm text-gs-text shadow-2xl backdrop-blur"
     >
       {title ? (
-        <div className="border-b border-zinc-800 px-3 py-1.5 text-xs uppercase tracking-wider text-zinc-500">
+        <div className="border-b border-gs-border px-3 py-1.5 text-[9px] font-heading uppercase tracking-widest text-gs-silent">
           {title}
         </div>
       ) : null}
       {items.length === 0 ? (
-        <div className="px-3 py-2 text-xs text-zinc-500">No actions</div>
+        <div className="px-3 py-2 text-xs text-gs-silent">No actions</div>
       ) : (
         items.map((item, i) => (
           <button
@@ -104,17 +104,17 @@ export function ContextMenu({ x, y, items, onClose, title }: ContextMenuProps) {
               item.onSelect();
               onClose();
             }}
-            className={`block w-full px-3 py-1.5 text-left transition-colors ${
+            className={`block w-full px-3 py-1.5 text-left transition-colors text-[10px] font-heading tracking-wide ${
               item.disabled
-                ? "cursor-not-allowed text-zinc-600"
+                ? "cursor-not-allowed text-gs-silent"
                 : item.danger
-                  ? "text-red-300 hover:bg-red-900/40"
-                  : "text-zinc-100 hover:bg-zinc-800"
+                  ? "text-gs-red hover:bg-red-950/30"
+                  : "text-gs-parch hover:bg-gs-muted"
             }`}
           >
             <div>{item.label}</div>
             {item.hint ? (
-              <div className="mt-0.5 truncate text-[10px] text-zinc-500">
+              <div className="mt-0.5 truncate text-[9px] text-gs-silent font-code normal-case tracking-normal">
                 {item.hint}
               </div>
             ) : null}

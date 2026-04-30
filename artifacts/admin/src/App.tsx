@@ -37,11 +37,11 @@ function ShellRoutes() {
 
 function AppShell({ onSignOut }: { onSignOut: () => void }) {
   return (
-    <div className="flex min-h-screen bg-gs-bg text-gs-text">
+    <div className="flex h-screen overflow-hidden bg-gs-bg text-gs-text">
       <Sidebar onSignOut={onSignOut} />
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileTopBar onSignOut={onSignOut} />
-        <main className="flex-1">
+        <main className="min-h-0 flex-1 overflow-hidden">
           <ShellRoutes />
         </main>
       </div>
