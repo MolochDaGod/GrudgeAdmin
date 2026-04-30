@@ -6,7 +6,12 @@ import { sampleTerrainHeight } from './TerrainBuilder';
 import { groundY as groundFloor } from './GroundSampler';
 import { EnemyBrain, EnemyRole, CombatState } from './ai/EnemyBrain';
 
-const ENEMY_TYPE_KEYS = ENEMY_DEFS.map(d => d.key);
+/**
+ * Enemy defs/keys come from `assetManager.enemyDefs` after AssetManager.loadAll()
+ * resolves them from the PrefabRegistry (or the hardcoded fallback). Don't
+ * inline ENEMY_DEFS here — it would freeze the list at module-load time and
+ * skip any new monster prefabs the admin panel adds.
+ */
 
 /** Simple projectile fired by ranged enemies. */
 interface EnemyProjectile {
@@ -92,7 +97,8 @@ export class EnemyManager {
     const isRanged     = Math.random() < rangedChance;
     const role         = isRanged ? EnemyRole.RANGED : EnemyRole.MELEE;
 
-    const enemyTypeKey = ENEMY_TYPE_KEYS[Math.floor(Math.random() * ENEMY_TYPE_KEYS.length)];
+    const defs = this.assetManager?.enemyDefs ?? ENEMY_DEFS;
+    const enemyTypeKey = defs[Math.floor(Math.random() * defs.length)].key;
     const group        = new THREE.Group();
     group.position.set(x, y, z);
 
@@ -400,7 +406,7 @@ export class EnemyManager {
   // ── Enemy mesh builders ────────────────────────────────────────────────────
 
   private buildProceduralEnemy(group: THREE.Group, typeKey: string, isRanged: boolean) {
-    const def       = ENEMY_DEFS.find(d => d.key === typeKey);
+    const def       = (this.assetManager?.enemyDefs ?? ENEMY_DEFS).find(d => d.key === typeKey);
     const bodyColor = def?.color ?? 0x2d5a1b;
     const accentCol = isRanged ? 0x0055ff : bodyColor;
 

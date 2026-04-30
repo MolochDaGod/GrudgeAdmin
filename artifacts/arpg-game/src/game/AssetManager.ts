@@ -4,6 +4,7 @@ import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { CharacterConfig, STARTING_MODEL, DEFAULT_CHARACTER_CONFIG } from './CharacterConfig';
+import { prefabRegistry, type Prefab } from './PrefabRegistry';
 
 /**
  * Compute the Y offset needed to plant a model's lowest point at y=0
@@ -65,6 +66,12 @@ export interface TextureLoadOpts {
   wrap?: THREE.Wrapping;
 }
 
+/**
+ * Hardcoded fallback enemy defs. Used when the PrefabRegistry can't reach the
+ * server AND has no localStorage cache (i.e. genuine cold start with no API).
+ * Prefer reading from `assetManager.enemyDefs` after `loadAll()` has run —
+ * it'll be the live server list when the API is up.
+ */
 export const ENEMY_DEFS: EnemyModelDef[] = [
   { key: 'clown',       fbxPath: '/models/enemies/clown/clown.fbx',             texturePath: '/models/enemies/clown/texture.png',       scale: 0.014, yOffset: 0, color: 0xe84060 },
   { key: 'doctor',      fbxPath: '/models/enemies/doctor/doctor.fbx',           texturePath: '/models/enemies/doctor/texture.png',      scale: 0.014, yOffset: 0, color: 0x80c0ff },
@@ -73,6 +80,24 @@ export const ENEMY_DEFS: EnemyModelDef[] = [
   { key: 'scarecrow',   fbxPath: '/models/enemies/scarecrow/scarecrow.fbx',     texturePath: '/models/enemies/scarecrow/texture.png',   scale: 0.014, yOffset: 0, color: 0xccaa44 },
   { key: 'seaexplorer', fbxPath: '/models/enemies/seaexplorer/seaexplorer.fbx', texturePath: '/models/enemies/seaexplorer/texture.png', scale: 0.014, yOffset: 0, color: 0x3377cc },
 ];
+
+/**
+ * Convert a monster prefab row into the legacy EnemyModelDef shape used by
+ * the loader/AI. Returns null when the prefab has no `data.legacyKey` (so we
+ * skip the 80 draft attached_assets monsters that aren't wired up yet).
+ */
+function prefabToEnemyDef(p: Prefab): EnemyModelDef | null {
+  const data = (p.data ?? {}) as { legacyKey?: string; tintColor?: number };
+  if (!data.legacyKey || !p.modelPath || !p.texturePath) return null;
+  return {
+    key: data.legacyKey,
+    fbxPath: p.modelPath,
+    texturePath: p.texturePath,
+    scale: p.scale,
+    yOffset: 0,
+    color: data.tintColor ?? 0xffffff,
+  };
+}
 
 /**
  * Centralized asset hub. Owns the only LoadingManager in the app.
@@ -95,6 +120,13 @@ export class AssetManager {
   enemyTemplates: Map<string, LoadedEnemyTemplate> = new Map();
   playerTemplate: LoadedPlayerTemplate | null = null;
   stylizedGunsTemplate: THREE.Group | null = null;
+
+  /**
+   * Resolved enemy defs for this run — populated by loadAll() from the
+   * PrefabRegistry, falling back to the hardcoded ENEMY_DEFS when the
+   * registry has nothing live.
+   */
+  enemyDefs: EnemyModelDef[] = ENEMY_DEFS;
 
   /** Generated IBL environment map (RoomEnvironment via PMREM). */
   envMap: THREE.Texture | null = null;
@@ -157,9 +189,24 @@ export class AssetManager {
   async loadAll(onProgress?: (fraction: number) => void, characterConfig: CharacterConfig = DEFAULT_CHARACTER_CONFIG): Promise<void> {
     this.onProgress = onProgress ? (f) => onProgress(f) : null;
 
+    // Pull live entity defs from the server before we start GPU loads. Falls
+    // back to hardcoded ENEMY_DEFS if both /api/prefabs and the local cache
+    // are unreachable.
+    await prefabRegistry.ensureLoaded();
+    const liveDefs = prefabRegistry
+      .getByKind('monster')
+      .filter((p) => !p.draft)
+      .map(prefabToEnemyDef)
+      .filter((d): d is EnemyModelDef => d !== null);
+    this.enemyDefs = liveDefs.length > 0 ? liveDefs : ENEMY_DEFS;
+    console.info(
+      `[AssetManager] using ${this.enemyDefs.length} enemy defs ` +
+        `(${liveDefs.length > 0 ? 'from registry' : 'hardcoded fallback'})`,
+    );
+
     const tasks: Promise<unknown>[] = [
       this.loadCharacterGLTF(characterConfig),
-      ...ENEMY_DEFS.map((def) => this.loadEnemyFBX(def)),
+      ...this.enemyDefs.map((def) => this.loadEnemyFBX(def)),
 
       // Horror floor pack
       this.loadTexture('floor_albedo',     '/textures/horror/floor_albedo.jpg',    { srgb: true,  repeat: 60 }),

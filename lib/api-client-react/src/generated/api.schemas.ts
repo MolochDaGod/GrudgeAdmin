@@ -8,3 +8,116 @@
 export interface HealthStatus {
   status: string;
 }
+
+export type PrefabKind = (typeof PrefabKind)[keyof typeof PrefabKind];
+
+export const PrefabKind = {
+  monster: "monster",
+  npc: "npc",
+  player_body: "player_body",
+  item: "item",
+  vfx: "vfx",
+  container: "container",
+  structure: "structure",
+} as const;
+
+export interface Account {
+  id: string;
+  grudgeId: string;
+  displayName?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpsertAccountRequest {
+  grudgeId: string;
+  displayName?: string | null;
+}
+
+export interface Character {
+  id: string;
+  accountId: string;
+  name: string;
+  config: unknown;
+  saveData?: unknown | null;
+  createdAt: string;
+  updatedAt: string;
+  lastPlayedAt?: string | null;
+}
+
+export interface CreateCharacterRequest {
+  accountId: string;
+  name: string;
+  config: unknown;
+}
+
+export interface UpdateCharacterRequest {
+  name?: string;
+  config?: unknown;
+  saveData?: unknown;
+  touchLastPlayed?: boolean;
+}
+
+export interface Prefab {
+  id: string;
+  kind: PrefabKind;
+  name: string;
+  description?: string | null;
+  modelPath?: string | null;
+  texturePath?: string | null;
+  scale: number;
+  data: unknown;
+  tags: string[];
+  draft: boolean;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpsertPrefabRequest {
+  id: string;
+  kind: PrefabKind;
+  name: string;
+  description?: string | null;
+  modelPath?: string | null;
+  texturePath?: string | null;
+  scale?: number;
+  data?: unknown;
+  tags?: string[];
+  draft?: boolean;
+}
+
+export interface SpawnRule {
+  id: string;
+  prefabId: string;
+  biome?: string | null;
+  minDistance: number;
+  maxDistance: number;
+  minWave: number;
+  weight: number;
+  enabled: boolean;
+  createdAt: string;
+}
+
+export interface CreateSpawnRuleRequest {
+  prefabId: string;
+  biome?: string | null;
+  minDistance?: number;
+  maxDistance?: number;
+  minWave?: number;
+  weight?: number;
+  enabled?: boolean;
+}
+
+export type ListCharactersParams = {
+  accountId: string;
+};
+
+export type ListPrefabsParams = {
+  kind?: PrefabKind;
+  includeDrafts?: boolean;
+};
+
+export type ListSpawnRulesParams = {
+  prefabId?: string;
+};

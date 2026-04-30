@@ -1,17 +1,24 @@
 import { CharacterConfig } from './CharacterConfig';
+import { activeSuffix } from './activeCharacter';
 
 const STORAGE_KEY = 'grudge_nexus_character';
 
+/** Returns the per-character storage key, or the legacy unscoped key when no
+ *  character has been picked yet (preserves single-character pre-MMO saves). */
+function storageKey(): string {
+  return `${STORAGE_KEY}${activeSuffix()}`;
+}
+
 export function saveCharacter(config: CharacterConfig): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+    localStorage.setItem(storageKey(), JSON.stringify(config));
   } catch {
   }
 }
 
 export function loadCharacter(): CharacterConfig | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey());
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CharacterConfig;
     if (!parsed.name || !parsed.gender || !parsed.stats) return null;
@@ -38,7 +45,7 @@ export function loadCharacter(): CharacterConfig | null {
 
 export function clearCharacter(): void {
   try {
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(storageKey());
   } catch {
   }
 }

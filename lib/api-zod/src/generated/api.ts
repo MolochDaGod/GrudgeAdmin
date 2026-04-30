@@ -8,9 +8,276 @@
 import * as zod from "zod";
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
+});
+
+/**
+ * @summary Get-or-create an account by grudge id
+ */
+export const UpsertAccountBody = zod.object({
+  grudgeId: zod.string(),
+  displayName: zod.string().nullish(),
+});
+
+export const UpsertAccountResponse = zod.object({
+  id: zod.string().uuid(),
+  grudgeId: zod.string(),
+  displayName: zod.string().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+export const GetAccountByGrudgeIdParams = zod.object({
+  grudgeId: zod.coerce.string(),
+});
+
+export const GetAccountByGrudgeIdResponse = zod.object({
+  id: zod.string().uuid(),
+  grudgeId: zod.string(),
+  displayName: zod.string().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+export const ListCharactersQueryParams = zod.object({
+  accountId: zod.coerce.string().uuid(),
+});
+
+export const ListCharactersResponseItem = zod.object({
+  id: zod.string().uuid(),
+  accountId: zod.string().uuid(),
+  name: zod.string(),
+  config: zod.unknown(),
+  saveData: zod.unknown().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+  lastPlayedAt: zod.coerce.date().nullish(),
+});
+export const ListCharactersResponse = zod.array(ListCharactersResponseItem);
+
+export const CreateCharacterBody = zod.object({
+  accountId: zod.string().uuid(),
+  name: zod.string(),
+  config: zod.unknown(),
+});
+
+export const GetCharacterParams = zod.object({
+  id: zod.coerce.string().uuid(),
+});
+
+export const GetCharacterResponse = zod.object({
+  id: zod.string().uuid(),
+  accountId: zod.string().uuid(),
+  name: zod.string(),
+  config: zod.unknown(),
+  saveData: zod.unknown().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+  lastPlayedAt: zod.coerce.date().nullish(),
+});
+
+export const UpdateCharacterParams = zod.object({
+  id: zod.coerce.string().uuid(),
+});
+
+export const UpdateCharacterBody = zod.object({
+  name: zod.string().optional(),
+  config: zod.unknown().optional(),
+  saveData: zod.unknown().optional(),
+  touchLastPlayed: zod.boolean().optional(),
+});
+
+export const UpdateCharacterResponse = zod.object({
+  id: zod.string().uuid(),
+  accountId: zod.string().uuid(),
+  name: zod.string(),
+  config: zod.unknown(),
+  saveData: zod.unknown().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+  lastPlayedAt: zod.coerce.date().nullish(),
+});
+
+export const DeleteCharacterParams = zod.object({
+  id: zod.coerce.string().uuid(),
+});
+
+export const listPrefabsQueryIncludeDraftsDefault = false;
+
+export const ListPrefabsQueryParams = zod.object({
+  kind: zod
+    .enum([
+      "monster",
+      "npc",
+      "player_body",
+      "item",
+      "vfx",
+      "container",
+      "structure",
+    ])
+    .optional(),
+  includeDrafts: zod.coerce
+    .boolean()
+    .default(listPrefabsQueryIncludeDraftsDefault),
+});
+
+export const ListPrefabsResponseItem = zod.object({
+  id: zod.string(),
+  kind: zod.enum([
+    "monster",
+    "npc",
+    "player_body",
+    "item",
+    "vfx",
+    "container",
+    "structure",
+  ]),
+  name: zod.string(),
+  description: zod.string().nullish(),
+  modelPath: zod.string().nullish(),
+  texturePath: zod.string().nullish(),
+  scale: zod.number(),
+  data: zod.unknown(),
+  tags: zod.array(zod.string()),
+  draft: zod.boolean(),
+  version: zod.number(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+export const ListPrefabsResponse = zod.array(ListPrefabsResponseItem);
+
+export const CreatePrefabBody = zod.object({
+  id: zod.string(),
+  kind: zod.enum([
+    "monster",
+    "npc",
+    "player_body",
+    "item",
+    "vfx",
+    "container",
+    "structure",
+  ]),
+  name: zod.string(),
+  description: zod.string().nullish(),
+  modelPath: zod.string().nullish(),
+  texturePath: zod.string().nullish(),
+  scale: zod.number().optional(),
+  data: zod.unknown().optional(),
+  tags: zod.array(zod.string()).optional(),
+  draft: zod.boolean().optional(),
+});
+
+export const GetPrefabParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const GetPrefabResponse = zod.object({
+  id: zod.string(),
+  kind: zod.enum([
+    "monster",
+    "npc",
+    "player_body",
+    "item",
+    "vfx",
+    "container",
+    "structure",
+  ]),
+  name: zod.string(),
+  description: zod.string().nullish(),
+  modelPath: zod.string().nullish(),
+  texturePath: zod.string().nullish(),
+  scale: zod.number(),
+  data: zod.unknown(),
+  tags: zod.array(zod.string()),
+  draft: zod.boolean(),
+  version: zod.number(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+export const UpdatePrefabParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdatePrefabBody = zod.object({
+  id: zod.string(),
+  kind: zod.enum([
+    "monster",
+    "npc",
+    "player_body",
+    "item",
+    "vfx",
+    "container",
+    "structure",
+  ]),
+  name: zod.string(),
+  description: zod.string().nullish(),
+  modelPath: zod.string().nullish(),
+  texturePath: zod.string().nullish(),
+  scale: zod.number().optional(),
+  data: zod.unknown().optional(),
+  tags: zod.array(zod.string()).optional(),
+  draft: zod.boolean().optional(),
+});
+
+export const UpdatePrefabResponse = zod.object({
+  id: zod.string(),
+  kind: zod.enum([
+    "monster",
+    "npc",
+    "player_body",
+    "item",
+    "vfx",
+    "container",
+    "structure",
+  ]),
+  name: zod.string(),
+  description: zod.string().nullish(),
+  modelPath: zod.string().nullish(),
+  texturePath: zod.string().nullish(),
+  scale: zod.number(),
+  data: zod.unknown(),
+  tags: zod.array(zod.string()),
+  draft: zod.boolean(),
+  version: zod.number(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+export const DeletePrefabParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const ListSpawnRulesQueryParams = zod.object({
+  prefabId: zod.coerce.string().optional(),
+});
+
+export const ListSpawnRulesResponseItem = zod.object({
+  id: zod.string().uuid(),
+  prefabId: zod.string(),
+  biome: zod.string().nullish(),
+  minDistance: zod.number(),
+  maxDistance: zod.number(),
+  minWave: zod.number(),
+  weight: zod.number(),
+  enabled: zod.boolean(),
+  createdAt: zod.coerce.date(),
+});
+export const ListSpawnRulesResponse = zod.array(ListSpawnRulesResponseItem);
+
+export const CreateSpawnRuleBody = zod.object({
+  prefabId: zod.string(),
+  biome: zod.string().nullish(),
+  minDistance: zod.number().optional(),
+  maxDistance: zod.number().optional(),
+  minWave: zod.number().optional(),
+  weight: zod.number().optional(),
+  enabled: zod.boolean().optional(),
+});
+
+export const DeleteSpawnRuleParams = zod.object({
+  id: zod.coerce.string().uuid(),
 });

@@ -44,6 +44,7 @@ import {
 } from '../lib/assetBridge';
 import { assetIdFromPath } from '../lib/assetCatalogSchema';
 import { ObjectStorageService, ObjectNotFoundError } from '../lib/objectStorage';
+import { requireAdmin } from '../lib/adminAuth';
 
 const router: Router = Router();
 
@@ -90,7 +91,7 @@ router.get('/assets/bridge/status', async (req, res) => {
   });
 });
 
-router.post('/assets/bridge/ensure-catalog', async (req, res) => {
+router.post('/assets/bridge/ensure-catalog', requireAdmin, async (req, res) => {
   const state = await ensureCatalog(req.log);
   res.json(state);
 });
@@ -207,7 +208,7 @@ const uploadBody = z.object({
   ttlSeconds:  z.number().int().min(60).max(3600).optional().default(600),
 });
 
-router.post('/assets/upload', async (req, res) => {
+router.post('/assets/upload', requireAdmin, async (req, res) => {
   const parsed = uploadBody.safeParse(req.body);
   if (!parsed.success) return bad(res, parsed.error.message);
   const { key, contentType, bucket, ttlSeconds } = parsed.data;
@@ -246,7 +247,7 @@ const completeBody = z.object({
   tags:   z.array(z.string().min(1).max(64)).max(64).optional(),
 });
 
-router.post('/assets/upload/complete', async (req, res) => {
+router.post('/assets/upload/complete', requireAdmin, async (req, res) => {
   const parsed = completeBody.safeParse(req.body);
   if (!parsed.success) return bad(res, parsed.error.message);
   if (!catalogState().available) {
@@ -280,15 +281,16 @@ const tagsBody = z.object({
   remove: z.array(z.string().min(1).max(64)).max(64).optional(),
 });
 
-router.put('/assets/:id/tags', async (req, res) => {
+router.put('/assets/:id/tags', requireAdmin, async (req, res) => {
   const parsed = tagsBody.safeParse(req.body);
   if (!parsed.success) return bad(res, parsed.error.message);
   if (!catalogState().available) {
     return res.status(503).json({ error: 'catalog unavailable', reason: catalogState().reason });
   }
   try {
-    await catalogTag(req.params.id, parsed.data.add ?? [], parsed.data.remove ?? []);
-    const row = await catalogGet(req.params.id);
+    const id = String(req.params.id);
+    await catalogTag(id, parsed.data.add ?? [], parsed.data.remove ?? []);
+    const row = await catalogGet(id);
     res.json(row);
   } catch (e) {
     req.log.error({ err: e }, '[assets] tag update failed');
@@ -300,14 +302,15 @@ const deleteQuery = z.object({
   from: z.enum(['both', 'gcs', 'r2']).optional().default('both'),
 });
 
-router.delete('/assets/:id', async (req, res) => {
+router.delete('/assets/:id', requireAdmin, async (req, res) => {
   const parsed = deleteQuery.safeParse(req.query);
   if (!parsed.success) return bad(res, parsed.error.message);
   if (!catalogState().available) {
     return res.status(503).json({ error: 'catalog unavailable', reason: catalogState().reason });
   }
   try {
-    const row = await catalogGet(req.params.id);
+    const id = String(req.params.id);
+    const row = await catalogGet(id);
     if (!row) return bad(res, 'not found', 404);
     const from = parsed.data.from;
     if ((from === 'r2' || from === 'both') && row.r2_bucket && row.r2_key) {
@@ -328,7 +331,7 @@ const diffBody = z.object({
   r2Bucket: z.enum(['assets', 'objectstore']).optional().default('objectstore'),
 });
 
-router.post('/assets/bridge/diff', async (req, res) => {
+router.post('/assets/bridge/diff', requireAdmin, async (req, res) => {
   const parsed = diffBody.safeParse(req.body);
   if (!parsed.success) return bad(res, parsed.error.message);
   const bname = parsed.data.r2Bucket === 'assets' ? R2.buckets.assets() : R2.buckets.objectstore();
@@ -349,7 +352,7 @@ const syncBody = z.object({
   dryRun:        z.boolean().optional().default(false),
 });
 
-router.post('/assets/bridge/sync', async (req, res) => {
+router.post('/assets/bridge/sync', requireAdmin, async (req, res) => {
   const parsed = syncBody.safeParse(req.body);
   if (!parsed.success) return bad(res, parsed.error.message);
   const bname = parsed.data.r2Bucket === 'assets' ? R2.buckets.assets() : R2.buckets.objectstore();

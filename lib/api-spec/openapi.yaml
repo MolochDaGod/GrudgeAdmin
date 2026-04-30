@@ -10,27 +10,363 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: accounts
+    description: Player accounts (one per identity)
+  - name: characters
+    description: Per-account characters and saves
+  - name: prefabs
+    description: Scriptable entity definitions (monsters, NPCs, items, vfx, ...)
+  - name: spawn-rules
+    description: Where prefabs may appear in the world
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
           content:
             application/json:
+              schema: { $ref: "#/components/schemas/HealthStatus" }
+
+  /accounts/upsert:
+    post:
+      operationId: upsertAccount
+      tags: [accounts]
+      summary: Get-or-create an account by grudge id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpsertAccountRequest" }
+      responses:
+        "200":
+          description: Account record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+
+  /accounts/{grudgeId}:
+    get:
+      operationId: getAccountByGrudgeId
+      tags: [accounts]
+      parameters:
+        - { name: grudgeId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "404": { description: Not found }
+
+  /characters:
+    get:
+      operationId: listCharacters
+      tags: [characters]
+      parameters:
+        - { name: accountId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: List of characters under an account
+          content:
+            application/json:
               schema:
-                $ref: "#/components/schemas/HealthStatus"
+                type: array
+                items: { $ref: "#/components/schemas/Character" }
+    post:
+      operationId: createCharacter
+      tags: [characters]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateCharacterRequest" }
+      responses:
+        "201":
+          description: Created character
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Character" }
+
+  /characters/{id}:
+    get:
+      operationId: getCharacter
+      tags: [characters]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Character
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Character" }
+        "404": { description: Not found }
+    put:
+      operationId: updateCharacter
+      tags: [characters]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateCharacterRequest" }
+      responses:
+        "200":
+          description: Updated character
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Character" }
+    delete:
+      operationId: deleteCharacter
+      tags: [characters]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Deleted }
+
+  /prefabs:
+    get:
+      operationId: listPrefabs
+      tags: [prefabs]
+      parameters:
+        - { name: kind, in: query, required: false, schema: { $ref: "#/components/schemas/PrefabKind" } }
+        - { name: includeDrafts, in: query, required: false, schema: { type: boolean, default: false } }
+      responses:
+        "200":
+          description: Prefab list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Prefab" }
+    post:
+      operationId: createPrefab
+      tags: [prefabs]
+      security: [{ adminBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpsertPrefabRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Prefab" }
+        "401": { description: Admin token required }
+
+  /prefabs/{id}:
+    get:
+      operationId: getPrefab
+      tags: [prefabs]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Prefab
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Prefab" }
+        "404": { description: Not found }
+    put:
+      operationId: updatePrefab
+      tags: [prefabs]
+      security: [{ adminBearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpsertPrefabRequest" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Prefab" }
+        "401": { description: Admin token required }
+    delete:
+      operationId: deletePrefab
+      tags: [prefabs]
+      security: [{ adminBearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Deleted }
+        "401": { description: Admin token required }
+
+  /spawn-rules:
+    get:
+      operationId: listSpawnRules
+      tags: [spawn-rules]
+      parameters:
+        - { name: prefabId, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: Spawn rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/SpawnRule" }
+    post:
+      operationId: createSpawnRule
+      tags: [spawn-rules]
+      security: [{ adminBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateSpawnRuleRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpawnRule" }
+        "401": { description: Admin token required }
+
+  /spawn-rules/{id}:
+    delete:
+      operationId: deleteSpawnRule
+      tags: [spawn-rules]
+      security: [{ adminBearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Deleted }
+        "401": { description: Admin token required }
+
 components:
+  securitySchemes:
+    adminBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: token
+
   schemas:
     HealthStatus:
       type: object
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
+      required: [status]
 
+    PrefabKind:
+      type: string
+      enum: [monster, npc, player_body, item, vfx, container, structure]
+
+    Account:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        grudgeId: { type: string }
+        displayName: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, grudgeId, createdAt, updatedAt]
+
+    UpsertAccountRequest:
+      type: object
+      properties:
+        grudgeId: { type: string }
+        displayName: { type: string, nullable: true }
+      required: [grudgeId]
+
+    Character:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        accountId: { type: string, format: uuid }
+        name: { type: string }
+        config: {}
+        saveData: { nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        lastPlayedAt: { type: string, format: date-time, nullable: true }
+      required: [id, accountId, name, config, createdAt, updatedAt]
+
+    CreateCharacterRequest:
+      type: object
+      properties:
+        accountId: { type: string, format: uuid }
+        name: { type: string }
+        config: {}
+      required: [accountId, name, config]
+
+    UpdateCharacterRequest:
+      type: object
+      properties:
+        name: { type: string }
+        config: {}
+        saveData: {}
+        touchLastPlayed: { type: boolean }
+
+    Prefab:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { $ref: "#/components/schemas/PrefabKind" }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        modelPath: { type: string, nullable: true }
+        texturePath: { type: string, nullable: true }
+        scale: { type: number }
+        data: {}
+        tags:
+          type: array
+          items: { type: string }
+        draft: { type: boolean }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, kind, name, scale, data, tags, draft, version, createdAt, updatedAt]
+
+    UpsertPrefabRequest:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { $ref: "#/components/schemas/PrefabKind" }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        modelPath: { type: string, nullable: true }
+        texturePath: { type: string, nullable: true }
+        scale: { type: number }
+        data: {}
+        tags:
+          type: array
+          items: { type: string }
+        draft: { type: boolean }
+      required: [id, kind, name]
+
+    SpawnRule:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        prefabId: { type: string }
+        biome: { type: string, nullable: true }
+        minDistance: { type: number }
+        maxDistance: { type: number }
+        minWave: { type: integer }
+        weight: { type: integer }
+        enabled: { type: boolean }
+        createdAt: { type: string, format: date-time }
+      required: [id, prefabId, minDistance, maxDistance, minWave, weight, enabled, createdAt]
+
+    CreateSpawnRuleRequest:
+      type: object
+      properties:
+        prefabId: { type: string }
+        biome: { type: string, nullable: true }
+        minDistance: { type: number }
+        maxDistance: { type: number }
+        minWave: { type: integer }
+        weight: { type: integer }
+        enabled: { type: boolean }
+      required: [prefabId]

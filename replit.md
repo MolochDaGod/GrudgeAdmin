@@ -2,7 +2,50 @@
 
 ## Overview
 
-This project is a pnpm workspace monorepo utilizing TypeScript, focused on developing an ARPG game (`artifacts/arpg-game`) with a server-side API (`artifacts/api-server`). The game is pivoting towards a survival genre, featuring 3D graphics, a robust combat system, character progression, and cloud-based save functionality. The API server provides essential services like cloud saves and an asset bridge for managing game assets across different storage solutions. The overall goal is to deliver a feature-rich, performant, and scalable online survival ARPG experience.
+This project is a pnpm workspace monorepo utilizing TypeScript, focused on developing **Grudge Nexus**, a survival MMO. It currently consists of three first-class artifacts: the game client (`artifacts/arpg-game`), the API server (`artifacts/api-server`), and the admin panel (`artifacts/admin`). The game is built on Three.js with a survival systems layer; the server owns identity, characters, prefabs, and the asset bridge; the admin panel is the operator UI for prefab and asset CRUD.
+
+## MMO Foundation Architecture
+
+The world is **scriptable end-to-end**: every entity that can appear in the world (monster, NPC, player body type, item, vfx, container, structure) is a row in the `prefabs` Postgres table, editable from the admin panel without a code deploy. Identity flows are split:
+
+- **Identity** is the raw login (Puter or guest), exposed as a `grudgeId` (e.g. `puter_<uuid>`, `guest_<uuid>`, `local-Default`).
+- **Account** (`accounts` table) is the canonical record per identity, keyed on `grudgeId`.
+- **Characters** (`characters` table) belong to an account, many per account, each with its own `config` (appearance, body type, gender) and `saveData` blob. The game stores per-tab "active character" state in `localStorage` and scopes every subsequent storage key with that character's id, so the same browser can have multiple independent saves.
+- **Prefabs** (`prefabs` table) define every entity. `kind` ∈ {`monster | npc | player_body | item | vfx | container | structure`}. The `data` JSON column carries kind-specific fields (hp/speed/damage/aggroRange for monsters, body proportion presets for `player_body`, etc.). `draft = true` rows are admin-only and skipped by the client `PrefabRegistry`.
+- **Spawn rules** (`spawn_rules` table) attach prefabs to world conditions (biome, distance, wave, weight); the spawner reads them at boot.
+- **PrefabRegistry** (game client) fetches `/api/prefabs` once on boot, caches in `localStorage` (`grudge:prefab_cache:v1`, 4-second timeout), and exposes a derived `enemyDefs` map. `EnemyManager` and `AssetManager` consume the registry instead of hard-coded `ENEMY_TYPE_KEYS`. A static fallback keeps the game playable if the API is down.
+- **Multi-character flow**: `LoginScreen → CharacterSelect → CharacterCreation/GameCanvas`. Legacy single-save installs are migrated into a "Default" character on first load.
+
+## Storage Layout
+
+Object storage uses prefix conventions so the admin panel and seed scripts can locate assets deterministically:
+
+- `models/{kind}/{prefab_id}/model.{glb,gltf,fbx}` — primary mesh per prefab
+- `textures/{prefab_id}/<name>.{png,ktx2}` — diffuse + supporting textures
+- `vfx/{prefab_id}/<effect>.{png,glb}` — projectile sprites and per-prefab vfx
+- `audio/{prefab_id}/<name>.{ogg,mp3}` — voice clips and SFX (future)
+- `_drafts/...` — anything uploaded but not yet attached to a published prefab
+
+R2 holds the canonical files; D1 holds the catalog metadata (path, content-type, size, sha256, tags). The admin Assets page presigns PUTs against R2 and finalizes catalog rows in D1 in a two-step `/upload` → `/upload/complete` flow.
+
+## Admin Panel
+
+`artifacts/admin` is a React + Vite app served at `/admin/` behind a bearer token gate.
+
+- **Auth:** the API server reads `ADMIN_TOKEN` from env, falling back to a generated value persisted to `.local/.admin_token` (gitignored, mode 0600). The panel sends `Authorization: Bearer <token>` via the `setAuthTokenGetter` hook on the shared `@workspace/api-client-react` fetcher; the token lives in `localStorage['grudge_admin_token']`.
+- **Pages:**
+  - `/prefabs` — list with kind filter and search, JSON editor for the `data` column, create/update/delete via the generated React Query hooks.
+  - `/assets` — D1 catalog browser with search/tag/source filters, R2 upload (presigned PUT then complete), delete from catalog.
+  - `/characters` — lookup by grudge id → drill into the account's character list with delete.
+- **Read endpoints** (`GET /api/prefabs`, `GET /api/characters?accountId=`, `GET /api/assets`) are public so the game and tooling can use them. **All write endpoints** (`POST/PUT/DELETE /api/prefabs`, `POST/DELETE /api/spawn-rules`, all destructive `/api/assets/*`) sit behind the `requireAdmin` middleware.
+
+## Known Gaps / Follow-ups
+
+- **Player identity is not yet authenticated server-side.** The `/api/accounts` and `/api/characters` endpoints currently trust the client-supplied `grudgeId` / `accountId`, which means anyone who can guess or enumerate UUIDs could read or mutate another player's account or characters (classic IDOR). Mitigations to add before public launch:
+  - Sign every game request with a session token derived from the Puter identity, and verify it server-side on `/accounts` + `/characters` writes.
+  - Bind every `/characters/*` mutation to the requesting account by joining on `characters.account_id` before allowing read/update/delete.
+  - Rate-limit `/accounts/upsert` so the endpoint cannot be used to spray-create accounts.
+- **Cloud save key migration.** The cloud save sessionId now optionally carries a `__<characterUuid>` suffix (`SaveGameService.getOrCreateSessionId`); the server-side validator (`safeSessionId` in `routes/savegame.ts`) accepts the new format alongside the legacy `puter_*` / `guest_*` / raw-UUID forms. Old single-character GCS objects remain accessible because the bare `grudgeId` form still validates.
 
 ## User Preferences
 

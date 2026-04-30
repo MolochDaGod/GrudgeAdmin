@@ -50,6 +50,17 @@ function safeSessionId(raw: string): string | null {
   // Underscore separator (not colon) so the value is safe in URL paths
   // and GCS object names without any encoding gymnastics.
   if (/^(puter|guest)_[0-9a-f-]{8,40}$/.test(raw)) return raw;
+  // Character-scoped grudge-ids: `<grudgeId>__<characterUuid>`. The character
+  // id is a Postgres-issued UUID v4 with dashes, so we accept a strict UUID
+  // tail. Used by SaveGameService when the player has picked an active
+  // character — gives each character its own cloud save namespace.
+  if (
+    /^(puter|guest)_[0-9a-f-]{8,40}__[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
+      raw,
+    )
+  ) {
+    return raw;
+  }
   return null;
 }
 

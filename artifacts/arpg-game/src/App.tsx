@@ -1,27 +1,69 @@
 import { useState } from 'react';
 import { CharacterCreation } from '@/components/CharacterCreation';
+import { CharacterSelect } from '@/components/CharacterSelect';
 import { GameCanvas } from '@/components/GameCanvas';
 import { LoginScreen } from '@/components/LoginScreen';
 import { CharacterConfig, DEFAULT_CHARACTER_CONFIG } from '@/game/CharacterConfig';
-import { saveCharacter, loadCharacter } from '@/game/characterStorage';
+import { saveCharacter } from '@/game/characterStorage';
+import { setActiveCharacterId } from '@/game/activeCharacter';
+import { resetSaveGameService } from '@/game/SaveGameService';
 import type { Identity } from '@/game/identity';
 
-type Screen = 'login' | 'creation' | 'game';
+type Screen = 'login' | 'select' | 'creation' | 'game';
 
 function App() {
   const [screen, setScreen] = useState<Screen>('login');
   const [identity, setIdentity] = useState<Identity | null>(null);
+  const [accountId, setAccountId] = useState<string | null>(null);
   const [characterConfig, setCharacterConfig] = useState<CharacterConfig>(DEFAULT_CHARACTER_CONFIG);
-  const [savedConfig] = useState<CharacterConfig | null>(() => loadCharacter());
 
   const handleSignedIn = (id: Identity) => {
     setIdentity(id);
+    setScreen('select');
+  };
+
+  const handlePlayCharacter = (
+    acctId: string,
+    _characterId: string,
+    config: CharacterConfig | null,
+  ) => {
+    setAccountId(acctId);
+    setCharacterConfig(config ?? DEFAULT_CHARACTER_CONFIG);
+    // CharacterSelect already called setActiveCharacterId + resetSaveGameService.
+    setScreen(config ? 'game' : 'creation');
+  };
+
+  const handleCreateNew = (acctId: string) => {
+    setAccountId(acctId);
+    // Defensively clear any stale active character so a failed create
+    // doesn't leak save writes into another character's namespace.
+    setActiveCharacterId(null);
+    resetSaveGameService();
     setScreen('creation');
   };
 
-  const handleCreationComplete = (config: CharacterConfig) => {
-    saveCharacter(config);
+  const handleCreationComplete = async (config: CharacterConfig) => {
     setCharacterConfig(config);
+    if (accountId) {
+      try {
+        const res = await fetch('/api/characters', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ accountId, name: config.name, config }),
+        });
+        if (res.ok) {
+          const row = (await res.json()) as { id: string };
+          setActiveCharacterId(row.id);
+          resetSaveGameService();
+        } else {
+          console.warn('[App] character create failed', res.status);
+        }
+      } catch (err) {
+        console.warn('[App] character create errored, continuing offline', err);
+      }
+    }
+    // Persist character config locally (now under the active character key).
+    saveCharacter(config);
     setScreen('game');
   };
 
@@ -29,11 +71,21 @@ function App() {
     return <LoginScreen onSignedIn={handleSignedIn} />;
   }
 
+  if (screen === 'select' && identity) {
+    return (
+      <CharacterSelect
+        identity={identity}
+        onPlayCharacter={handlePlayCharacter}
+        onCreateNew={handleCreateNew}
+      />
+    );
+  }
+
   if (screen === 'creation') {
     return (
       <CharacterCreation
         onComplete={handleCreationComplete}
-        savedConfig={savedConfig}
+        savedConfig={null}
       />
     );
   }

@@ -16,6 +16,7 @@ import { PlayerStats } from './types';
 import { CharacterConfig } from './CharacterConfig';
 import { saveCharacter, loadCharacter } from './characterStorage';
 import { getGrudgeId } from './identity';
+import { getActiveCharacterId, activeSuffix } from './activeCharacter';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -49,8 +50,12 @@ export interface InventorySlot {
 function getOrCreateSessionId(): string {
   // Prefer the grudge-id from the identity manager — that's the stable
   // account ID for both Puter-signed-in users (synced across browsers)
-  // and guest users (per-browser only).
+  // and guest users (per-browser only). When a character is active we
+  // scope the cloud save key to that character so each one gets its own
+  // independent stats/inventory/wave state.
   const grudgeId = getGrudgeId();
+  const charId = getActiveCharacterId();
+  if (grudgeId && charId) return `${grudgeId}__${charId}`;
   if (grudgeId) return grudgeId;
 
   // Backwards-compat: pre-identity saves used a random UUID under
@@ -192,7 +197,7 @@ export class SaveGameService {
 
   /** Delete cloud save and clear localStorage. */
   async deleteSave(): Promise<void> {
-    localStorage.removeItem(LOCAL_SAVE_KEY);
+    localStorage.removeItem(this._localKey());
     try {
       await fetch(`${API_BASE}/savegame/${this.sessionId}`, { method: 'DELETE' });
     } catch { /* ignore */ }
@@ -200,15 +205,19 @@ export class SaveGameService {
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
+  private _localKey(): string {
+    return `${LOCAL_SAVE_KEY}${activeSuffix()}`;
+  }
+
   private _writeLocal(data: SaveData): void {
     try {
-      localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(data));
+      localStorage.setItem(this._localKey(), JSON.stringify(data));
     } catch { /* quota exceeded — ignore */ }
   }
 
   private _readLocal(): SaveData | null {
     try {
-      const raw = localStorage.getItem(LOCAL_SAVE_KEY);
+      const raw = localStorage.getItem(this._localKey());
       if (!raw) return null;
       const data = JSON.parse(raw) as SaveData;
       if (!data?.version || !data?.stats) return null;
@@ -228,4 +237,16 @@ let _instance: SaveGameService | null = null;
 export function getSaveGameService(): SaveGameService {
   if (!_instance) _instance = new SaveGameService();
   return _instance;
+}
+
+/**
+ * Tear down the singleton so the next `getSaveGameService()` call rebuilds
+ * with the currently-active character ID. Call this whenever the player
+ * switches characters from the CharacterSelect screen.
+ */
+export function resetSaveGameService(): void {
+  if (_instance) {
+    _instance.stopAutoSave();
+    _instance = null;
+  }
 }
