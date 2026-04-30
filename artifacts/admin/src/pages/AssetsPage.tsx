@@ -1,6 +1,45 @@
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type MouseEvent } from "react";
 import { adminFetch } from "../lib/adminFetch";
 import { AssetViewerModal } from "../components/AssetViewerModal";
+import { ContextMenu, type ContextMenuItem } from "../components/ContextMenu";
+
+/** Source 3D formats we can convert into game-ready GLB via the server's assimp pipeline. */
+const CONVERTIBLE_EXTS = new Set([
+  "fbx",
+  "obj",
+  "dae",
+  "3ds",
+  "ply",
+  "stl",
+  "blend",
+  "gltf",
+  "x",
+  "ms3d",
+  "lwo",
+  "md5mesh",
+]);
+
+function extOf(path: string): string {
+  const dot = path.lastIndexOf(".");
+  return dot < 0 ? "" : path.slice(dot + 1).toLowerCase();
+}
+
+function withGlb(path: string): string {
+  const dot = path.lastIndexOf(".");
+  return dot > 0 ? `${path.slice(0, dot)}.glb` : `${path}.glb`;
+}
+
+interface ConvertResponse {
+  ok: boolean;
+  targetKey?: string;
+  targetPath?: string;
+  sizeBytes?: number;
+  durationMs?: number;
+  warnings?: string | null;
+  warning?: string;
+  catalogError?: string;
+  error?: string;
+}
 
 type AssetRow = {
   id: string;
@@ -69,6 +108,39 @@ export function AssetsPage() {
   const [uploading, setUploading] = useState(false);
 
   const [previewing, setPreviewing] = useState<AssetRow | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; row: AssetRow } | null>(null);
+  const [convertingId, setConvertingId] = useState<string | null>(null);
+
+  function openContextMenu(e: MouseEvent<HTMLTableRowElement>, row: AssetRow): void {
+    e.preventDefault();
+    setMenu({ x: e.clientX, y: e.clientY, row });
+  }
+
+  async function handleConvert(row: AssetRow): Promise<void> {
+    setConvertingId(row.id);
+    setError(null);
+    setNotice(`Converting ${row.path} to GLB…`);
+    try {
+      const res = await adminFetch<ConvertResponse>(
+        `/assets/${encodeURIComponent(row.id)}/convert`,
+        { method: "POST", body: JSON.stringify({}) },
+      );
+      if (res.ok) {
+        const sec = res.durationMs ? (res.durationMs / 1000).toFixed(1) : "?";
+        setNotice(
+          `Converted → ${res.targetPath} (${fmtBytes(res.sizeBytes ?? 0)} in ${sec}s)` +
+            (res.warnings ? " · with warnings (see server log)" : ""),
+        );
+      } else {
+        setError(res.warning ?? res.error ?? "conversion failed");
+      }
+      await refresh();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setConvertingId(null);
+    }
+  }
 
   async function refresh(): Promise<void> {
     setLoading(true);
@@ -327,7 +399,10 @@ export function AssetsPage() {
               {rows.map((row) => (
                 <tr
                   key={row.id}
-                  className="border-t border-zinc-900 text-zinc-300"
+                  onContextMenu={(e) => openContextMenu(e, row)}
+                  className={`border-t border-zinc-900 text-zinc-300 ${
+                    convertingId === row.id ? "bg-amber-950/20" : ""
+                  }`}
                 >
                   <td className="px-4 py-2 font-mono text-xs">
                     {row.public_url ? (
@@ -342,6 +417,11 @@ export function AssetsPage() {
                     ) : (
                       row.path
                     )}
+                    {convertingId === row.id ? (
+                      <span className="ml-2 text-[10px] text-amber-400">
+                        converting…
+                      </span>
+                    ) : null}
                   </td>
                   <td className="px-4 py-2 text-xs">{row.source ?? "—"}</td>
                   <td className="px-4 py-2 text-xs">
@@ -388,8 +468,84 @@ export function AssetsPage() {
           onClose={() => setPreviewing(null)}
         />
       ) : null}
+
+      {menu ? (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          title={
+            <span className="font-mono normal-case">
+              {menu.row.path.split("/").pop()}
+            </span>
+          }
+          items={buildAssetMenu(menu.row, {
+            onPreview: (row) => setPreviewing(row),
+            onConvert: (row) => void handleConvert(row),
+            onCopyPath: (row) => void navigator.clipboard.writeText(row.path),
+            onCopyUrl: (row) =>
+              row.public_url
+                ? void navigator.clipboard.writeText(row.public_url)
+                : undefined,
+            onDelete: (row) => void handleDelete(row.id),
+            convertingId,
+          })}
+          onClose={() => setMenu(null)}
+        />
+      ) : null}
     </div>
   );
+}
+
+interface AssetMenuHandlers {
+  onPreview: (row: AssetRow) => void;
+  onConvert: (row: AssetRow) => void;
+  onCopyPath: (row: AssetRow) => void;
+  onCopyUrl: (row: AssetRow) => void;
+  onDelete: (row: AssetRow) => void;
+  convertingId: string | null;
+}
+
+/** Build the per-row context menu, gating each entry on what the row supports. */
+function buildAssetMenu(
+  row: AssetRow,
+  h: AssetMenuHandlers,
+): ContextMenuItem[] {
+  const ext = extOf(row.path);
+  const isSourceMesh = CONVERTIBLE_EXTS.has(ext);
+  const targetGlb = isSourceMesh ? withGlb(row.path) : null;
+  const isConverting = h.convertingId === row.id;
+  return [
+    {
+      label: "Preview",
+      hint: row.public_url ? undefined : "no public URL",
+      disabled: !row.public_url,
+      onSelect: () => h.onPreview(row),
+    },
+    {
+      label: isConverting ? "Converting…" : "Convert to GLB (game-ready)",
+      hint: isSourceMesh
+        ? `→ ${targetGlb}`
+        : `not a convertible source format (.${ext || "?"})`,
+      disabled: !isSourceMesh || isConverting || !row.r2_key,
+      onSelect: () => h.onConvert(row),
+    },
+    {
+      label: "Copy path",
+      hint: row.path,
+      onSelect: () => h.onCopyPath(row),
+    },
+    {
+      label: "Copy public URL",
+      hint: row.public_url ?? "no public URL",
+      disabled: !row.public_url,
+      onSelect: () => h.onCopyUrl(row),
+    },
+    {
+      label: "Delete from R2 + catalog",
+      danger: true,
+      onSelect: () => h.onDelete(row),
+    },
+  ];
 }
 
 function StatusCard({
