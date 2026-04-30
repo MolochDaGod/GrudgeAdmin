@@ -58,6 +58,34 @@ export interface UpdateCharacterRequest {
   touchLastPlayed?: boolean;
 }
 
+export type PlayerSearchMatchMatchedFieldsItem =
+  (typeof PlayerSearchMatchMatchedFieldsItem)[keyof typeof PlayerSearchMatchMatchedFieldsItem];
+
+export const PlayerSearchMatchMatchedFieldsItem = {
+  grudgeId: "grudgeId",
+  displayName: "displayName",
+  characterName: "characterName",
+} as const;
+
+export interface PlayerSearchMatch {
+  account: Account;
+  characters: Character[];
+  /** Which fields matched the query for this account. */
+  matchedFields: PlayerSearchMatchMatchedFieldsItem[];
+}
+
+export interface PlayerSearchResponse {
+  q: string;
+  /** Number of entries actually returned in `results`. */
+  returnedCount: number;
+  /** True when at least one matching account was elided by the limit
+(or by the per-source candidate cap). Use this instead of an
+exact total — the server does not run an unbounded count.
+ */
+  hasMore: boolean;
+  results: PlayerSearchMatch[];
+}
+
 export interface Prefab {
   id: string;
   kind: PrefabKind;
@@ -116,6 +144,19 @@ export type ListCharactersParams = {
 export type ListPrefabsParams = {
   kind?: PrefabKind;
   includeDrafts?: boolean;
+};
+
+export type SearchPlayersParams = {
+  /**
+   * @minLength 1
+   * @maxLength 128
+   */
+  q: string;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
 };
 
 export type ListSpawnRulesParams = {

@@ -251,6 +251,64 @@ export const DeletePrefabParams = zod.object({
   id: zod.coerce.string(),
 });
 
+/**
+ * Search for accounts by substring match on grudge id, display name, or
+any of their character names. Each result includes the matching account
+plus all of its characters. Admin only.
+
+ */
+export const searchPlayersQueryQMax = 128;
+
+export const searchPlayersQueryLimitDefault = 25;
+export const searchPlayersQueryLimitMax = 100;
+
+export const SearchPlayersQueryParams = zod.object({
+  q: zod.coerce.string().min(1).max(searchPlayersQueryQMax),
+  limit: zod.coerce
+    .number()
+    .min(1)
+    .max(searchPlayersQueryLimitMax)
+    .default(searchPlayersQueryLimitDefault),
+});
+
+export const SearchPlayersResponse = zod.object({
+  q: zod.string(),
+  returnedCount: zod
+    .number()
+    .describe("Number of entries actually returned in `results`."),
+  hasMore: zod
+    .boolean()
+    .describe(
+      "True when at least one matching account was elided by the limit\n(or by the per-source candidate cap). Use this instead of an\nexact total — the server does not run an unbounded count.\n",
+    ),
+  results: zod.array(
+    zod.object({
+      account: zod.object({
+        id: zod.string().uuid(),
+        grudgeId: zod.string(),
+        displayName: zod.string().nullish(),
+        createdAt: zod.coerce.date(),
+        updatedAt: zod.coerce.date(),
+      }),
+      characters: zod.array(
+        zod.object({
+          id: zod.string().uuid(),
+          accountId: zod.string().uuid(),
+          name: zod.string(),
+          config: zod.unknown(),
+          saveData: zod.unknown().nullish(),
+          createdAt: zod.coerce.date(),
+          updatedAt: zod.coerce.date(),
+          lastPlayedAt: zod.coerce.date().nullish(),
+        }),
+      ),
+      matchedFields: zod
+        .array(zod.enum(["grudgeId", "displayName", "characterName"]))
+        .describe("Which fields matched the query for this account."),
+    }),
+  ),
+});
+
 export const ListSpawnRulesQueryParams = zod.object({
   prefabId: zod.coerce.string().optional(),
 });

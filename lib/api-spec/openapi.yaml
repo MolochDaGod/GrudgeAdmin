@@ -202,6 +202,27 @@ paths:
         "204": { description: Deleted }
         "401": { description: Admin token required }
 
+  /admin/players/search:
+    get:
+      operationId: searchPlayers
+      tags: [accounts]
+      security: [{ adminBearer: [] }]
+      description: |
+        Search for accounts by substring match on grudge id, display name, or
+        any of their character names. Each result includes the matching account
+        plus all of its characters. Admin only.
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 128 } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlayerSearchResponse" }
+        "400": { description: Missing or invalid query }
+        "401": { description: Admin token required }
+
   /spawn-rules:
     get:
       operationId: listSpawnRules
@@ -307,6 +328,39 @@ components:
         config: {}
         saveData: {}
         touchLastPlayed: { type: boolean }
+
+    PlayerSearchMatch:
+      type: object
+      properties:
+        account: { $ref: "#/components/schemas/Account" }
+        characters:
+          type: array
+          items: { $ref: "#/components/schemas/Character" }
+        matchedFields:
+          type: array
+          description: Which fields matched the query for this account.
+          items:
+            type: string
+            enum: [grudgeId, displayName, characterName]
+      required: [account, characters, matchedFields]
+
+    PlayerSearchResponse:
+      type: object
+      properties:
+        q: { type: string }
+        returnedCount:
+          type: integer
+          description: Number of entries actually returned in `results`.
+        hasMore:
+          type: boolean
+          description: |
+            True when at least one matching account was elided by the limit
+            (or by the per-source candidate cap). Use this instead of an
+            exact total — the server does not run an unbounded count.
+        results:
+          type: array
+          items: { $ref: "#/components/schemas/PlayerSearchMatch" }
+      required: [q, returnedCount, hasMore, results]
 
     Prefab:
       type: object
