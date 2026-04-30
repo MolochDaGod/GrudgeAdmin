@@ -48,3 +48,8 @@ channel = "stable-25_05"
 
 [objectStorage]
 defaultBucketID = "replit-objstore-a684c1c0-30ab-401f-954a-a1b409c48c73"
+
+[userenv]
+
+[userenv.shared]
+VITE_ADMIN_TOKEN = "280a8d2d1de65382a722a9c7836e60e56e414b942b8fa9b0"

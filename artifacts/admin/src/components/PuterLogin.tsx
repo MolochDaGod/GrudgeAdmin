@@ -28,22 +28,26 @@ export function PuterLogin({ onSignedIn }: PuterLoginProps) {
   }
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center px-4 bg-zinc-950">
-      <div className="w-full max-w-sm rounded-xl border border-zinc-800 bg-zinc-900/60 p-8 shadow-2xl text-center">
-        <div className="mb-6">
-          <p className="text-xs uppercase tracking-widest text-emerald-500 mb-1">
-            Grudge Studio
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
-            Sign in
-          </h1>
-          <p className="mt-2 text-sm text-zinc-400">
-            Use your Puter account to access the platform.
-          </p>
-        </div>
+    <div className="min-h-screen w-full flex flex-col items-center justify-center px-4 bg-gs-bg">
+      {/* Decorative top line */}
+      <div className="mb-12 w-48 h-px" style={{ background: "linear-gradient(90deg,transparent,#d4af37,transparent)" }} />
+
+      <div className="w-full max-w-sm rounded-lg border border-gs-border bg-gs-card p-8 shadow-2xl text-center"
+        style={{ boxShadow: "0 0 40px rgba(0,0,0,.6), 0 0 80px rgba(212,175,55,.06)" }}>
+        <p className="text-[10px] uppercase tracking-[0.3em] text-gs-gold-dim font-heading mb-2">
+          Admin Console
+        </p>
+        <h1 className="text-2xl font-brand font-black tracking-widest mb-3"
+          style={{ background: "linear-gradient(180deg,#d4af37,#f4d03f)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
+          Grudge Studio
+        </h1>
+        <div className="my-4 w-24 h-px mx-auto" style={{ background: "linear-gradient(90deg,transparent,#d4af37,transparent)" }} />
+        <p className="text-xs text-gs-dim font-body mb-6 leading-relaxed">
+          Sign in with your Puter account to access the platform.
+        </p>
 
         {error && (
-          <p className="mb-4 text-sm text-red-400 rounded-md border border-red-900 bg-red-950/40 px-3 py-2" role="alert">
+          <p className="mb-4 text-xs text-gs-red rounded border border-red-900/60 bg-red-950/30 px-3 py-2" role="alert">
             {error}
           </p>
         )}
@@ -52,11 +56,12 @@ export function PuterLogin({ onSignedIn }: PuterLoginProps) {
           type="button"
           onClick={handleSignIn}
           disabled={busy}
-          className="w-full rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-50 transition flex items-center justify-center gap-2"
+          className="w-full rounded px-4 py-2.5 text-xs font-heading font-bold uppercase tracking-widest text-black disabled:opacity-50 transition-all flex items-center justify-center gap-2 hover:brightness-110"
+          style={{ background: busy ? "#8b7355" : "linear-gradient(135deg,#d4af37,#8c7420)" }}
         >
           {busy ? (
             <>
-              <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-black/40 border-t-black" />
               Signing in…
             </>
           ) : (
@@ -64,6 +69,8 @@ export function PuterLogin({ onSignedIn }: PuterLoginProps) {
           )}
         </button>
       </div>
+
+      <div className="mt-12 w-48 h-px" style={{ background: "linear-gradient(90deg,transparent,#d4af37,transparent)" }} />
     </div>
   );
 }

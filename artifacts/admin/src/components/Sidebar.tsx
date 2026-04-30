@@ -7,8 +7,17 @@ type NavSection = { id: string; title: string; items: NavItem[] };
 const SECTIONS: NavSection[] = [
   {
     id: "admin",
-    title: "Menu",
+    title: "Admin",
     items: [{ href: "/", label: "Dashboard" }],
+  },
+  {
+    id: "grudge",
+    title: "Grudge Nexus",
+    items: [
+      { href: "/grudge/prefabs", label: "Prefabs" },
+      { href: "/grudge/assets", label: "Assets" },
+      { href: "/grudge/characters", label: "Characters" },
+    ],
   },
 ];
 
@@ -17,29 +26,32 @@ function isActive(location: string, href: string): boolean {
   return location === href || location.startsWith(`${href}/`);
 }
 
-interface SidebarProps {
-  onSignOut: () => void;
-}
+interface SidebarProps { onSignOut: () => void; }
 
 export function Sidebar({ onSignOut }: SidebarProps) {
   const [location] = useLocation();
   const { user, isAdmin } = useAuth();
 
   return (
-    <aside className="hidden w-60 shrink-0 border-r border-zinc-800 bg-zinc-950 lg:flex lg:flex-col">
-      <div className="border-b border-zinc-800 px-5 py-4">
-        <span className="text-lg font-semibold tracking-tight text-zinc-100">
+    <aside className="hidden w-56 shrink-0 border-r border-gs-border bg-gs-panel lg:flex lg:flex-col">
+      {/* Brand */}
+      <div className="border-b border-gs-border px-5 py-5">
+        <div
+          className="text-base font-brand font-black tracking-widest"
+          style={{ background: "linear-gradient(135deg,#d4af37,#f4d03f)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}
+        >
           Grudge Studio
-        </span>
-        <p className="mt-0.5 text-xs uppercase tracking-widest text-emerald-500">
+        </div>
+        <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-gs-gold-dim font-heading">
           Admin Console
         </p>
       </div>
 
+      {/* Nav */}
       <nav className="flex-1 overflow-y-auto px-3 py-4">
         {SECTIONS.map((section) => (
-          <div key={section.id} className="mb-6">
-            <div className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
+          <div key={section.id} className="mb-5">
+            <div className="px-2 pb-2 text-[9px] font-heading font-semibold uppercase tracking-[0.2em] text-gs-silent">
               {section.title}
             </div>
             <ul className="space-y-0.5">
@@ -49,10 +61,10 @@ export function Sidebar({ onSignOut }: SidebarProps) {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className={`block rounded-md px-3 py-1.5 text-sm transition ${
+                      className={`block rounded px-3 py-1.5 text-xs font-heading tracking-wide transition-all ${
                         active
-                          ? "bg-zinc-800 text-zinc-50"
-                          : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
+                          ? "bg-gs-muted text-gs-gold border-l-2 border-gs-gold pl-[10px]"
+                          : "text-gs-dim hover:text-gs-parch hover:bg-gs-card"
                       }`}
                     >
                       {item.label}
@@ -65,21 +77,19 @@ export function Sidebar({ onSignOut }: SidebarProps) {
         ))}
       </nav>
 
-      <div className="border-t border-zinc-800 px-5 py-4 space-y-3">
+      {/* User footer */}
+      <div className="border-t border-gs-border px-4 py-3 space-y-2.5">
         {user && (
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <div
-              className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-semibold text-white shrink-0 ${
-                isAdmin ? "bg-emerald-700" : "bg-zinc-700"
-              }`}
+              className="h-7 w-7 rounded flex items-center justify-center text-xs font-heading font-bold shrink-0"
+              style={{ background: isAdmin ? "linear-gradient(135deg,#d4af37,#8c7420)" : "#242b38", color: isAdmin ? "#000" : "#888" }}
             >
               {user.username?.[0]?.toUpperCase() ?? "?"}
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-medium text-zinc-200 truncate">
-                {user.username}
-              </div>
-              <div className="text-[10px] text-zinc-500">
+              <div className="text-xs font-medium text-gs-parch truncate">{user.username}</div>
+              <div className={`text-[9px] uppercase tracking-widest ${isAdmin ? "text-gs-gold" : "text-gs-dim"}`}>
                 {isAdmin ? "Admin" : "Member"}
               </div>
             </div>
@@ -88,7 +98,7 @@ export function Sidebar({ onSignOut }: SidebarProps) {
         <button
           type="button"
           onClick={onSignOut}
-          className="w-full text-left text-xs text-zinc-500 hover:text-zinc-300 transition"
+          className="w-full text-left text-[10px] uppercase tracking-widest text-gs-silent hover:text-gs-dim font-heading transition-colors"
         >
           Sign out
         </button>
@@ -97,9 +107,7 @@ export function Sidebar({ onSignOut }: SidebarProps) {
   );
 }
 
-interface MobileTopBarProps {
-  onSignOut: () => void;
-}
+interface MobileTopBarProps { onSignOut: () => void; }
 
 export function MobileTopBar({ onSignOut }: MobileTopBarProps) {
   const [location] = useLocation();
@@ -107,19 +115,13 @@ export function MobileTopBar({ onSignOut }: MobileTopBarProps) {
   const flatItems: NavItem[] = SECTIONS.flatMap((s) => s.items);
 
   return (
-    <header className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950/95 px-4 py-2 backdrop-blur lg:hidden">
+    <header className="sticky top-0 z-10 border-b border-gs-border bg-gs-panel/95 px-4 py-2 backdrop-blur lg:hidden">
       <div className="flex items-center gap-2">
-        <span className="text-sm font-semibold tracking-tight text-zinc-100">
+        <span className="text-sm font-brand font-bold tracking-widest" style={{ background: "linear-gradient(135deg,#d4af37,#f4d03f)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
           Grudge Studio
         </span>
         {user && (
-          <span
-            className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
-              isAdmin
-                ? "bg-emerald-950 text-emerald-400"
-                : "bg-zinc-800 text-zinc-400"
-            }`}
-          >
+          <span className={`rounded px-1.5 py-0.5 text-[9px] font-heading font-semibold uppercase tracking-wider ${isAdmin ? "bg-gs-muted text-gs-gold" : "bg-gs-card text-gs-dim"}`}>
             {isAdmin ? "Admin" : "Member"}
           </span>
         )}
@@ -127,24 +129,14 @@ export function MobileTopBar({ onSignOut }: MobileTopBarProps) {
           {flatItems.map((item) => {
             const active = isActive(location, item.href);
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`whitespace-nowrap rounded-md px-2 py-1 text-xs transition ${
-                  active
-                    ? "bg-zinc-800 text-zinc-50"
-                    : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
-                }`}
-              >
+              <Link key={item.href} href={item.href}
+                className={`whitespace-nowrap rounded px-2 py-1 text-[10px] font-heading uppercase tracking-wide transition ${active ? "bg-gs-muted text-gs-gold" : "text-gs-dim hover:text-gs-parch"}`}>
                 {item.label}
               </Link>
             );
           })}
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="whitespace-nowrap rounded-md px-2 py-1 text-xs text-zinc-500 hover:text-zinc-300 transition"
-          >
+          <button type="button" onClick={onSignOut}
+            className="whitespace-nowrap rounded px-2 py-1 text-[10px] font-heading uppercase tracking-wide text-gs-silent hover:text-gs-dim transition">
             Sign out
           </button>
         </nav>
