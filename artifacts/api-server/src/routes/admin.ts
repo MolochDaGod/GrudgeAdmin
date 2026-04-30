@@ -144,6 +144,68 @@ adminRouter.get("/players/search", requireAdmin, async (req, res) => {
   res.json({ q, returnedCount: results.length, hasMore, results });
 });
 
+/**
+ * GET /api/admin/accounts?limit=25&offset=0
+ * Paginated list of all registered Grudge IDs, newest first.
+ */
+adminRouter.get("/accounts", requireAdmin, async (req, res) => {
+  const limitNum  = Math.min(Number(req.query.limit)  || 25,  100);
+  const offsetNum = Math.max(Number(req.query.offset) || 0,   0);
+
+  const [countRow] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(accountsTable);
+
+  const rows = await db
+    .select({
+      id:          accountsTable.id,
+      grudgeId:    accountsTable.grudgeId,
+      displayName: accountsTable.displayName,
+      createdAt:   accountsTable.createdAt,
+      updatedAt:   accountsTable.updatedAt,
+      charCount: sql<number>`(SELECT count(*)::int FROM characters WHERE account_id = ${accountsTable.id})`,
+    })
+    .from(accountsTable)
+    .orderBy(desc(accountsTable.createdAt))
+    .limit(limitNum)
+    .offset(offsetNum);
+
+  res.json({ total: countRow?.n ?? 0, rows, limit: limitNum, offset: offsetNum });
+});
+
+/**
+ * GET /api/admin/games
+ * Grudge game sessions — table not yet in schema, returns stub structure.
+ * Shape is defined here so the front-end can build the receiving UI now.
+ */
+adminRouter.get("/games", requireAdmin, async (_req, res) => {
+  res.json({
+    total:  0,
+    active: 0,
+    rows:   [] as {
+      id: string; name: string; status: string;
+      playerCount: number; createdAt: string;
+    }[],
+    status: "no_table",
+  });
+});
+
+/**
+ * GET /api/admin/servers
+ * Grudge server registry — table not yet in schema, returns stub structure.
+ */
+adminRouter.get("/servers", requireAdmin, async (_req, res) => {
+  res.json({
+    total:  0,
+    online: 0,
+    rows:   [] as {
+      id: string; name: string; region: string;
+      status: string; playerCapacity: number; createdAt: string;
+    }[],
+    status: "no_table",
+  });
+});
+
 adminRouter.get("/dashboard", requireAdmin, async (_req, res) => {
   const [accountsRow] = await db
     .select({ n: sql<number>`count(*)::int` })
