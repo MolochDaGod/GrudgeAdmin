@@ -79,6 +79,76 @@ interface MorphMeshInfo {
   targetNames: string[];
 }
 
+/* ── gizmo: draws XYZ orientation axes onto a 2D canvas overlay ── */
+function drawGizmo(canvas: HTMLCanvasElement, camera: THREE.Camera): void {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const s = canvas.width;
+  ctx.clearRect(0, 0, s, s);
+
+  // Dark translucent background circle
+  ctx.beginPath();
+  ctx.arc(s / 2, s / 2, s / 2 - 1, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(10,10,20,0.72)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.07)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  const len = s * 0.30;
+  const cx = s / 2;
+  const cy = s / 2;
+
+  const AXES: { dir: THREE.Vector3; pos: string; neg: string; label: string }[] = [
+    { dir: new THREE.Vector3(1, 0, 0), pos: "#f87171", neg: "#7f1d1d", label: "X" },
+    { dir: new THREE.Vector3(0, 1, 0), pos: "#4ade80", neg: "#14532d", label: "Y" },
+    { dir: new THREE.Vector3(0, 0, 1), pos: "#60a5fa", neg: "#1e3a8a", label: "Z" },
+  ];
+
+  const projected = AXES.map(({ dir, pos, neg, label }) => {
+    const v = dir.clone().applyQuaternion(camera.quaternion);
+    return { ex: v.x * len, ey: -v.y * len, z: v.z, pos, neg, label };
+  });
+
+  // Negative axes (drawn behind)
+  const byZ = [...projected].sort((a, b) => a.z - b.z);
+  for (const a of byZ) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx - a.ex, cy - a.ey);
+    ctx.strokeStyle = a.neg;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  // Positive axes (drawn front-to-back order reversed so front is on top)
+  for (const a of [...byZ].reverse()) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + a.ex, cy + a.ey);
+    ctx.strokeStyle = a.pos;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    // Dot at tip
+    ctx.beginPath();
+    ctx.arc(cx + a.ex, cy + a.ey, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = a.pos;
+    ctx.fill();
+    // Axis label
+    ctx.font = "bold 8px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = a.pos;
+    ctx.fillText(a.label, cx + a.ex * 1.5, cy + a.ey * 1.5);
+  }
+
+  // Center knot
+  ctx.beginPath();
+  ctx.arc(cx, cy, 2, 0, Math.PI * 2);
+  ctx.fillStyle = "#aaaaaa";
+  ctx.fill();
+}
+
 /* ── sub-components ── */
 function ViewBtn({
   active, onClick, title, children,
@@ -147,6 +217,9 @@ export function AssetViewer({ asset }: AssetViewerProps) {
   const activeActRef  = useRef<THREE.AnimationAction | null>(null);
   const clockRef        = useRef<THREE.Clock>(new THREE.Clock(false));
   const animsRef        = useRef<THREE.AnimationClip[]>([]);
+  const cameraRef       = useRef<THREE.PerspectiveCamera | null>(null);
+  const gizmoCanvasRef  = useRef<HTMLCanvasElement | null>(null);
+  const frameRafRef     = useRef<number>(0);
   const activeDurRef    = useRef<number>(0);
 
   /* ── view state ── */
@@ -157,6 +230,7 @@ export function AssetViewer({ asset }: AssetViewerProps) {
   const [showGrid,  setShowGrid]    = useState(true);
   const [showAnims, setShowAnims]   = useState(true);
   const [showMorphs,setShowMorphs]  = useState(false);
+  const [showGizmo, setShowGizmo]   = useState(true);
 
   /* ── animation state ── */
   const [animClips,    setAnimClips]    = useState<THREE.AnimationClip[]>([]);
@@ -254,6 +328,7 @@ export function AssetViewer({ asset }: AssetViewerProps) {
 
     const camera = new THREE.PerspectiveCamera(45, w / h, 0.01, 1000);
     camera.position.set(2, 1.5, 3);
+    cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -419,6 +494,9 @@ export function AssetViewer({ asset }: AssetViewerProps) {
       }
       controls.update();
       renderer.render(scene, camera);
+      // Update gizmo overlay
+      const gc = gizmoCanvasRef.current;
+      if (gc) drawGizmo(gc, camera);
       raf = requestAnimationFrame(tick);
     };
     tick();
@@ -426,9 +504,11 @@ export function AssetViewer({ asset }: AssetViewerProps) {
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(frameRafRef.current);
       window.removeEventListener("resize", onResize);
       controls.dispose();
       controlsRef.current = null;
+      cameraRef.current = null;
       mixerRef.current?.stopAllAction();
       mixerRef.current = null;
       activeActRef.current = null;
@@ -467,6 +547,47 @@ export function AssetViewer({ asset }: AssetViewerProps) {
     controls.target.set(root?.position.x ?? 0, (root?.position.y ?? 0) + 0.4, root?.position.z ?? 0);
     controls.object.position.set(2, 1.5, 3);
     controls.update();
+  }, []);
+
+  /* ── frame asset: smoothly move camera to fit the loaded model ── */
+  const handleFrameAsset = useCallback((): void => {
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+    const root = rootRef.current;
+    if (!camera || !controls || !root) return;
+
+    // Compute bounding sphere around the whole model
+    const box = new THREE.Box3().setFromObject(root);
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+    const sphere = new THREE.Sphere();
+    box.getBoundingSphere(sphere);
+
+    // Distance needed so the sphere fills ~70% of the view
+    const fovRad = (camera.fov * Math.PI) / 180;
+    const distance = (sphere.radius / Math.tan(fovRad / 2)) * 1.5;
+
+    // Keep current viewing direction, adjust distance
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    const endPos = center.clone().add(dir.multiplyScalar(distance));
+    const startPos = camera.position.clone();
+    const startTarget = controls.target.clone();
+
+    const startTime = performance.now();
+    const DURATION = 550;
+
+    const animate = (now: number): void => {
+      const t = Math.min((now - startTime) / DURATION, 1);
+      const e = 1 - Math.pow(1 - t, 3); // cubic ease-out
+      camera.position.lerpVectors(startPos, endPos, e);
+      controls.target.lerpVectors(startTarget, center, e);
+      controls.update();
+      if (t < 1) {
+        frameRafRef.current = requestAnimationFrame(animate);
+      }
+    };
+    cancelAnimationFrame(frameRafRef.current);
+    frameRafRef.current = requestAnimationFrame(animate);
   }, []);
 
   /* ── animation controls ── */
@@ -635,9 +756,21 @@ export function AssetViewer({ asset }: AssetViewerProps) {
               </div>
             )}
 
+            {/* ── gizmo overlay (top-right corner) ── */}
+            {!loading3d && !loadErr && showGizmo && (
+              <canvas
+                ref={gizmoCanvasRef}
+                width={80}
+                height={80}
+                className="absolute top-3 right-3 pointer-events-none select-none"
+                style={{ imageRendering: "crisp-edges" }}
+                title="Camera orientation (X=red Y=green Z=blue)"
+              />
+            )}
+
             {/* ── bottom-left view controls ── */}
             {!loading3d && !loadErr && (
-              <div className="absolute bottom-3 left-3 flex items-center gap-1.5">
+              <div className="absolute bottom-3 left-3 flex items-center gap-1.5 flex-wrap max-w-[calc(100%-6px)]">
                 <ViewBtn active={wireframe} onClick={() => setWireframe((w) => !w)} title="Toggle wireframe">
                   Wire
                 </ViewBtn>
@@ -649,6 +782,14 @@ export function AssetViewer({ asset }: AssetViewerProps) {
                 </ViewBtn>
                 <ViewBtn onClick={handleResetCamera} title="Reset camera position">
                   Reset
+                </ViewBtn>
+                {modelReady && (
+                  <ViewBtn onClick={handleFrameAsset} title="Frame — move camera to fit the asset in view">
+                    Frame
+                  </ViewBtn>
+                )}
+                <ViewBtn active={showGizmo} onClick={() => setShowGizmo((g) => !g)} title="Toggle orientation gizmo">
+                  Gizmo
                 </ViewBtn>
                 {hasAnims && (
                   <ViewBtn active={showAnims} onClick={() => setShowAnims((a) => !a)} title="Toggle animation panel">
