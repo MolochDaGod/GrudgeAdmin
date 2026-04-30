@@ -397,7 +397,80 @@ async function listFromStorage(opts: {
   return { rows, total, storageOnly: true };
 }
 
-router.get('/assets', requireAdmin, async (req, res) => {
+/**
+ * GET /api/assets/public-catalog
+ *
+ * Fully public — no auth required. Intended for the game client (and any
+ * other consumer) to discover all published assets + their direct CDN URLs.
+ *
+ * Returns:
+ *   { total, publicBaseUrl, assets: [{ id, path, contentType, sizeBytes, publicUrl, tags, updatedAt }] }
+ */
+const publicCatalogQuery = z.object({
+  limit:  z.coerce.number().int().min(1).max(1000).optional().default(500),
+  offset: z.coerce.number().int().min(0).optional().default(0),
+  kind:   z.string().optional(),
+});
+
+router.get('/assets/public-catalog', async (req, res) => {
+  const parsed = publicCatalogQuery.safeParse(req.query);
+  if (!parsed.success) return bad(res, parsed.error.message);
+  const { limit, offset, kind } = parsed.data;
+  const publicBaseUrl =
+    process.env.OBJECT_STORAGE_PUBLIC_URL ||
+    process.env.OBJECT_STORAGE_PUBLIC_R2_URL ||
+    null;
+
+  if (catalogState().available) {
+    try {
+      const out = await catalogList({ limit, offset, q: kind, source: 'r2' });
+      const assets = (out.rows as unknown as {
+        id: string; path: string; content_type: string | null;
+        size_bytes: number | null; r2_key: string | null;
+        tags: string[] | null; updated_at: number | string | null;
+      }[]).map((r) => ({
+        id:          r.id,
+        path:        r.path,
+        contentType: r.content_type ?? 'application/octet-stream',
+        sizeBytes:   r.size_bytes ?? null,
+        publicUrl:   r.r2_key && publicBaseUrl
+          ? `${publicBaseUrl.replace(/\/$/, '')}/${r.r2_key.split('/').map(encodeURIComponent).join('/')}`
+          : null,
+        tags:        r.tags ?? [],
+        updatedAt:   r.updated_at ?? null,
+      }));
+      return res.json({ total: out.total, publicBaseUrl, assets });
+    } catch (e) {
+      req.log.error({ err: e }, '[assets] public-catalog list failed');
+      return bad(res, (e as Error).message, 500);
+    }
+  }
+
+  // Fallback — D1 down, scan R2 directly
+  try {
+    const out = await listFromStorage({ source: 'r2', limit, offset });
+    const assets = (out.rows as {
+      id: string; path: string; content_type: string | null;
+      r2_key: string | null; size_bytes: number | null;
+    }[]).map((r) => ({
+      id:          r.id,
+      path:        r.path,
+      contentType: r.content_type ?? 'application/octet-stream',
+      sizeBytes:   r.size_bytes ?? null,
+      publicUrl:   r.r2_key && publicBaseUrl
+        ? `${publicBaseUrl.replace(/\/$/, '')}/${r.r2_key.split('/').map(encodeURIComponent).join('/')}`
+        : null,
+      tags:        [] as string[],
+      updatedAt:   null,
+    }));
+    return res.json({ total: out.total, publicBaseUrl, assets });
+  } catch (e) {
+    req.log.error({ err: e }, '[assets] public-catalog storage fallback failed');
+    bad(res, (e as Error).message, 500);
+  }
+});
+
+router.get('/assets', async (req, res) => {
   const parsed = listQuery.safeParse(req.query);
   if (!parsed.success) return bad(res, parsed.error.message);
   // When the D1 catalog is up, use it (richer metadata + tags). Otherwise fall
@@ -425,7 +498,7 @@ router.get('/assets', requireAdmin, async (req, res) => {
   }
 });
 
-router.get('/assets/:id', requireAdmin, async (req, res) => {
+router.get('/assets/:id', async (req, res) => {
   const id = String(req.params.id);
   if (catalogState().available) {
     try {

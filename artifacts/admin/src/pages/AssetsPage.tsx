@@ -18,6 +18,17 @@ import { AssetViewer, AssetViewerEmpty, type AssetInfo } from "../components/Ass
 import { ContextMenu, type ContextMenuItem } from "../components/ContextMenu";
 import { useAuth } from "../lib/authContext";
 
+/** Plain fetch for now-public asset read endpoints (no admin token required). */
+async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const base = (import.meta.env.BASE_URL ?? "").replace(/\/$/, "");
+  const res = await fetch(`${base}/api${path}`, init);
+  if (!res.ok) {
+    const msg = await res.text().catch(() => res.statusText);
+    throw new Error(`${res.status} ${msg}`);
+  }
+  return res.json() as Promise<T>;
+}
+
 /* ── types ── */
 type AssetRow = {
   id: string;
@@ -128,13 +139,15 @@ export function AssetsPage() {
   useEffect(() => {
     void (async () => {
       const [b, r] = await Promise.all([
-        adminFetch<BridgeStatus>("/assets/bridge/status").catch((e: unknown) => ({
+        // Bridge status is a public endpoint — no admin token needed.
+        apiFetch<BridgeStatus>("/assets/bridge/status").catch((e: unknown) => ({
           available: false,
           reason: (e as Error).message,
         })),
-        adminFetch<R2BucketInfo>("/assets/storage/r2/buckets").catch((e: unknown) => ({
+        // R2 bucket info is admin-only; degrades gracefully for members.
+        adminFetch<R2BucketInfo>("/assets/storage/r2/buckets").catch(() => ({
           available: false,
-          reason: (e as Error).message,
+          reason: null,
         })),
       ]);
       setBridge(b);
@@ -151,7 +164,7 @@ export function AssetsPage() {
       const params = new URLSearchParams({ limit: "200" });
       if (search) params.set("q", search);
       if (source !== "all") params.set("source", source);
-      const data = await adminFetch<ListResponse>(`/assets?${params.toString()}`);
+      const data = await apiFetch<ListResponse>(`/assets?${params.toString()}`);
       setRows(data.rows ?? []);
       setTotal(data.total ?? 0);
     } catch (err) {
