@@ -44,8 +44,14 @@ type AssetRow = {
 type ListResponse = { rows: AssetRow[]; total: number };
 type UploadResponse = { id: string; key: string; bucket: string; url: string; expiresIn: number; headers: Record<string, string>; catalog: string };
 type ConvertResponse = { ok: boolean; targetKey?: string; targetPath?: string; sizeBytes?: number; durationMs?: number; warnings?: string | null; warning?: string; error?: string };
-type BridgeStatus = { available: boolean; reason?: string | null; d1?: { databaseId?: string | null; accountId?: string | null } };
+type BridgeStatus = { available: boolean; reason?: string | null };
 type R2BucketInfo = { available: boolean; buckets?: { assets?: string | null; objectstore?: string | null }; reason?: string | null };
+
+type BridgeStatusRaw = {
+  catalog?: { available?: boolean };
+  r2?: { ok?: boolean; error?: string; buckets?: { assets?: string; objectstore?: string } };
+};
+type R2BucketsRaw = { buckets?: { assets?: string | null; objectstore?: string | null } };
 
 const CONVERTIBLE_EXTS = new Set(["fbx","obj","dae","3ds","ply","stl","blend","gltf","x","ms3d","lwo","md5mesh"]);
 const MODEL_EXTS       = new Set(["glb","gltf","fbx","obj","dae"]);
@@ -137,20 +143,18 @@ export function AssetsPage() {
   /* ── load infra status + initial catalog ── */
   useEffect(() => {
     void (async () => {
-      const [b, r] = await Promise.all([
-        // Bridge status is a public endpoint — no admin token needed.
-        apiFetch<BridgeStatus>("/assets/bridge/status").catch((e: unknown) => ({
-          available: false,
-          reason: (e as Error).message,
-        })),
-        // R2 bucket info is admin-only; degrades gracefully for members.
-        adminFetch<R2BucketInfo>("/assets/storage/r2/buckets").catch(() => ({
-          available: false,
-          reason: null,
-        })),
+      const [rawBridge, rawR2] = await Promise.all([
+        apiFetch<BridgeStatusRaw>("/assets/bridge/status").catch(() => null),
+        adminFetch<R2BucketsRaw>("/assets/storage/r2/buckets").catch(() => null),
       ]);
-      setBridge(b);
-      setR2(r);
+      setBridge(rawBridge
+        ? { available: rawBridge.catalog?.available ?? false }
+        : { available: false, reason: "Failed to reach API" });
+      setR2(rawR2
+        ? { available: true, buckets: rawR2.buckets ?? undefined }
+        : rawBridge?.r2?.ok
+          ? { available: true, buckets: rawBridge.r2.buckets }
+          : { available: false });
       void refresh();
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
