@@ -15,11 +15,11 @@ export function PuterLogin({ onSignedIn }: PuterLoginProps) {
     try {
       const puter = getPuter();
       await puter.auth.signIn();
-      if (puter.auth.isSignedIn()) {
-        onSignedIn();
-      } else {
+      if (!puter.auth.isSignedIn()) {
         setError("Sign-in was cancelled or failed. Please try again.");
+        return;
       }
+      onSignedIn();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed. Please try again.");
     } finally {
@@ -32,13 +32,13 @@ export function PuterLogin({ onSignedIn }: PuterLoginProps) {
       <div className="w-full max-w-sm rounded-xl border border-zinc-800 bg-zinc-900/60 p-8 shadow-2xl text-center">
         <div className="mb-6">
           <p className="text-xs uppercase tracking-widest text-emerald-500 mb-1">
-            Admin Console
+            Grudge Studio
           </p>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
-            Grudge Studio
+            Sign in
           </h1>
           <p className="mt-2 text-sm text-zinc-400">
-            Sign in with your Puter account to access the admin panel.
+            Use your Puter account to access the platform.
           </p>
         </div>
 
