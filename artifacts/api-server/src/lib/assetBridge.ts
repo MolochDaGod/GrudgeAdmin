@@ -162,11 +162,12 @@ export async function listGcs(prefix?: string, maxResults = 1000): Promise<Bridg
   }));
 }
 
-/** List R2 keys under prefix in the given bucket (defaults to objectstore bucket). */
+/** List R2 keys under prefix in the given bucket (defaults to objectstore bucket).
+ * Pages through results internally; `maxResults` acts as a safety cap. */
 export async function listR2(prefix?: string, bucket?: string, maxResults = 1000): Promise<BridgeListEntry[]> {
   const b = bucket ?? R2.buckets.objectstore();
-  const page = await R2.list(b, prefix, { maxKeys: Math.min(1000, maxResults) });
-  return page.entries.map(e => ({
+  const entries = await R2.listAll(b, prefix, maxResults);
+  return entries.map(e => ({
     key:          e.key,
     size:         e.size,
     lastModified: e.lastModified,

@@ -242,27 +242,31 @@ export function PrefabsPage() {
             <ul>
               {filteredRows.map((p) => {
                 const active = p.id === selectedId;
+                const iconUrl = iconUrlOf(p);
                 return (
                   <li key={p.id}>
                     <button
                       type="button"
                       onClick={() => setSelectedId(p.id)}
-                      className={`flex w-full flex-col items-start border-b border-zinc-900 px-3 py-2 text-left text-sm ${
+                      className={`flex w-full items-start gap-2 border-b border-zinc-900 px-3 py-2 text-left text-sm ${
                         active
                           ? "bg-zinc-800/70 text-zinc-50"
                           : "text-zinc-300 hover:bg-zinc-900/60"
                       }`}
                     >
-                      <span className="flex w-full items-center gap-2">
-                        <span className="font-medium">{p.name}</span>
-                        {p.draft && (
-                          <span className="ml-auto rounded bg-amber-900/60 px-1.5 py-0.5 text-[10px] uppercase text-amber-200">
-                            draft
-                          </span>
-                        )}
-                      </span>
-                      <span className="text-xs text-zinc-500">
-                        {p.kind} · {p.id}
+                      <PrefabIcon url={iconUrl} kind={p.kind} size={32} />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="flex w-full items-center gap-2">
+                          <span className="truncate font-medium">{p.name}</span>
+                          {p.draft && (
+                            <span className="ml-auto rounded bg-amber-900/60 px-1.5 py-0.5 text-[10px] uppercase text-amber-200">
+                              draft
+                            </span>
+                          )}
+                        </span>
+                        <span className="truncate text-xs text-zinc-500">
+                          {p.kind} · {p.id}
+                        </span>
                       </span>
                     </button>
                   </li>
@@ -275,10 +279,25 @@ export function PrefabsPage() {
 
       <section className="col-span-12 md:col-span-8 lg:col-span-9">
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-zinc-100">
-              {mode === "create" ? "New prefab" : `Edit ${editor.id}`}
-            </h2>
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <PrefabIcon
+                url={
+                  mode === "edit"
+                    ? iconUrlOf(
+                        (list.data ?? []).find((p) => p.id === editor.id) ?? {
+                          data: {},
+                        } as Prefab,
+                      )
+                    : null
+                }
+                kind={editor.kind}
+                size={56}
+              />
+              <h2 className="truncate text-lg font-semibold text-zinc-100">
+                {mode === "create" ? "New prefab" : `Edit ${editor.id}`}
+              </h2>
+            </div>
             <div className="flex gap-2">
               {mode === "edit" && (
                 <button
@@ -439,6 +458,61 @@ export function PrefabsPage() {
 
 const inputCls =
   "w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-100 outline-none focus:border-emerald-500 disabled:opacity-50";
+
+function iconUrlOf(p: Prefab): string | null {
+  const data = p.data as Record<string, unknown> | null | undefined;
+  const url = data?.iconUrl;
+  return typeof url === "string" && url.length > 0 ? url : null;
+}
+
+const KIND_ACCENT: Record<string, string> = {
+  monster: "bg-red-900/60 text-red-200",
+  npc: "bg-blue-900/60 text-blue-200",
+  player_body: "bg-emerald-900/60 text-emerald-200",
+  item: "bg-amber-900/60 text-amber-200",
+  vfx: "bg-fuchsia-900/60 text-fuchsia-200",
+  container: "bg-cyan-900/60 text-cyan-200",
+  structure: "bg-zinc-700/60 text-zinc-200",
+};
+
+function PrefabIcon({
+  url,
+  kind,
+  size,
+}: {
+  url: string | null;
+  kind: string;
+  size: number;
+}) {
+  const accent = KIND_ACCENT[kind] ?? "bg-zinc-800 text-zinc-300";
+  const dim = `${size}px`;
+  const [broken, setBroken] = useState(false);
+  useEffect(() => {
+    setBroken(false);
+  }, [url]);
+  if (url && !broken) {
+    return (
+      <img
+        src={url}
+        alt=""
+        loading="lazy"
+        width={size}
+        height={size}
+        onError={() => setBroken(true)}
+        style={{ width: dim, height: dim }}
+        className="shrink-0 rounded border border-zinc-800 bg-zinc-950 object-contain"
+      />
+    );
+  }
+  return (
+    <span
+      style={{ width: dim, height: dim }}
+      className={`flex shrink-0 items-center justify-center rounded border border-zinc-800 text-[10px] uppercase ${accent}`}
+    >
+      {kind.slice(0, 2)}
+    </span>
+  );
+}
 
 function Field({
   label,

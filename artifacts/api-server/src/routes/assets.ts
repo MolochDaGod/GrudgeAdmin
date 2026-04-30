@@ -168,35 +168,201 @@ const listQuery = z.object({
   offset: z.coerce.number().int().min(0).optional().default(0),
 });
 
+/**
+ * Synthesize a catalog-shaped row by listing R2 (and, if reachable, GCS)
+ * directly. Used when D1 is unavailable so the admin Assets page still
+ * shows real data instead of a 503.
+ */
+async function listFromStorage(opts: {
+  source: 'gcs' | 'r2' | 'both';
+  q?: string;
+  limit: number;
+  offset: number;
+}): Promise<{ rows: unknown[]; total: number; storageOnly: true }> {
+  const wantR2  = opts.source !== 'gcs';
+  const wantGcs = opts.source !== 'r2';
+
+  // List both R2 buckets (the public CDN bucket + the internal objectstore)
+  // and GCS in parallel; tolerate failures on any side. The 25k cap is a safety
+  // net — the assets bucket can hold tens of thousands of CDN files.
+  // Resolve bucket env names lazily and per-source so a missing R2 env doesn't
+  // crash a GCS-only listing (and vice versa).
+  let r2AssetsBucket: string | null = null;
+  let r2ObjBucket: string | null = null;
+  if (wantR2) {
+    try { r2AssetsBucket = R2.buckets.assets(); }
+    catch { r2AssetsBucket = null; }
+    try { r2ObjBucket = R2.buckets.objectstore(); }
+    catch { r2ObjBucket = null; }
+  }
+  const [r2AssetsEntries, r2ObjEntries, gcsEntries] = await Promise.all([
+    wantR2 && r2AssetsBucket
+      ? listR2(undefined, r2AssetsBucket, 25_000).catch(() => [])
+      : Promise.resolve([]),
+    wantR2 && r2ObjBucket
+      ? listR2(undefined, r2ObjBucket, 25_000).catch(() => [])
+      : Promise.resolve([]),
+    wantGcs ? listGcs(undefined, 25_000).catch(() => []) : Promise.resolve([]),
+  ]);
+  // Tag each R2 entry with its source bucket so we keep correct presigning.
+  const r2Entries: Array<{ key: string; size: number; contentType?: string; lastModified?: string; bucket: string }> = [
+    ...r2AssetsEntries.map(e => ({ ...e, bucket: r2AssetsBucket as string })),
+    ...r2ObjEntries.map(e => ({ ...e, bucket: r2ObjBucket as string })),
+  ];
+  const byKey = new Map<
+    string,
+    {
+      key: string;
+      r2Size: number | null;
+      r2Updated: string | null;
+      r2Bucket: string | null;
+      gcsSize: number | null;
+      gcsUpdated: string | null;
+      contentType: string | null;
+    }
+  >();
+  for (const e of r2Entries) {
+    // The assets bucket wins if a key happens to live in both R2 buckets.
+    const cur = byKey.get(e.key);
+    if (!cur) {
+      byKey.set(e.key, {
+        key: e.key,
+        r2Size: e.size,
+        r2Updated: e.lastModified ?? null,
+        r2Bucket: e.bucket,
+        gcsSize: null,
+        gcsUpdated: null,
+        contentType: e.contentType ?? null,
+      });
+    } else if (e.bucket === r2AssetsBucket) {
+      cur.r2Size = e.size;
+      cur.r2Updated = e.lastModified ?? null;
+      cur.r2Bucket = e.bucket;
+      cur.contentType = cur.contentType ?? e.contentType ?? null;
+    }
+  }
+  for (const e of gcsEntries) {
+    const cur = byKey.get(e.key);
+    if (cur) {
+      cur.gcsSize = e.size;
+      cur.gcsUpdated = e.lastModified ?? null;
+      cur.contentType = cur.contentType ?? e.contentType ?? null;
+    } else {
+      byKey.set(e.key, {
+        key: e.key,
+        r2Size: null,
+        r2Updated: null,
+        r2Bucket: null,
+        gcsSize: e.size,
+        gcsUpdated: e.lastModified ?? null,
+        contentType: e.contentType ?? null,
+      });
+    }
+  }
+
+  const q = opts.q?.trim().toLowerCase();
+  let merged = Array.from(byKey.values());
+  if (q) merged = merged.filter(m => m.key.toLowerCase().includes(q));
+  // Stable, useful default sort: most recently updated first.
+  merged.sort((a, b) => {
+    const at = (a.r2Updated || a.gcsUpdated || '');
+    const bt = (b.r2Updated || b.gcsUpdated || '');
+    return bt.localeCompare(at);
+  });
+  const total = merged.length;
+  const page = merged.slice(opts.offset, opts.offset + opts.limit);
+
+  const rows = page.map(m => {
+    const source = m.r2Size != null && m.gcsSize != null
+      ? 'both'
+      : m.r2Size != null
+        ? 'r2'
+        : 'gcs';
+    return {
+      id: assetIdFromPath(m.key),
+      path: m.key,
+      source,
+      gcs_bucket: m.gcsSize != null ? process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID ?? null : null,
+      gcs_key:    m.gcsSize != null ? m.key : null,
+      r2_bucket:  m.r2Size  != null ? m.r2Bucket : null,
+      r2_key:     m.r2Size  != null ? m.key : null,
+      content_type: m.contentType,
+      size_bytes: m.r2Size ?? m.gcsSize ?? null,
+      sha256: null,
+      width: null,
+      height: null,
+      duration_ms: null,
+      public_url: m.r2Size != null ? R2.publicUrlFor(m.key) : null,
+      created_at: null,
+      updated_at: m.r2Updated || m.gcsUpdated || null,
+      tags: [] as string[],
+    };
+  });
+  return { rows, total, storageOnly: true };
+}
+
 router.get('/assets', async (req, res) => {
   const parsed = listQuery.safeParse(req.query);
   if (!parsed.success) return bad(res, parsed.error.message);
-  if (!catalogState().available) {
-    return res.status(503).json({ error: 'catalog unavailable', reason: catalogState().reason });
+  // When the D1 catalog is up, use it (richer metadata + tags). Otherwise fall
+  // back to listing R2 + GCS directly so the admin still has something to show.
+  if (catalogState().available) {
+    try {
+      const out = await catalogList(parsed.data);
+      return res.json(out);
+    } catch (e) {
+      req.log.error({ err: e }, '[assets] catalog list failed');
+      return bad(res, (e as Error).message, 500);
+    }
   }
   try {
-    const out = await catalogList(parsed.data);
+    const out = await listFromStorage({
+      source: parsed.data.source ?? 'both',
+      q: parsed.data.q,
+      limit: parsed.data.limit,
+      offset: parsed.data.offset,
+    });
     res.json(out);
   } catch (e) {
-    req.log.error({ err: e }, '[assets] catalog list failed');
+    req.log.error({ err: e }, '[assets] storage-only list failed');
     bad(res, (e as Error).message, 500);
   }
 });
 
 router.get('/assets/:id', async (req, res) => {
-  if (!catalogState().available) {
-    return res.status(503).json({ error: 'catalog unavailable', reason: catalogState().reason });
+  const id = String(req.params.id);
+  if (catalogState().available) {
+    try {
+      const row = await catalogGet(id);
+      if (!row) return bad(res, 'not found', 404);
+      let presignedGet: string | null = null;
+      if (row.r2_bucket && row.r2_key) {
+        presignedGet = await R2.presignGet(row.r2_bucket, row.r2_key, 300);
+      }
+      return res.json({ ...row, presignedGet });
+    } catch (e) {
+      req.log.error({ err: e }, '[assets] catalog get failed');
+      return bad(res, (e as Error).message, 500);
+    }
   }
+  // Storage-only fallback: scan up to the cap of storage and find a matching id.
+  // The id is a hash of the path, so without a key->id index we have to scan.
   try {
-    const row = await catalogGet(req.params.id);
+    const out = await listFromStorage({ source: 'both', limit: 25_000, offset: 0 });
+    type StorageRow = {
+      id: string;
+      r2_bucket: string | null;
+      r2_key: string | null;
+    };
+    const row = (out.rows as StorageRow[]).find(r => r.id === id);
     if (!row) return bad(res, 'not found', 404);
     let presignedGet: string | null = null;
     if (row.r2_bucket && row.r2_key) {
       presignedGet = await R2.presignGet(row.r2_bucket, row.r2_key, 300);
     }
-    res.json({ ...row, presignedGet });
+    res.json({ ...row, presignedGet, storageOnly: true });
   } catch (e) {
-    req.log.error({ err: e }, '[assets] catalog get failed');
+    req.log.error({ err: e }, '[assets] storage-only get failed');
     bad(res, (e as Error).message, 500);
   }
 });

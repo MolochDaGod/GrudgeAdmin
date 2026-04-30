@@ -6,6 +6,7 @@
   "scripts": {
     "hello": "tsx ./src/hello.ts",
     "seed-prefabs": "tsx ./src/seed-prefabs.ts",
+    "generate-prefab-icons": "tsx ./src/generate-prefab-icons.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

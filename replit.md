@@ -24,9 +24,12 @@ Object storage uses prefix conventions so the admin panel and seed scripts can l
 - `textures/{prefab_id}/<name>.{png,ktx2}` — diffuse + supporting textures
 - `vfx/{prefab_id}/<effect>.{png,glb}` — projectile sprites and per-prefab vfx
 - `audio/{prefab_id}/<name>.{ogg,mp3}` — voice clips and SFX (future)
+- `icons/{kind}/{prefab_id}.svg` — auto-generated procedural icons for monster/npc/player_body prefabs (see `pnpm --filter @workspace/scripts run generate-prefab-icons`)
 - `_drafts/...` — anything uploaded but not yet attached to a published prefab
 
 R2 holds the canonical files; D1 holds the catalog metadata (path, content-type, size, sha256, tags). The admin Assets page presigns PUTs against R2 and finalizes catalog rows in D1 in a two-step `/upload` → `/upload/complete` flow.
+
+**Degraded mode (D1 catalog unreachable):** `GET /api/assets` and `GET /api/assets/:id` fall back to listing R2 (assets + objectstore buckets) and GCS directly via `listFromStorage()` and respond with `storageOnly: true`. In this mode rows have minimal metadata (no `sha256`, `width/height`, `duration_ms`, or `tags`), and the listing is capped at 25k entries per backend. Writes (`POST /upload`, `DELETE /:id`) still require D1.
 
 ## Admin Panel
 
