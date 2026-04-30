@@ -57,6 +57,25 @@ The game world is designed to be scriptable end-to-end, with all entities (monst
 - **Admin Panel:** A React + Vite app for managing prefabs, assets, and characters. It includes features for asset upload, deletion, catalog browsing, and 3D model conversion to GLB.
 - **Security:** Write endpoints are protected by `requireAdmin` middleware.
 
+## Asset Storage — R2 Inventory
+
+### `game-assets/glb/` prefix (78 files, ~1.25GB)
+All 90 loose GLBs from `attached_assets/` were audited, deduplicated (12 exact-duplicate timestamped copies removed), and uploaded to the `grudge-assets` R2 bucket under `game-assets/glb/<clean-name>.glb`. Tagged `game-asset` + `glb`. Upload script: `scripts/upload-glbs.mjs` (resumable — skips catalog entries with confirmed size).
+
+### `gruda-armada/` prefix (444 files)
+Proprietary character GLBs with textures. Already cataloged. Source: `GLB_Files_1776387721819.zip` (165MB, contains nested sub-packs of character models).
+
+### `3d-models/` prefix (37 files)
+Misc model assets already in catalog.
+
+### Archives NOT uploaded (engine-specific / source files)
+- `MagicProjectilesVFX_*.zip` / `MuzzleFlashVFX_*.zip` / `magicvfx_*.zip` — Godot 4 `.tres`/`.gdshader`/GDScript (engine-specific)
+- `VFXFootageExplosion_*.zip` — MP4 explosion footage (194MB video)
+- `battle_monsters_*.zip` / `HumanCraftingAnimationsFREE_*.zip` / `craftpix-908976-*.zip` / `craftpix-net-700077-*.zip` / `Free_Stylized_Guns_*.zip` / `KayKit_Dungeon_Pack_*.zip` — FBX only (need conversion to GLB before upload)
+- `Blend_Files_*.zip` — Blender `.blend` source
+- `ARPG_1.21.8_WebGL_*.zip` — full WebGL game builds
+- `Just_Survive_*.rar` / `Killers_Pack_By_Dime_*.rar` — Unity project files
+
 ## External Dependencies
 
 - **Puter.js:** For user authentication and identity management.
