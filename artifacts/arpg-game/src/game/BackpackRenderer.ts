@@ -113,8 +113,11 @@ export class BackpackRenderer {
 
         // Initial position/rotation — will be continuously updated in tick()
         this.root.position.copy(this.offset);
-        // Rotate so the bag faces outward from the player's back
-        this.root.rotation.set(0, Math.PI, 0);
+        // No Y flip: the GLB ships with the bag body facing +Z (away from
+        // the wearer's back) and straps facing -Z (against the back / over
+        // the shoulders). A 180° flip here was inverting that and putting
+        // the straps on the wrong side of the character.
+        this.root.rotation.set(0, 0, 0);
 
         this.playerGroup.add(this.root);
 
@@ -250,8 +253,11 @@ export class BackpackRenderer {
 
     this.root.position.copy(newPos);
 
-    // Rotation spring — sway around X (pitch) and Z (roll) based on sway
-    const targetRot = new THREE.Vector3(0, Math.PI, 0);
+    // Rotation spring — sway around X (pitch) and Z (roll) based on sway.
+    // targetRot.y is purely informational here — Y is set once at load time
+    // and the spring only manipulates X and Z — but keep it in sync with
+    // the load-time rotation to avoid future-foot-gun confusion.
+    const targetRot = new THREE.Vector3(0, 0, 0);
     const rotDisp   = new THREE.Vector3(
       this.root.rotation.x - targetRot.x,
       0,

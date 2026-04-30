@@ -2,8 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { GameEngine } from '../game/GameEngine';
 import { PlayerStats, GameState, AbilityDef, WeaponStats } from '../game/types';
 import { INITIAL_PLAYER_STATS, ABILITIES, SKILL_TREE, WEAPONS } from '../game/constants';
-import { CharacterConfig, DEFAULT_CHARACTER_CONFIG } from '../game/CharacterConfig';
-import { MainPanel } from './MainPanel';
+import { CharacterConfig, DEFAULT_CHARACTER_CONFIG, getStartingLoadout } from '../game/CharacterConfig';
 import { PauseMenu } from './PauseMenu';
 import { PickupToast } from './PickupToast';
 import { HotkeyHelp } from './HotkeyHelp';
@@ -44,9 +43,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
   const [assetsReady, setAssetsReady] = useState(false);
 
   const [stats, setStats] = useState<PlayerStats>({ ...INITIAL_PLAYER_STATS });
+  // The pre-game weapon-loadout / camera-mode "MainPanel" intro screen has
+  // been retired. Starting weapons + survival inventory now come straight
+  // from the chosen Origin (background) on the Character Creation page, and
+  // the player drops directly into the world once assets finish loading.
+  // mainMenuOpen stays in the GameState shape (other modals still check it)
+  // but is initialised false and never flipped true again.
   const [gameState, setGameState] = useState<GameState>({
     paused: false,
-    mainMenuOpen: true,
+    mainMenuOpen: false,
     skillTreeOpen: false,
     inventoryOpen: false,
     killCount: 0,
@@ -57,7 +62,25 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
   const [abilities, setAbilities] = useState<AbilityDef[]>(ABILITIES.map(a => ({ ...a })));
   const [cooldowns, setCooldowns] = useState<Record<string, number>>({});
   const [cameraMode, setCameraMode] = useState('arpg');
-  const [equippedWeapons, setEquippedWeapons] = useState<[WeaponStats, WeaponStats]>([WEAPONS[0], WEAPONS[2]]);
+
+  // Origin → starting loadout. Resolved once at mount; if the player
+  // changes Origin mid-run (currently impossible, but guards future UX)
+  // they keep whatever they're already carrying.
+  const startingLoadout = React.useMemo(
+    () => getStartingLoadout(characterConfig?.backgroundId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  // Resolve the two equipped weapons from their string ids, with a hard
+  // fallback to a known-good pair so a typo in BACKGROUNDS data can never
+  // crash the game out of the gate.
+  const resolveWeapon = (id: string): WeaponStats =>
+    WEAPONS.find(w => w.id === id) ?? WEAPONS[0];
+  const [equippedWeapons, setEquippedWeapons] = useState<[WeaponStats, WeaponStats]>([
+    resolveWeapon(startingLoadout.weapons[0]),
+    resolveWeapon(startingLoadout.weapons[1]),
+  ]);
   const [bag, setBag] = useState<InventoryItem[]>([]);
   const [equipped, setEquipped] = useState<EquippedSet>({});
   const [bagCap, setBagCap] = useState(24);
@@ -68,19 +91,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
   const [gloom, setGloom] = useState(0);
 
   // ----- Survival systems (UI state lives here until the engine takes over) -----
-  // Seeded with starter loadout so the panels show real content immediately.
-  const [survivalStacks, setSurvivalStacks] = useState<Array<{ itemId: string; count: number }>>([
-    { itemId: 'bandage',      count: 3 },
-    { itemId: 'bottle_full',  count: 1 },
-    { itemId: 'apple',        count: 2 },
-    { itemId: 'wood_chopped', count: 6 },
-    { itemId: 'rock_2',       count: 4 },
-    { itemId: 'branch_b',     count: 4 },
-    { itemId: 'duct_tape',    count: 2 },
-    { itemId: 'knife',        count: 1 },
-    { itemId: 'lighter',      count: 1 },
-    { itemId: 'flashlight',   count: 1 },
-  ]);
+  // Seeded from the chosen Origin's starting loadout so each background
+  // (Military Veteran, Combat Medic, etc.) actually feels different on turn 1.
+  const [survivalStacks, setSurvivalStacks] = useState<Array<{ itemId: string; count: number }>>(
+    () => startingLoadout.survival.map(s => ({ ...s })),
+  );
   const [survivalCap] = useState(32);
   const [survivalInvOpen, setSurvivalInvOpen] = useState(false);
   const [craftingOpen, setCraftingOpen] = useState(false);
@@ -181,35 +196,25 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
     };
   }, [characterConfig]);
 
-  const handleStartGame = useCallback(() => {
+  // Auto-start the run as soon as assets finish loading. Replaces the
+  // old MainPanel "Enter the Nexus" button — there is no longer a manual
+  // gate between the loading screen and gameplay. The setTimeout(0) keeps
+  // the React commit + the engine start on separate ticks (the previous
+  // MainPanel flow relied on this ordering to avoid a stale-state race
+  // where startGame() ran against an unmounted React tree).
+  useEffect(() => {
     if (!assetsReady) return;
-    setGameState(prev => ({
-      ...prev,
-      mainMenuOpen: false,
-      gameStarted: true,
-      paused: false,
-    }));
-    setTimeout(() => {
+    if (gameState.gameStarted) return;
+    setGameState(prev => ({ ...prev, gameStarted: true, paused: false }));
+    const t = window.setTimeout(() => {
       // Use startGame(), not startGameplay(): the former also flips
       // engine.gameState.gameStarted = true, which is the gate the render
       // loop checks before calling update() each frame. Without it, movement,
       // camera updates, gravity etc. are all silently skipped.
       engineRef.current?.startGame();
     }, 0);
-  }, [assetsReady]);
-
-  const handleWeaponSelect = useCallback((slot: 0 | 1, weapon: WeaponStats) => {
-    setEquippedWeapons(prev => {
-      const next: [WeaponStats, WeaponStats] = [...prev] as [WeaponStats, WeaponStats];
-      next[slot] = weapon;
-      const player = engineRef.current?.player;
-      if (player) {
-        player.equippedWeapons = next;
-        player.buildWeaponMesh();
-      }
-      return next;
-    });
-  }, []);
+    return () => window.clearTimeout(t);
+  }, [assetsReady, gameState.gameStarted]);
 
   const handleResume = useCallback(() => {
     if (!engineRef.current) return;
@@ -605,15 +610,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ characterConfig = DEFAUL
         </div>
       )}
 
-      {gameState.mainMenuOpen && (
-        <MainPanel
-          onStartGame={handleStartGame}
-          onWeaponSelect={handleWeaponSelect}
-          equippedWeapons={equippedWeapons}
-          stats={stats}
-          assetsReady={assetsReady}
-        />
-      )}
+      {/* MainPanel intro (weapon-loadout + camera-mode picker) was retired —
+          starting weapons now come from the chosen Origin and camera mode
+          stays at its default ('arpg'); the player can swap with F1/F2/F3
+          in-game just like before. */}
 
       {gameState.gameStarted && !gameState.mainMenuOpen && (
         <HudOverlay

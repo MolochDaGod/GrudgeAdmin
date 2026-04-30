@@ -253,6 +253,20 @@ export interface CharacterBackground {
   description: string;
   emphasis: string;
   proficiencies: string[];
+  /**
+   * What the player starts the run with. Drives both the equipped melee/ranged
+   * pair and the survival inventory contents. Weapon ids reference WEAPONS
+   * in `game/constants.ts`; survival item ids reference SURVIVAL_ITEMS in
+   * `game/survival/SurvivalItems.ts`.
+   */
+  startingLoadout: StartingLoadout;
+}
+
+export interface StartingLoadout {
+  /** Two equipped weapons — slot 0 is primary (melee), slot 1 is secondary (ranged). */
+  weapons: [string, string];
+  /** Survival/consumable items seeded in the bag. */
+  survival: Array<{ itemId: string; count: number }>;
 }
 
 export const BACKGROUNDS: CharacterBackground[] = [
@@ -263,6 +277,19 @@ export const BACKGROUNDS: CharacterBackground[] = [
     description: 'Hardened by years of conventional and augmented warfare. Trained to survive in hostile environments with minimal resources.',
     emphasis: 'KIN · ENT',
     proficiencies: ['Combat Tactics', 'Survival', 'Weapons Maintenance', 'Field Medicine'],
+    startingLoadout: {
+      // Standard sidearm + reliable melee. Field rations and bandages.
+      weapons: ['iron_sword', 'iron_pistol'],
+      survival: [
+        { itemId: 'bandage',     count: 4 },
+        { itemId: 'first_aid',   count: 1 },
+        { itemId: 'bottle_full', count: 2 },
+        { itemId: 'food_can',    count: 2 },
+        { itemId: 'knife',       count: 1 },
+        { itemId: 'flashlight',  count: 1 },
+        { itemId: 'compass',     count: 1 },
+      ],
+    },
   },
   {
     id: 'scientist',
@@ -271,6 +298,18 @@ export const BACKGROUNDS: CharacterBackground[] = [
     description: 'A brilliant academic who understands the quantum fabric of reality. Interfaces with advanced technology intuitively.',
     emphasis: 'QNT · NEU',
     proficiencies: ['Quantum Physics', 'Chemistry', 'Data Analysis', 'Lab Fabrication'],
+    startingLoadout: {
+      // Lightly armed — relies on tools and intellect. Plenty of crafting prep.
+      weapons: ['shadow_dagger', 'iron_pistol'],
+      survival: [
+        { itemId: 'bandage',     count: 2 },
+        { itemId: 'bottle_full', count: 1 },
+        { itemId: 'apple',       count: 3 },
+        { itemId: 'duct_tape',   count: 3 },
+        { itemId: 'flashlight',  count: 1 },
+        { itemId: 'radio',       count: 1 },
+      ],
+    },
   },
   {
     id: 'medic',
@@ -279,6 +318,18 @@ export const BACKGROUNDS: CharacterBackground[] = [
     description: 'Trained to heal under fire. Deep knowledge of biological systems and organic augmentation technology.',
     emphasis: 'BIO · NEU',
     proficiencies: ['Surgery', 'Pharmacology', 'Anatomy', 'Bio-Augmentation'],
+    startingLoadout: {
+      // Trauma-focused — heavy bandage + first-aid loadout.
+      weapons: ['shadow_dagger', 'iron_pistol'],
+      survival: [
+        { itemId: 'bandage',     count: 8 },
+        { itemId: 'first_aid',   count: 2 },
+        { itemId: 'bottle_full', count: 2 },
+        { itemId: 'apple',       count: 2 },
+        { itemId: 'knife',       count: 1 },
+        { itemId: 'flashlight',  count: 1 },
+      ],
+    },
   },
   {
     id: 'engineer',
@@ -287,6 +338,19 @@ export const BACKGROUNDS: CharacterBackground[] = [
     description: 'Masters of machines and networks. Can repair, build, and hack almost any system encountered in the field.',
     emphasis: 'SYN · ENT',
     proficiencies: ['Electronics', 'Robotics', 'Fabrication', 'Network Intrusion'],
+    startingLoadout: {
+      // Builders' kit — duct tape, tools, parts.
+      weapons: ['thunder_mace', 'iron_pistol'],
+      survival: [
+        { itemId: 'bandage',     count: 2 },
+        { itemId: 'bottle_full', count: 1 },
+        { itemId: 'duct_tape',   count: 5 },
+        { itemId: 'hammer',      count: 1 },
+        { itemId: 'saw',         count: 1 },
+        { itemId: 'flashlight',  count: 1 },
+        { itemId: 'crowbar',     count: 1 },
+      ],
+    },
   },
   {
     id: 'drifter',
@@ -295,6 +359,18 @@ export const BACKGROUNDS: CharacterBackground[] = [
     description: 'Spent years in deep space aboard fringe vessels. Adapted to microgravity, extreme cold, and temporal anomalies.',
     emphasis: 'GRA · CHR',
     proficiencies: ['Stellar Navigation', 'Zero-G Operations', 'Ship Systems', 'Temporal Reading'],
+    startingLoadout: {
+      // Travel-light spacer — water, light, and a sidearm.
+      weapons: ['shadow_dagger', 'iron_pistol'],
+      survival: [
+        { itemId: 'bandage',     count: 3 },
+        { itemId: 'bottle_full', count: 3 },
+        { itemId: 'food_can',    count: 1 },
+        { itemId: 'flashlight',  count: 1 },
+        { itemId: 'glow_stick',  count: 4 },
+        { itemId: 'compass',     count: 1 },
+      ],
+    },
   },
   {
     id: 'psionic',
@@ -303,6 +379,16 @@ export const BACKGROUNDS: CharacterBackground[] = [
     description: 'Rare individuals whose neural architecture has evolved beyond normal limits. Resistant to mind control and reality distortion.',
     emphasis: 'NEU · QNT',
     proficiencies: ['Neural Hacking', 'Psionic Defense', 'Consciousness Upload', 'Reality Anchoring'],
+    startingLoadout: {
+      // Mentalist — minimal physical gear, dual finesse weapons.
+      weapons: ['shadow_dagger', 'thunder_mace'],
+      survival: [
+        { itemId: 'bandage',     count: 2 },
+        { itemId: 'bottle_full', count: 1 },
+        { itemId: 'apple',       count: 2 },
+        { itemId: 'flashlight',  count: 1 },
+      ],
+    },
   },
   {
     id: 'street',
@@ -311,6 +397,21 @@ export const BACKGROUNDS: CharacterBackground[] = [
     description: 'Grew up in the collapsed urban sprawls of the 22nd century. Pure instinct, fast reflexes, and a talent for improvisation.',
     emphasis: 'KIN · SYN',
     proficiencies: ['Parkour', 'Black Market Trade', 'Improvised Tech', 'Urban Survival'],
+    startingLoadout: {
+      // Scavenger gear — dagger, pistol, scrap. Reflects "improvisation".
+      weapons: ['shadow_dagger', 'iron_pistol'],
+      survival: [
+        { itemId: 'bandage',      count: 3 },
+        { itemId: 'bottle_full',  count: 1 },
+        { itemId: 'apple',        count: 2 },
+        { itemId: 'wood_chopped', count: 4 },
+        { itemId: 'rock_2',       count: 4 },
+        { itemId: 'duct_tape',    count: 2 },
+        { itemId: 'knife',        count: 1 },
+        { itemId: 'lighter',      count: 1 },
+        { itemId: 'flashlight',   count: 1 },
+      ],
+    },
   },
   {
     id: 'chrono',
@@ -319,8 +420,31 @@ export const BACKGROUNDS: CharacterBackground[] = [
     description: 'Veteran of temporal warfare campaigns. Has survived multiple timeline resets and carries echoes of erased futures.',
     emphasis: 'CHR · GRA',
     proficiencies: ['Timeline Anchoring', 'Paradox Avoidance', 'Temporal Weapons', 'Gravity Manipulation'],
+    startingLoadout: {
+      // Heavy combat — fire axe + shotgun.
+      weapons: ['fire_axe', 'hellfire_shotgun'],
+      survival: [
+        { itemId: 'bandage',     count: 4 },
+        { itemId: 'first_aid',   count: 1 },
+        { itemId: 'bottle_full', count: 1 },
+        { itemId: 'food_can',    count: 2 },
+        { itemId: 'flashlight',  count: 1 },
+        { itemId: 'compass',     count: 1 },
+      ],
+    },
   },
 ];
+
+/**
+ * Look up the starting loadout for a chosen origin id. Falls back to the
+ * Street Survivor loadout if the id is unknown — that loadout matches the
+ * pre-existing hardcoded GameCanvas seed (knife/lighter/flashlight + scrap)
+ * so legacy saves don't lose their starter inventory.
+ */
+export function getStartingLoadout(backgroundId: string | undefined): StartingLoadout {
+  const bg = BACKGROUNDS.find(b => b.id === backgroundId);
+  return (bg ?? BACKGROUNDS.find(b => b.id === 'street')!).startingLoadout;
+}
 
 export interface SkinPreset { id: string; label: string; hex: string; }
 export interface HairColorPreset { id: string; label: string; hex: string; }
