@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { getPuter, type PuterUser } from "./puter";
 
-export const ADMIN_USERNAME = "GRUDACHAIN";
+export const ADMIN_USERNAMES = new Set(["GRUDACHAIN", "ScourgeXTheXOverwatcher"]);
 
 export interface AuthState {
   user: PuterUser | null;
@@ -67,7 +67,7 @@ export function AuthProvider({ children, onSignedOut, triggerCheck }: AuthProvid
     onSignedOut();
   }
 
-  const isAdmin = user?.username === ADMIN_USERNAME;
+  const isAdmin = !!user?.username && ADMIN_USERNAMES.has(user.username);
 
   return (
     <AuthContext.Provider value={{ user, isAdmin, isSignedIn, ready, signOut }}>
