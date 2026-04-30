@@ -612,11 +612,14 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({ onComplete
     ? (BODY_TYPES.find(bt => bt.id === config.bodyProportion && bt.gender === config.gender)?.label ?? 'Default')
     : (outfitList.find(o => o.id === config.outfitId)?.label ?? 'Default');
 
+  // The Outfit tab is intentionally omitted — the body type now is the full
+  // silhouette (Quaternius models include their own clothing) and equippable
+  // gear will live in the future per-slot equip system, not as a baked outfit
+  // overlay. The OutfitTab component is kept around to be repurposed for that.
   const tabs: { id: Tab; label: string; icon: string }[] = [
     { id: 'identity',   label: 'Identity',   icon: '👤' },
     { id: 'appearance', label: 'Looks',       icon: '🎨' },
     { id: 'hair',       label: 'Hair',        icon: '✂️' },
-    { id: 'outfit',     label: 'Outfit',      icon: '👕' },
     { id: 'stats',      label: 'Stats',       icon: '📊' },
     { id: 'background', label: 'Origin',      icon: '🏷️' },
   ];

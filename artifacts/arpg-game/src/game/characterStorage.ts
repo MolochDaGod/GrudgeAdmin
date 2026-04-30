@@ -15,7 +15,13 @@ export function loadCharacter(): CharacterConfig | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CharacterConfig;
     if (!parsed.name || !parsed.gender || !parsed.stats) return null;
-    if (!parsed.outfitId) parsed.outfitId = 'none';
+    // The legacy outfit overlay (Quaternius mesh layered on top of the survivor
+    // base) is deprecated — Quaternius models are now full body-type silhouettes
+    // and equippable clothing/armor will live in the future per-slot gear system.
+    // Force every loaded character back to 'none' so stale saved outfit ids do
+    // not trigger the old hide-everything-but-skin-mesh path that left people
+    // looking like floating hair.
+    parsed.outfitId = 'none';
     // Migrate legacy body-proportion ids to the new MMO-style body-type catalog.
     // 'teen' was removed; 'regular' was renamed to 'athletic' (the survivor mesh).
     if ((parsed.bodyProportion as string) === 'teen') parsed.bodyProportion = 'athletic';
