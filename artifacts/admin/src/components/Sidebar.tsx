@@ -8,7 +8,10 @@ const SECTIONS: NavSection[] = [
   {
     id: "admin",
     title: "Admin",
-    items: [{ href: "/", label: "Dashboard" }],
+    items: [
+      { href: "/", label: "Dashboard" },
+      { href: "/api-connections", label: "API Connections" },
+    ],
   },
   {
     id: "grudge",

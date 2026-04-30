@@ -13,6 +13,7 @@ import { z } from "zod";
 import { requireAdmin } from "../lib/adminAuth.js";
 import { catalogState } from "../lib/assetBridge.js";
 import { D1 } from "../lib/d1Client.js";
+import { logger } from "../lib/logger.js";
 
 export const adminRouter = Router();
 
@@ -264,4 +265,143 @@ adminRouter.get("/dashboard", requireAdmin, async (_req, res) => {
     },
     serverTime: Date.now(),
   });
+});
+
+// ── API Connections ──────────────────────────────────────────────────────────
+// Manage named API keys for external AI / tool services.
+// Keys are stored in D1 and NEVER returned in full after creation.
+
+const AC_DDL = `
+  CREATE TABLE IF NOT EXISTS api_connections (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    provider TEXT NOT NULL DEFAULT 'custom',
+    base_url TEXT NOT NULL,
+    api_key TEXT,
+    notes TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )
+`;
+
+void (async () => {
+  if (!D1.available()) return;
+  try { await D1.query(AC_DDL, []); }
+  catch (e) { logger.warn({ err: e }, "[apiConnections] table init failed"); }
+})();
+
+const acSchema = z.object({
+  name:     z.string().min(1).max(100),
+  provider: z.enum(["openai", "anthropic", "gemini", "ollama", "custom"]).default("custom"),
+  base_url: z.string().url().max(500),
+  api_key:  z.string().max(1000).optional(),
+  notes:    z.string().max(2000).optional(),
+});
+
+function maskKey(key: string | null | undefined): string | null {
+  if (!key) return null;
+  return key.length > 4 ? `...${key.slice(-4)}` : "****";
+}
+
+adminRouter.get("/api-connections", requireAdmin, async (req, res) => {
+  if (!D1.available()) return res.json({ rows: [] });
+  try {
+    const r = await D1.query<{
+      id: string; name: string; provider: string; base_url: string;
+      api_key: string | null; notes: string | null;
+      created_at: number; updated_at: number;
+    }>("SELECT id, name, provider, base_url, api_key, notes, created_at, updated_at FROM api_connections ORDER BY created_at DESC", []);
+    res.json({
+      rows: r.results.map(({ api_key, ...rest }) => ({
+        ...rest,
+        api_key_preview: maskKey(api_key),
+        has_key: !!api_key,
+      })),
+    });
+  } catch (e) { res.status(500).json({ error: (e as Error).message }); }
+});
+
+adminRouter.post("/api-connections", requireAdmin, async (req, res) => {
+  const p = acSchema.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.message });
+  if (!D1.available()) return res.status(503).json({ error: "D1 unavailable" });
+  const { name, provider, base_url, api_key, notes } = p.data;
+  const id = crypto.randomUUID();
+  const now = Date.now();
+  try {
+    await D1.query(
+      "INSERT INTO api_connections (id, name, provider, base_url, api_key, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      [id, name, provider, base_url, api_key ?? null, notes ?? null, now, now],
+    );
+    res.json({ id, name, provider, base_url, api_key_preview: maskKey(api_key), has_key: !!api_key, notes: notes ?? null, created_at: now, updated_at: now });
+  } catch (e) { res.status(500).json({ error: (e as Error).message }); }
+});
+
+adminRouter.put("/api-connections/:id", requireAdmin, async (req, res) => {
+  const { id } = req.params;
+  const p = acSchema.partial().safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.message });
+  if (!D1.available()) return res.status(503).json({ error: "D1 unavailable" });
+  const updates: string[] = [];
+  const values: unknown[] = [];
+  if (p.data.name     !== undefined) { updates.push("name = ?");     values.push(p.data.name); }
+  if (p.data.provider !== undefined) { updates.push("provider = ?"); values.push(p.data.provider); }
+  if (p.data.base_url !== undefined) { updates.push("base_url = ?"); values.push(p.data.base_url); }
+  if (p.data.api_key  !== undefined) { updates.push("api_key = ?");  values.push(p.data.api_key || null); }
+  if (p.data.notes    !== undefined) { updates.push("notes = ?");    values.push(p.data.notes || null); }
+  if (updates.length === 0) return res.status(400).json({ error: "nothing to update" });
+  updates.push("updated_at = ?");
+  values.push(Date.now());
+  values.push(id);
+  try {
+    await D1.query(`UPDATE api_connections SET ${updates.join(", ")} WHERE id = ?`, values);
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: (e as Error).message }); }
+});
+
+adminRouter.delete("/api-connections/:id", requireAdmin, async (req, res) => {
+  if (!D1.available()) return res.status(503).json({ error: "D1 unavailable" });
+  try {
+    await D1.query("DELETE FROM api_connections WHERE id = ?", [req.params.id]);
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: (e as Error).message }); }
+});
+
+adminRouter.post("/api-connections/:id/test", requireAdmin, async (req, res) => {
+  if (!D1.available()) return res.status(503).json({ error: "D1 unavailable" });
+  try {
+    const row = await D1.one<{
+      provider: string; base_url: string; api_key: string | null;
+    }>("SELECT provider, base_url, api_key FROM api_connections WHERE id = ?", [req.params.id]);
+    if (!row) return res.status(404).json({ error: "connection not found" });
+    const { provider, base_url, api_key } = row;
+    const base = base_url.replace(/\/$/, "");
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (api_key) {
+      if (provider === "anthropic") headers["x-api-key"] = api_key;
+      else headers["Authorization"] = `Bearer ${api_key}`;
+    }
+    const testUrl = provider === "anthropic"
+      ? `${base}/v1/models`
+      : provider === "ollama"
+        ? `${base}/api/tags`
+        : `${base}/models`;
+    const start = Date.now();
+    const resp = await fetch(testUrl, { method: "GET", headers, signal: AbortSignal.timeout(8000) });
+    const ms = Date.now() - start;
+    if (resp.ok) {
+      const data = await resp.json().catch(() => null);
+      const modelCount = Array.isArray((data as {models?: unknown[]})?.models)
+        ? (data as {models: unknown[]}).models.length
+        : Array.isArray((data as {data?: unknown[]})?.data)
+          ? (data as {data: unknown[]}).data.length
+          : null;
+      res.json({ ok: true, status: resp.status, ms, modelCount });
+    } else {
+      res.json({ ok: false, status: resp.status, ms, error: await resp.text().catch(() => resp.statusText) });
+    }
+  } catch (e) {
+    const msg = (e as Error).message ?? String(e);
+    res.json({ ok: false, error: msg });
+  }
 });

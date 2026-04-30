@@ -7,6 +7,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { PrefabsPage } from "./pages/PrefabsPage";
 import { AssetsPage } from "./pages/AssetsPage";
 import { CharactersPage } from "./pages/CharactersPage";
+import { APIConnectionsPage } from "./pages/APIConnectionsPage";
 import { AuthProvider, useAuth } from "./lib/authContext";
 
 const queryClient = new QueryClient({
@@ -19,6 +20,7 @@ function ShellRoutes() {
   return (
     <Switch>
       <Route path="/" component={DashboardPage} />
+      <Route path="/api-connections" component={APIConnectionsPage} />
       <Route path="/grudge/prefabs" component={PrefabsPage} />
       <Route path="/grudge/assets" component={AssetsPage} />
       <Route path="/grudge/characters" component={CharactersPage} />

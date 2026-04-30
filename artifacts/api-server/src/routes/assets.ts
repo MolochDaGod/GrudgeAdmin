@@ -28,6 +28,8 @@
 
 import { Router } from 'express';
 import { z } from 'zod';
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { resolve, extname } from 'node:path';
 import { R2 } from '../lib/r2Storage';
 import {
   ensureCatalog,
@@ -558,48 +560,77 @@ router.get('/assets/:id', async (req, res) => {
  * Used by the admin panel AssetViewer for 3D / image previews.
  * Cached for 1 day on the client; ETags from R2 are forwarded.
  */
+const ATTACHED_ASSETS_ROOT = resolve(process.cwd(), '../../attached_assets');
+const EXT_CONTENT_TYPES: Record<string, string> = {
+  glb: 'model/gltf-binary', gltf: 'model/gltf+json',
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
+  webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml',
+  mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg',
+  mp4: 'video/mp4', json: 'application/json', bin: 'application/octet-stream',
+};
+
+function serveLocalFile(filePath: string, res: import('express').Response): boolean {
+  if (!filePath || !existsSync(filePath)) return false;
+  try {
+    const stat = statSync(filePath);
+    const ext = extname(filePath).slice(1).toLowerCase();
+    const ct = EXT_CONTENT_TYPES[ext] ?? 'application/octet-stream';
+    res.setHeader('Content-Type', ct);
+    res.setHeader('Content-Length', String(stat.size));
+    res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=3600');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    createReadStream(filePath).pipe(res);
+    return true;
+  } catch { return false; }
+}
+
 router.get('/assets/serve/:id', async (req, res) => {
   const id = String(req.params.id);
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
 
-  let bucket = R2.buckets.assets();
-  let key    = '';
-  let ct     = 'application/octet-stream';
-
+  let row: Awaited<ReturnType<typeof catalogGet>> = null;
   if (catalogState().available) {
-    try {
-      const row = await catalogGet(id);
-      if (!row || !row.r2_key) return bad(res, 'not found', 404);
-      bucket = (row.r2_bucket as string | null) ?? bucket;
-      key    = row.r2_key as string;
-      ct     = (row.content_type as string | null) ?? ct;
-    } catch (e) {
-      req.log.error({ err: e }, '[assets/serve] catalog lookup failed');
-      return bad(res, (e as Error).message, 500);
+    try { row = await catalogGet(id); } catch (e) {
+      req.log.warn({ err: e }, '[assets/serve] catalog lookup failed, trying local fallback');
     }
-  } else {
-    // Without the catalog we cannot resolve an ID to an R2 key
-    return bad(res, 'catalog unavailable — cannot resolve asset id', 503);
   }
 
-  let obj: Awaited<ReturnType<typeof R2.getStream>>;
-  try {
-    obj = await R2.getStream(bucket, key);
-  } catch (e) {
-    req.log.error({ err: e, bucket, key }, '[assets/serve] R2 getStream failed');
-    return bad(res, 'R2 fetch failed', 502);
+  // 1. Try R2 when we have a key
+  if (row?.r2_key) {
+    const bucket = (row.r2_bucket as string | null) ?? R2.buckets.assets();
+    const key    = row.r2_key as string;
+    const ct     = (row.content_type as string | null) ?? 'application/octet-stream';
+    try {
+      const obj = await R2.getStream(bucket, key);
+      if (obj) {
+        res.setHeader('Content-Type', obj.contentType || ct);
+        res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=3600');
+        if (obj.size) res.setHeader('Content-Length', String(obj.size));
+        obj.stream.on('error', (err) => {
+          req.log.error({ err }, '[assets/serve] R2 stream error');
+          if (!res.headersSent) bad(res, 'stream error', 502);
+          else if (!res.writableEnded) res.destroy();
+        });
+        obj.stream.pipe(res);
+        return;
+      }
+    } catch (e) {
+      req.log.warn({ err: e, key }, '[assets/serve] R2 getStream failed, trying local fallback');
+    }
   }
-  if (!obj) return bad(res, 'object not found in R2', 404);
 
-  res.setHeader('Content-Type', obj.contentType || ct);
-  res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=3600');
-  if (obj.size) res.setHeader('Content-Length', String(obj.size));
+  // 2. Local attached_assets/ fallback — useful for dev files not yet in R2
+  const localFilePath = row?.path
+    ? resolve(ATTACHED_ASSETS_ROOT, '..', row.path)
+    : resolve(ATTACHED_ASSETS_ROOT, id.includes('.') ? id : `${id}`);
+  if (localFilePath.startsWith(resolve(process.cwd(), '../../')) && serveLocalFile(localFilePath, res)) return;
 
-  obj.stream.on('error', (err) => {
-    req.log.error({ err }, '[assets/serve] stream error');
-    if (!res.headersSent) bad(res, 'stream error', 502);
-    else if (!res.writableEnded) res.destroy();
-  });
-  obj.stream.pipe(res);
+  // 3. Check raw attached_assets/ by id (filename)
+  const rawLocal = resolve(ATTACHED_ASSETS_ROOT, id);
+  if (rawLocal.startsWith(ATTACHED_ASSETS_ROOT) && serveLocalFile(rawLocal, res)) return;
+
+  return bad(res, row === null ? 'asset not found in catalog' : 'object not in R2 or local disk', 404);
 });
 
 const uploadBody = z.object({
@@ -940,6 +971,13 @@ router.get(/^\/assets\/public\/(.+)$/, async (req, res) => {
     filePath.split('/').some((seg) => seg === '..' || seg === '')
   ) {
     return bad(res, 'invalid path', 400);
+  }
+
+  // Fast path: serve directly from local attached_assets/ when present.
+  // This covers dev-only files not yet uploaded to GCS/R2.
+  const localCandidate = resolve(ATTACHED_ASSETS_ROOT, '..', filePath);
+  if (localCandidate.startsWith(resolve(process.cwd(), '../../')) && serveLocalFile(localCandidate, res)) {
+    return;
   }
 
   let file;

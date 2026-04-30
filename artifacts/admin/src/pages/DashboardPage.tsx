@@ -558,8 +558,7 @@ function AdminDashboard({ user }: { user: { username: string } | null }) {
 // ─── MEMBER DASHBOARD ────────────────────────────────────────────────────────
 
 async function apiFetch<T>(path: string): Promise<T> {
-  const base = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
-  const res = await fetch(`${base}/api${path}`);
+  const res = await fetch(`/api${path}`);
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
   return res.json() as Promise<T>;
 }
