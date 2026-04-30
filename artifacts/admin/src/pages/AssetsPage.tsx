@@ -20,8 +20,7 @@ import { useAuth } from "../lib/authContext";
 
 /** Plain fetch for now-public asset read endpoints (no admin token required). */
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const base = (import.meta.env.BASE_URL ?? "").replace(/\/$/, "");
-  const res = await fetch(`${base}/api${path}`, init);
+  const res = await fetch(`/api${path}`, init);
   if (!res.ok) {
     const msg = await res.text().catch(() => res.statusText);
     throw new Error(`${res.status} ${msg}`);
@@ -266,7 +265,7 @@ export function AssetsPage() {
         public_url:   selected.public_url ?? null,
         // serve_url proxies R2 through our Express server, bypassing the CDN's
         // CORS restriction (Access-Control-Allow-Origin: grudgewarlords.com only).
-        serve_url:    `${(import.meta.env.BASE_URL ?? "").replace(/\/$/, "")}/api/assets/serve/${encodeURIComponent(selected.id)}`,
+        serve_url:    `/api/assets/serve/${encodeURIComponent(selected.id)}`,
         content_type: selected.content_type,
         size_bytes:   selected.size_bytes,
         source:       selected.source,

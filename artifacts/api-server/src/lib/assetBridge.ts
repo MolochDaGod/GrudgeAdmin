@@ -324,27 +324,25 @@ export async function catalogList(filter: { source?: string; tag?: string; q?: s
   const limit  = Math.min(Math.max(1, filter.limit  ?? 50),  500);
   const offset = Math.max(0, filter.offset ?? 0);
 
-  const rowsRaw = await D1.rows<BridgeAssetRow>(
-    `SELECT * FROM gn_assets a ${wsql} ORDER BY a.updated_at DESC LIMIT ? OFFSET ?`,
+  // Use LEFT JOIN + GROUP_CONCAT to fetch tags in the same query, avoiding a
+  // separate batch that would hit D1's 100-parameter bind limit for large pages.
+  type RowWithCsv = BridgeAssetRow & { tags_csv: string | null };
+  const rowsRaw = await D1.rows<RowWithCsv>(
+    `SELECT a.*, GROUP_CONCAT(t.tag ORDER BY t.tag) AS tags_csv
+     FROM gn_assets a
+     LEFT JOIN gn_asset_tags t ON t.asset_id = a.id
+     ${wsql}
+     GROUP BY a.id
+     ORDER BY a.updated_at DESC
+     LIMIT ? OFFSET ?`,
     [...params, limit, offset],
   );
   const totalRow = await D1.one<{ n: number }>(`SELECT COUNT(*) AS n FROM gn_assets a ${wsql}`, params);
 
-  // Hydrate tags in a single batch query (avoids N+1).
-  const tagsByAsset = new Map<string, string[]>();
-  if (rowsRaw.length > 0) {
-    const placeholders = rowsRaw.map(() => '?').join(',');
-    const tagRows = await D1.rows<{ asset_id: string; tag: string }>(
-      `SELECT asset_id, tag FROM gn_asset_tags WHERE asset_id IN (${placeholders}) ORDER BY tag`,
-      rowsRaw.map(r => r.id),
-    );
-    for (const tr of tagRows) {
-      const arr = tagsByAsset.get(tr.asset_id) ?? [];
-      arr.push(tr.tag);
-      tagsByAsset.set(tr.asset_id, arr);
-    }
-  }
-  const rowsWithTags = rowsRaw.map(r => ({ ...r, tags: tagsByAsset.get(r.id) ?? [] }));
+  const rowsWithTags = rowsRaw.map(({ tags_csv, ...r }) => ({
+    ...r,
+    tags: tags_csv ? tags_csv.split(',') : [],
+  }));
   return { rows: rowsWithTags, total: totalRow?.n ?? 0 };
 }
 
