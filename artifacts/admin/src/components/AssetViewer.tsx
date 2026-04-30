@@ -94,8 +94,11 @@ function SaveBtn({
 
 /* ── props ── */
 export interface AssetInfo {
+  id?: string;
   path: string;
   public_url: string | null;
+  /** Server-proxied URL — bypasses CDN CORS restriction. Used for in-browser loading. */
+  serve_url?: string | null;
   content_type?: string | null;
   size_bytes?: number | null;
   source?: string | null;
@@ -111,6 +114,9 @@ export interface AssetViewerProps {
    Main component
 ══════════════════════════════════════════════════════════════════ */
 export function AssetViewer({ asset }: AssetViewerProps) {
+  // Prefer serve_url for loading (avoids CDN CORS restriction).
+  // Fall back to public_url if serve_url is not set.
+  const loadUrl = asset.serve_url ?? asset.public_url;
   const { public_url: url, path } = asset;
   const filename = baseNameOf(path);
   const mode = detectMode(filename);
@@ -135,7 +141,7 @@ export function AssetViewer({ asset }: AssetViewerProps) {
     setLoadErr(null);
     setExportErr(null);
     rootRef.current = null;
-  }, [url, mode]);
+  }, [loadUrl, mode]);
 
   /* ── wireframe toggle ── */
   useEffect(() => {
@@ -165,7 +171,7 @@ export function AssetViewer({ asset }: AssetViewerProps) {
 
   /* ── Three.js scene lifecycle ── */
   useEffect(() => {
-    if (mode !== "gltf" || !url) return;
+    if (mode !== "gltf" || !loadUrl) return;
     const container = containerRef.current;
     if (!container) return;
 
@@ -221,7 +227,7 @@ export function AssetViewer({ asset }: AssetViewerProps) {
 
     const loader = new GLTFLoader();
     loader.load(
-      url,
+      loadUrl,
       (gltf) => {
         if (disposed) return;
         const root = gltf.scene;
@@ -307,7 +313,7 @@ export function AssetViewer({ asset }: AssetViewerProps) {
       sceneRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url, mode]);
+  }, [loadUrl, mode]);
 
   /* ── reset camera ── */
   const handleResetCamera = useCallback((): void => {
@@ -321,11 +327,12 @@ export function AssetViewer({ asset }: AssetViewerProps) {
 
   /* ── export: GLB (fetch & save original) ── */
   const handleDownloadGlb = useCallback(async (): Promise<void> => {
-    if (!url) return;
+    const fetchUrl = loadUrl ?? url;
+    if (!fetchUrl) return;
     setExporting("glb");
     setExportErr(null);
     try {
-      const res = await fetch(url);
+      const res = await fetch(fetchUrl);
       if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
       const buf = await res.arrayBuffer();
       downloadBlob(new Blob([buf], { type: "model/gltf-binary" }), `${stripExt(filename)}.glb`);
@@ -334,7 +341,7 @@ export function AssetViewer({ asset }: AssetViewerProps) {
     } finally {
       setExporting(null);
     }
-  }, [url, filename]);
+  }, [loadUrl, url, filename]);
 
   /* ── export: OBJ ── */
   const handleExportObj = useCallback((): void => {
@@ -463,10 +470,10 @@ export function AssetViewer({ asset }: AssetViewerProps) {
         )}
 
         {/* Image viewer */}
-        {mode === "image" && url && (
+        {mode === "image" && (loadUrl ?? url) && (
           <div className="flex h-full w-full items-center justify-center bg-[#0d0d15] p-6"
             style={{ backgroundImage: "radial-gradient(circle, #1a1a25 1px, transparent 1px)", backgroundSize: "20px 20px" }}>
-            <img src={url} alt={filename} className="max-h-full max-w-full object-contain rounded shadow-2xl" />
+            <img src={loadUrl ?? url ?? ""} alt={filename} className="max-h-full max-w-full object-contain rounded shadow-2xl" />
           </div>
         )}
 

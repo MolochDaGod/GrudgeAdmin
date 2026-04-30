@@ -260,7 +260,19 @@ export function AssetsPage() {
   }
 
   const assetInfo: AssetInfo | null = selected
-    ? { path: selected.path, public_url: selected.public_url ?? null, content_type: selected.content_type, size_bytes: selected.size_bytes, source: selected.source, updated_at: selected.updated_at, tags: selected.tags }
+    ? {
+        id:           selected.id,
+        path:         selected.path,
+        public_url:   selected.public_url ?? null,
+        // serve_url proxies R2 through our Express server, bypassing the CDN's
+        // CORS restriction (Access-Control-Allow-Origin: grudgewarlords.com only).
+        serve_url:    `${(import.meta.env.BASE_URL ?? "").replace(/\/$/, "")}/api/assets/serve/${encodeURIComponent(selected.id)}`,
+        content_type: selected.content_type,
+        size_bytes:   selected.size_bytes,
+        source:       selected.source,
+        updated_at:   selected.updated_at,
+        tags:         selected.tags,
+      }
     : null;
 
   /* ══════════════════════════════════════════════════════════

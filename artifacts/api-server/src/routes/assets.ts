@@ -536,6 +536,62 @@ router.get('/assets/:id', async (req, res) => {
   }
 });
 
+/**
+ * GET /api/assets/serve/:id
+ *
+ * Proxy: streams the R2 object through this Express server so the browser
+ * receives proper CORS headers (the CDN at assets.grudge-studio.com restricts
+ * ACAO to grudgewarlords.com via a Transform Rule we cannot change from code).
+ * Express already has cors() applied globally, so the response will carry
+ * Access-Control-Allow-Origin: *.
+ *
+ * Used by the admin panel AssetViewer for 3D / image previews.
+ * Cached for 1 day on the client; ETags from R2 are forwarded.
+ */
+router.get('/assets/serve/:id', async (req, res) => {
+  const id = String(req.params.id);
+
+  let bucket = R2.buckets.assets();
+  let key    = '';
+  let ct     = 'application/octet-stream';
+
+  if (catalogState().available) {
+    try {
+      const row = await catalogGet(id);
+      if (!row || !row.r2_key) return bad(res, 'not found', 404);
+      bucket = (row.r2_bucket as string | null) ?? bucket;
+      key    = row.r2_key as string;
+      ct     = (row.content_type as string | null) ?? ct;
+    } catch (e) {
+      req.log.error({ err: e }, '[assets/serve] catalog lookup failed');
+      return bad(res, (e as Error).message, 500);
+    }
+  } else {
+    // Without the catalog we cannot resolve an ID to an R2 key
+    return bad(res, 'catalog unavailable — cannot resolve asset id', 503);
+  }
+
+  let obj: Awaited<ReturnType<typeof R2.getStream>>;
+  try {
+    obj = await R2.getStream(bucket, key);
+  } catch (e) {
+    req.log.error({ err: e, bucket, key }, '[assets/serve] R2 getStream failed');
+    return bad(res, 'R2 fetch failed', 502);
+  }
+  if (!obj) return bad(res, 'object not found in R2', 404);
+
+  res.setHeader('Content-Type', obj.contentType || ct);
+  res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=3600');
+  if (obj.size) res.setHeader('Content-Length', String(obj.size));
+
+  obj.stream.on('error', (err) => {
+    req.log.error({ err }, '[assets/serve] stream error');
+    if (!res.headersSent) bad(res, 'stream error', 502);
+    else if (!res.writableEnded) res.destroy();
+  });
+  obj.stream.pipe(res);
+});
+
 const uploadBody = z.object({
   key:         z.string().min(1).max(1024),
   contentType: z.string().min(1).max(200).optional(),
