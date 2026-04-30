@@ -11,6 +11,7 @@ const SECTIONS: NavSection[] = [
     items: [
       { href: "/", label: "Dashboard" },
       { href: "/api-connections", label: "API Connections" },
+      { href: "/ai-worker", label: "AI Worker" },
     ],
   },
   {

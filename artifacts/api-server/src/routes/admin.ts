@@ -405,3 +405,124 @@ adminRouter.post("/api-connections/:id/test", requireAdmin, async (req, res) => 
     res.json({ ok: false, error: msg });
   }
 });
+
+// ── AI Worker ────────────────────────────────────────────────────────────────
+// Server-side proxy for AI provider chat — keeps API keys out of the browser.
+
+type ChatMsg = { role: "user" | "assistant" | "system"; content: string };
+
+const chatSchema = z.object({
+  connection_id: z.string().min(1),
+  model: z.string().optional(),
+  messages: z.array(z.object({ role: z.enum(["user", "assistant", "system"]), content: z.string() })),
+  max_tokens: z.number().int().min(1).max(8192).default(2048),
+  context: z.string().optional(), // injected system context
+});
+
+adminRouter.post("/ai-worker/chat", requireAdmin, async (req, res) => {
+  const p = chatSchema.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.message });
+  if (!D1.available()) return res.status(503).json({ error: "D1 unavailable" });
+
+  const conn = await D1.one<{ provider: string; base_url: string; api_key: string | null }>(
+    "SELECT provider, base_url, api_key FROM api_connections WHERE id = ?",
+    [p.data.connection_id],
+  ).catch(() => null);
+  if (!conn) return res.status(404).json({ error: "connection not found" });
+
+  const { provider, base_url, api_key } = conn;
+  const base = base_url.replace(/\/$/, "");
+  const hdrs: Record<string, string> = { "Content-Type": "application/json" };
+  if (api_key) {
+    if (provider === "anthropic") { hdrs["x-api-key"] = api_key; hdrs["anthropic-version"] = "2023-06-01"; }
+    else hdrs["Authorization"] = `Bearer ${api_key}`;
+  }
+
+  let msgs: ChatMsg[] = p.data.messages;
+  if (p.data.context) {
+    const hasSys = msgs.some(m => m.role === "system");
+    if (hasSys) {
+      msgs = msgs.map(m => m.role === "system" ? { ...m, content: `${m.content}\n\n${p.data.context}` } : m);
+    } else {
+      msgs = [{ role: "system", content: p.data.context }, ...msgs];
+    }
+  }
+
+  let body: unknown;
+  let url: string;
+
+  if (provider === "anthropic") {
+    const sys = msgs.find(m => m.role === "system")?.content;
+    const rest = msgs.filter(m => m.role !== "system");
+    url = `${base}/v1/messages`;
+    body = { model: p.data.model ?? "claude-3-5-haiku-20241022", max_tokens: p.data.max_tokens, ...(sys ? { system: sys } : {}), messages: rest };
+  } else if (provider === "ollama") {
+    url = `${base}/api/chat`;
+    body = { model: p.data.model ?? "llama3.2", messages: msgs, stream: false };
+  } else {
+    url = `${base}/chat/completions`;
+    body = { model: p.data.model ?? "gpt-4o-mini", messages: msgs, max_tokens: p.data.max_tokens };
+  }
+
+  try {
+    const resp = await fetch(url, { method: "POST", headers: hdrs, body: JSON.stringify(body), signal: AbortSignal.timeout(90_000) });
+    if (!resp.ok) {
+      const txt = await resp.text().catch(() => resp.statusText);
+      return res.status(resp.status).json({ error: `Provider ${resp.status}: ${txt.slice(0, 400)}` });
+    }
+    const data = await resp.json() as Record<string, unknown>;
+    let content = "";
+    if (provider === "anthropic") {
+      content = ((data.content as {type: string; text: string}[]) ?? []).filter(b => b.type === "text").map(b => b.text).join("");
+    } else if (provider === "ollama") {
+      content = ((data.message as {content?: string}) ?? {}).content ?? "";
+    } else {
+      content = ((data.choices as {message?: {content?: string}}[]) ?? [])[0]?.message?.content ?? "";
+    }
+    res.json({ content, provider, model: p.data.model });
+  } catch (e) {
+    res.status(502).json({ error: (e as Error).message });
+  }
+});
+
+adminRouter.get("/ai-worker/models/:id", requireAdmin, async (req, res) => {
+  if (!D1.available()) return res.status(503).json({ error: "D1 unavailable" });
+  const conn = await D1.one<{ provider: string; base_url: string; api_key: string | null }>(
+    "SELECT provider, base_url, api_key FROM api_connections WHERE id = ?", [req.params.id],
+  ).catch(() => null);
+  if (!conn) return res.status(404).json({ error: "not found" });
+  const { provider, base_url, api_key } = conn;
+  const base = base_url.replace(/\/$/, "");
+  const hdrs: Record<string, string> = {};
+  if (api_key) {
+    if (provider === "anthropic") { hdrs["x-api-key"] = api_key; hdrs["anthropic-version"] = "2023-06-01"; }
+    else hdrs["Authorization"] = `Bearer ${api_key}`;
+  }
+  try {
+    const url = provider === "anthropic" ? `${base}/v1/models` : provider === "ollama" ? `${base}/api/tags` : `${base}/models`;
+    const resp = await fetch(url, { headers: hdrs, signal: AbortSignal.timeout(8000) });
+    if (!resp.ok) return res.json({ models: [] });
+    const d = await resp.json() as Record<string, unknown>;
+    type ModelEntry = { id?: string; name?: string };
+    const raw: ModelEntry[] = provider === "ollama"
+      ? ((d.models as {name?: string}[]) ?? []).map(m => ({ id: m.name }))
+      : ((d.data as ModelEntry[]) ?? (d.models as ModelEntry[]) ?? []);
+    res.json({ models: raw.map(m => m.id ?? m.name ?? "").filter(Boolean) });
+  } catch (e) {
+    res.json({ models: [], error: (e as Error).message });
+  }
+});
+
+adminRouter.get("/ai-worker/debug", requireAdmin, async (req, res) => {
+  const d1ok = D1.available();
+  let connections: unknown[] = [];
+  if (d1ok) {
+    try {
+      const r = await D1.query<{ id: string; name: string; provider: string; base_url: string }>(
+        "SELECT id, name, provider, base_url FROM api_connections ORDER BY created_at DESC", [],
+      );
+      connections = r.results;
+    } catch {}
+  }
+  res.json({ d1: d1ok, connections, serverTime: Date.now(), nodeVersion: process.version });
+});
