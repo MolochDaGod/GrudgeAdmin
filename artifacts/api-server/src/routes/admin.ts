@@ -513,6 +513,7 @@ adminRouter.get("/ai-worker/models/:id", requireAdmin, async (req, res) => {
   }
 });
 
+
 adminRouter.get("/ai-worker/debug", requireAdmin, async (req, res) => {
   const d1ok = D1.available();
   let connections: unknown[] = [];
