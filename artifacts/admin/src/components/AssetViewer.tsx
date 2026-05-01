@@ -951,11 +951,19 @@ export function AssetViewer({ asset }: AssetViewerProps) {
           </div>
         )}
 
-        {/* No URL */}
-        {!url && mode !== "gltf" && (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-center">
-            <p className="text-xs text-gs-silent">No public URL available for this asset.</p>
-            <p className="text-[10px] text-gs-silent">The object may not have a public CDN entry yet.</p>
+        {/* No URL — shown for all modes including gltf */}
+        {!loadUrl && !url && (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-center px-6">
+            <svg className="h-10 w-10 opacity-20 text-gs-dim" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+            </svg>
+            <div>
+              <p className="text-xs font-heading tracking-wide text-gs-dim">Not available in R2</p>
+              <p className="mt-1 text-[10px] text-gs-silent leading-relaxed">
+                This asset is a legacy GCS record and has not been migrated to object storage.<br/>
+                Re-upload the file to make it previewable.
+              </p>
+            </div>
           </div>
         )}
       </div>

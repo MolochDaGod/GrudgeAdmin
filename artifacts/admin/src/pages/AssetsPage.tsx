@@ -268,6 +268,11 @@ export function AssetsPage() {
     setMenu({ x: e.clientX, y: e.clientY, row });
   }
 
+  // An asset is "R2 available" when it has an r2_key OR a public_url (CDN link).
+  // GCS-only assets (migrated from legacy storage) have neither — serve_url
+  // would 404 for those, so we set it to null so the viewer shows a placeholder.
+  const selectedHasR2 = !!(selected?.r2_key || selected?.public_url);
+
   const assetInfo: AssetInfo | null = selected
     ? {
         id:           selected.id,
@@ -275,7 +280,8 @@ export function AssetsPage() {
         public_url:   selected.public_url ?? null,
         // serve_url proxies R2 through our Express server, bypassing the CDN's
         // CORS restriction (Access-Control-Allow-Origin: grudgewarlords.com only).
-        serve_url:    `/api/assets/serve/${encodeURIComponent(selected.id)}`,
+        // Only set when the asset actually exists in R2.
+        serve_url:    selectedHasR2 ? `/api/assets/serve/${encodeURIComponent(selected.id)}` : null,
         content_type: selected.content_type,
         size_bytes:   selected.size_bytes,
         source:       selected.source,
@@ -441,7 +447,13 @@ export function AssetsPage() {
                       <span className="flex items-center gap-2 mt-0.5">
                         <span className={`text-[8px] uppercase tracking-widest font-heading ${ext === "glb" || ext === "gltf" ? "text-gs-gold-dim" : "text-gs-silent"}`}>.{ext}</span>
                         <span className="text-[8px] text-gs-silent">{fmtBytes(row.size_bytes)}</span>
-                        {row.source && <span className="text-[8px] text-gs-silent">{row.source}</span>}
+                        {!(row.r2_key || row.public_url) ? (
+                          <span className="rounded-sm border border-amber-800/60 bg-amber-950/40 px-1 py-px text-[7px] uppercase tracking-widest text-amber-600 font-heading leading-none">
+                            GCS
+                          </span>
+                        ) : (
+                          row.source && <span className="text-[8px] text-gs-silent">{row.source}</span>
+                        )}
                       </span>
                     </span>
                   </button>

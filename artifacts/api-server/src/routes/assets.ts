@@ -595,37 +595,54 @@ router.get('/assets/serve/:id', async (req, res) => {
     }
   }
 
-  // 1. Try R2 when we have a key
+  // Helper to pipe an R2 stream to the response
+  async function tryR2(bucket: string, key: string, ct: string): Promise<boolean> {
+    try {
+      const obj = await R2.getStream(bucket, key);
+      if (!obj) return false;
+      const resolvedCt = (obj.contentType && obj.contentType !== 'application/octet-stream')
+        ? obj.contentType
+        : (EXT_CONTENT_TYPES[key.split('.').pop()?.toLowerCase() ?? ''] ?? ct);
+      res.setHeader('Content-Type', resolvedCt);
+      res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=3600');
+      if (obj.size) res.setHeader('Content-Length', String(obj.size));
+      obj.stream.on('error', (err) => {
+        req.log.error({ err, key }, '[assets/serve] R2 stream error');
+        if (!res.headersSent) bad(res, 'stream error', 502);
+        else if (!res.writableEnded) res.destroy();
+      });
+      obj.stream.pipe(res);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // 1. Try R2 when we have a key from the catalog
   if (row?.r2_key) {
     const bucket = (row.r2_bucket as string | null) ?? R2.buckets.assets();
     const key    = row.r2_key as string;
     const ct     = (row.content_type as string | null) ?? 'application/octet-stream';
-    try {
-      const obj = await R2.getStream(bucket, key);
-      if (obj) {
-        res.setHeader('Content-Type', obj.contentType || ct);
-        res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=3600');
-        if (obj.size) res.setHeader('Content-Length', String(obj.size));
-        obj.stream.on('error', (err) => {
-          req.log.error({ err }, '[assets/serve] R2 stream error');
-          if (!res.headersSent) bad(res, 'stream error', 502);
-          else if (!res.writableEnded) res.destroy();
-        });
-        obj.stream.pipe(res);
-        return;
-      }
-    } catch (e) {
-      req.log.warn({ err: e, key }, '[assets/serve] R2 getStream failed, trying local fallback');
-    }
+    if (await tryR2(bucket, key, ct)) return;
+    req.log.warn({ key }, '[assets/serve] catalog r2_key not found in R2, trying path fallback');
   }
 
-  // 2. Local attached_assets/ fallback — useful for dev files not yet in R2
+  // 2. No r2_key in catalog (or it wasn't found) — try using the catalog path as the R2 key.
+  //    Assets uploaded directly to R2 may not have r2_key set in the catalog yet.
+  if (row?.path) {
+    const key = row.path as string;
+    const ct  = (row.content_type as string | null) ?? 'application/octet-stream';
+    if (await tryR2(R2.buckets.assets(), key, ct)) return;
+    req.log.warn({ key }, '[assets/serve] path-based R2 lookup also missed');
+  }
+
+  // 3. Local attached_assets/ fallback — dev files not yet in R2
   const localFilePath = row?.path
     ? resolve(ATTACHED_ASSETS_ROOT, '..', row.path)
     : resolve(ATTACHED_ASSETS_ROOT, id.includes('.') ? id : `${id}`);
   if (localFilePath.startsWith(resolve(process.cwd(), '../../')) && serveLocalFile(localFilePath, res)) return;
 
-  // 3. Check raw attached_assets/ by id (filename)
+  // 4. Check raw attached_assets/ by id (filename)
   const rawLocal = resolve(ATTACHED_ASSETS_ROOT, id);
   if (rawLocal.startsWith(ATTACHED_ASSETS_ROOT) && serveLocalFile(rawLocal, res)) return;
 
