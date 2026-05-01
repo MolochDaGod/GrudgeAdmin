@@ -45,7 +45,6 @@ import {
   listR2,
 } from '../lib/assetBridge';
 import { assetIdFromPath } from '../lib/assetCatalogSchema';
-import { ObjectStorageService, ObjectNotFoundError } from '../lib/objectStorage';
 import { requireAdmin } from '../lib/adminAuth';
 import {
   convertToGlb,
@@ -951,18 +950,15 @@ function tryEnv<T>(fn: () => T): T | null {
   try { return fn(); } catch { return null; }
 }
 
-// ── public-objects serving (immutable game assets) ───────────────────────────
+// ── public-objects serving (immutable game assets from R2) ───────────────────
 //
-// Lazy-fetches a public asset from the GCS bucket via PUBLIC_OBJECT_SEARCH_PATHS.
-// Used by the game client to stream VFX/bullet GLBs on demand without bundling.
+// Streams assets directly from R2 (Cloudflare object storage), adding CORS
+// headers so the admin panel and game client can load them cross-origin.
+// Previously used GCS, which is no longer available; all assets live in R2.
 // Path is wildcard-captured everything after `/assets/public/`.
-
-const _publicStore = new ObjectStorageService();
 
 router.get(/^\/assets\/public\/(.+)$/, async (req, res) => {
   const filePath = (req.params as unknown as Record<string, string>)[0] ?? '';
-  // Reject empty paths, parent-traversal segments, leading slash, NUL bytes,
-  // and backslash variants (defensive — express normalises but be explicit).
   if (
     !filePath ||
     filePath.startsWith('/') ||
@@ -973,57 +969,41 @@ router.get(/^\/assets\/public\/(.+)$/, async (req, res) => {
     return bad(res, 'invalid path', 400);
   }
 
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+
   // Fast path: serve directly from local attached_assets/ when present.
-  // This covers dev-only files not yet uploaded to GCS/R2.
   const localCandidate = resolve(ATTACHED_ASSETS_ROOT, '..', filePath);
   if (localCandidate.startsWith(resolve(process.cwd(), '../../')) && serveLocalFile(localCandidate, res)) {
     return;
   }
 
-  let file;
+  // Primary: stream from R2 assets bucket using the path as the object key.
   try {
-    file = await _publicStore.searchPublicObject(filePath);
-  } catch (e) {
-    req.log.error({ err: e, filePath }, '[assets] public-objects lookup failed');
-    return bad(res, 'lookup failed', 502);
-  }
-  if (!file) return bad(res, 'not found', 404);
-
-  let ct = 'application/octet-stream';
-  let size: string | null = null;
-  try {
-    const [metadata] = await file.getMetadata();
-    ct = (metadata.contentType as string) || ct;
-    if (metadata.size) size = String(metadata.size);
-  } catch (e) {
-    req.log.warn({ err: e, filePath }, '[assets] metadata fetch failed; serving without it');
-  }
-
-  res.setHeader('Content-Type', ct);
-  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-  if (size) res.setHeader('Content-Length', size);
-
-  // Plain pipe with explicit error handlers. We deliberately AVOID
-  // stream/promises pipeline() here — the @google-cloud/storage SDK builds
-  // its read stream lazily (Duplexify) so destroying it before the inner
-  // request fires triggers ERR_STREAM_UNABLE_TO_PIPE on client-abort.
-  // pipe() with `{ end: true }` already propagates close upward correctly.
-  const source = file.createReadStream();
-
-  source.on('error', (err) => {
-    if (!res.headersSent) {
-      if (err instanceof ObjectNotFoundError) return bad(res, 'not found', 404);
-      return bad(res, 'serve failed', 502);
+    const obj = await R2.getStream(R2.buckets.assets(), filePath);
+    if (obj) {
+      const ext = filePath.split('.').pop()?.toLowerCase() ?? '';
+      const ct = obj.contentType !== 'application/octet-stream'
+        ? obj.contentType
+        : (EXT_CONTENT_TYPES[ext] ?? 'application/octet-stream');
+      res.setHeader('Content-Type', ct);
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      if (obj.size) res.setHeader('Content-Length', String(obj.size));
+      obj.stream.on('error', (err) => {
+        req.log.error({ err, filePath }, '[assets/public] R2 stream error');
+        if (!res.headersSent) bad(res, 'stream error', 502);
+        else if (!res.writableEnded) res.destroy();
+      });
+      res.on('error', (err) => req.log.warn({ err, filePath }, '[assets/public] response stream errored'));
+      obj.stream.pipe(res);
+      return;
     }
-    req.log.error({ err, filePath }, '[assets] public-objects stream errored mid-flight');
-    if (!res.writableEnded) res.destroy();
-  });
+  } catch (e) {
+    req.log.error({ err: e, filePath }, '[assets/public] R2 getStream failed');
+    return bad(res, 'storage error', 502);
+  }
 
-  res.on('error', (err) => {
-    req.log.warn({ err, filePath }, '[assets] response stream errored');
-  });
-
-  source.pipe(res);
+  return bad(res, 'not found', 404);
 });
 
 export default router;
