@@ -153,9 +153,16 @@ function timeAgo(iso: string): string {
 
 // ─── ADMIN DASHBOARD ─────────────────────────────────────────────────────────
 
+const ACCOUNTS_PAGE_SIZE = 50;
+const ONLINE_THRESHOLD_MS = 15 * 60 * 1000; // 15 min
+
+function isOnline(updatedAt: string): boolean {
+  return Date.now() - new Date(updatedAt).getTime() < ONLINE_THRESHOLD_MS;
+}
+
 function AdminDashboard({ user }: { user: { username: string } | null }) {
   const [accountsOffset, setAccountsOffset] = useState(0);
-  const ACCOUNTS_PAGE_SIZE = 15;
+  const [onlineFilter, setOnlineFilter] = useState<"all" | "online" | "offline">("all");
 
   const stats = useQuery<DashboardData>({
     queryKey: ["admin", "dashboard"],
@@ -263,22 +270,42 @@ function AdminDashboard({ user }: { user: { username: string } | null }) {
 
         {/* ── Grudge IDs ── */}
         <section>
-          <SectionTitle
-            right={
-              ac ? (
-                <span className="text-[10px] font-code text-gs-silent">
-                  {ac.total} total
-                </span>
-              ) : undefined
-            }
-          >
-            Grudge IDs
-          </SectionTitle>
+          {/* header row */}
+          <div className="flex items-center gap-3 mb-3">
+            <h2 className="text-[10px] font-heading uppercase tracking-[0.2em] text-gs-gold-dim whitespace-nowrap">
+              Grudge IDs
+            </h2>
+            <div className="flex-1 h-px bg-gs-border" />
+            {/* online/offline filter pills */}
+            {(() => {
+              const onlineCount = ac?.rows.filter(r => isOnline(r.updatedAt)).length ?? 0;
+              const offlineCount = (ac?.rows.length ?? 0) - onlineCount;
+              return (
+                <div className="flex items-center gap-1 shrink-0">
+                  {(["all", "online", "offline"] as const).map(f => (
+                    <button
+                      key={f}
+                      onClick={() => setOnlineFilter(f)}
+                      className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-[9px] font-heading uppercase tracking-widest transition-colors ${
+                        onlineFilter === f
+                          ? "bg-gs-gold/10 border border-gs-gold/30 text-gs-gold"
+                          : "border border-gs-border text-gs-silent hover:text-gs-dim hover:border-gs-gold-dim"
+                      }`}
+                    >
+                      {f === "online" && <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_#33aa55]" />}
+                      {f === "offline" && <span className="h-1.5 w-1.5 rounded-full bg-gs-border" />}
+                      {f === "all" ? `All · ${ac?.total ?? 0}` : f === "online" ? `Online · ${onlineCount}` : `Offline · ${offlineCount}`}
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
+          </div>
 
           <div className="rounded-lg border border-gs-border bg-gs-card overflow-hidden">
             {/* Table header */}
-            <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 px-4 py-2 border-b border-gs-border bg-gs-surface">
-              {["Grudge ID / Display Name", "Characters", "Joined", "Last Active"].map((h) => (
+            <div className="grid grid-cols-[18px_1fr_auto_auto_auto_auto] gap-x-4 px-4 py-2 border-b border-gs-border bg-gs-surface">
+              {["", "Grudge ID / Display Name", "Status", "Characters", "Joined", "Last Active"].map((h) => (
                 <div key={h} className="text-[9px] font-heading uppercase tracking-widest text-gs-silent">
                   {h}
                 </div>
@@ -298,28 +325,62 @@ function AdminDashboard({ user }: { user: { username: string } | null }) {
                 body="Accounts are created when a player first logs into Grudge Nexus."
               />
             )}
-            {ac?.rows.map((row, i) => (
-              <div
-                key={row.id}
-                className={`grid grid-cols-[1fr_auto_auto_auto] gap-x-4 px-4 py-3 text-xs items-center ${
-                  i % 2 === 0 ? "" : "bg-gs-surface/40"
-                } hover:bg-gs-gold-dim/5 transition-colors`}
-              >
-                <div>
-                  <div className="font-heading tracking-wide text-gs-parch">{row.grudgeId}</div>
-                  {row.displayName && (
-                    <div className="text-[10px] text-gs-dim mt-0.5">{row.displayName}</div>
-                  )}
-                </div>
-                <div className="text-gs-dim font-code text-right">{row.charCount}</div>
-                <div className="text-gs-silent font-code text-right whitespace-nowrap">
-                  {timeAgo(row.createdAt)}
-                </div>
-                <div className="text-gs-silent font-code text-right whitespace-nowrap">
-                  {timeAgo(row.updatedAt)}
-                </div>
+            {ac?.rows
+              .filter(row =>
+                onlineFilter === "all" ? true :
+                onlineFilter === "online" ? isOnline(row.updatedAt) :
+                !isOnline(row.updatedAt)
+              )
+              .map((row, i) => {
+                const online = isOnline(row.updatedAt);
+                return (
+                  <div
+                    key={row.id}
+                    className={`grid grid-cols-[18px_1fr_auto_auto_auto_auto] gap-x-4 px-4 py-3 text-xs items-center ${
+                      i % 2 === 0 ? "" : "bg-gs-surface/40"
+                    } hover:bg-gs-gold-dim/5 transition-colors`}
+                  >
+                    {/* status dot */}
+                    <span
+                      className={`h-2 w-2 rounded-full shrink-0 ${
+                        online
+                          ? "bg-emerald-400 shadow-[0_0_6px_#33aa55] animate-pulse"
+                          : "bg-gs-border"
+                      }`}
+                      title={online ? "Online" : "Offline"}
+                    />
+                    {/* identity */}
+                    <div>
+                      <div className="font-heading tracking-wide text-gs-parch">{row.grudgeId}</div>
+                      {row.displayName && (
+                        <div className="text-[10px] text-gs-dim mt-0.5">{row.displayName}</div>
+                      )}
+                    </div>
+                    {/* online/offline label */}
+                    <div className={`font-heading uppercase tracking-widest text-[9px] text-right ${
+                      online ? "text-emerald-400" : "text-gs-silent"
+                    }`}>
+                      {online ? "Online" : "Offline"}
+                    </div>
+                    <div className="text-gs-dim font-code text-right">{row.charCount}</div>
+                    <div className="text-gs-silent font-code text-right whitespace-nowrap">
+                      {timeAgo(row.createdAt)}
+                    </div>
+                    <div className="text-gs-silent font-code text-right whitespace-nowrap">
+                      {timeAgo(row.updatedAt)}
+                    </div>
+                  </div>
+                );
+              })}
+
+            {/* empty filtered state */}
+            {ac && onlineFilter !== "all" && ac.rows.filter(r =>
+              onlineFilter === "online" ? isOnline(r.updatedAt) : !isOnline(r.updatedAt)
+            ).length === 0 && (
+              <div className="px-4 py-8 text-center text-[11px] text-gs-silent">
+                No {onlineFilter} players on this page.
               </div>
-            ))}
+            )}
 
             {/* Pagination */}
             {ac && ac.total > ACCOUNTS_PAGE_SIZE && (
