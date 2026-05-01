@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "../lib/authContext";
+import { usePWAInstall } from "../hooks/usePWAInstall";
 
 type NavItem = { href: string; label: string };
 type NavSection = { id: string; title: string; items: NavItem[] };
@@ -35,6 +36,7 @@ interface SidebarProps { onSignOut: () => void; }
 export function Sidebar({ onSignOut }: SidebarProps) {
   const [location] = useLocation();
   const { user, isAdmin } = useAuth();
+  const { canInstall, install } = usePWAInstall();
 
   return (
     <aside className="hidden w-56 shrink-0 border-r border-gs-border bg-gs-panel lg:flex lg:flex-col">
@@ -109,6 +111,18 @@ export function Sidebar({ onSignOut }: SidebarProps) {
             </div>
           </div>
         )}
+        {canInstall && (
+          <button
+            type="button"
+            onClick={install}
+            className="flex w-full items-center gap-2 rounded border border-gs-gold/30 bg-gs-muted px-3 py-1.5 text-left text-[10px] font-heading uppercase tracking-widest text-gs-gold transition-all hover:border-gs-gold/60 hover:bg-gs-muted/80"
+          >
+            <svg className="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Install app
+          </button>
+        )}
         <button
           type="button"
           onClick={onSignOut}
@@ -126,6 +140,7 @@ interface MobileTopBarProps { onSignOut: () => void; }
 export function MobileTopBar({ onSignOut }: MobileTopBarProps) {
   const [location] = useLocation();
   const { user, isAdmin } = useAuth();
+  const { canInstall, install } = usePWAInstall();
   const flatItems: NavItem[] = SECTIONS.flatMap((s) => s.items);
 
   return (
@@ -150,6 +165,15 @@ export function MobileTopBar({ onSignOut }: MobileTopBarProps) {
               </Link>
             );
           })}
+          {canInstall && (
+            <button type="button" onClick={install}
+              className="flex items-center gap-1 whitespace-nowrap rounded border border-gs-gold/30 bg-gs-muted px-2 py-1 text-[10px] font-heading uppercase tracking-wide text-gs-gold transition hover:border-gs-gold/60">
+              <svg className="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Install
+            </button>
+          )}
           <button type="button" onClick={onSignOut}
             className="whitespace-nowrap rounded px-2 py-1 text-[10px] font-heading uppercase tracking-wide text-gs-silent hover:text-gs-dim transition">
             Sign out
