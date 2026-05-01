@@ -34,6 +34,12 @@ export function PuterLogin({ onSignedIn }: PuterLoginProps) {
 
       <div className="w-full max-w-sm rounded-lg border border-gs-border bg-gs-card p-8 shadow-2xl text-center"
         style={{ boxShadow: "0 0 40px rgba(0,0,0,.6), 0 0 80px rgba(212,175,55,.06)" }}>
+        <img
+          src={`${import.meta.env.BASE_URL}logo.png`}
+          alt="Grudge Studio"
+          className="mx-auto mb-4 h-20 w-20 rounded-2xl object-cover"
+          style={{ boxShadow: "0 0 24px rgba(212,175,55,0.35)" }}
+        />
         <p className="text-[10px] uppercase tracking-[0.3em] text-gs-gold-dim font-heading mb-2">
           Admin Console
         </p>

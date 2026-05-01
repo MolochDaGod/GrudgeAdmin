@@ -39,16 +39,26 @@ export function Sidebar({ onSignOut }: SidebarProps) {
   return (
     <aside className="hidden w-56 shrink-0 border-r border-gs-border bg-gs-panel lg:flex lg:flex-col">
       {/* Brand */}
-      <div className="border-b border-gs-border px-5 py-5">
-        <div
-          className="text-base font-brand font-black tracking-widest"
-          style={{ background: "linear-gradient(135deg,#d4af37,#f4d03f)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}
-        >
-          Grudge Studio
+      <div className="border-b border-gs-border px-4 py-4">
+        <div className="flex items-center gap-3">
+          <img
+            src={`${import.meta.env.BASE_URL}logo.png`}
+            alt="Grudge Studio"
+            className="h-10 w-10 rounded-lg shrink-0 object-cover"
+            style={{ boxShadow: "0 0 12px rgba(212,175,55,0.3)" }}
+          />
+          <div>
+            <div
+              className="text-base font-brand font-black tracking-widest leading-tight"
+              style={{ background: "linear-gradient(135deg,#d4af37,#f4d03f)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}
+            >
+              Grudge Studio
+            </div>
+            <p className="text-[9px] uppercase tracking-[0.2em] text-gs-gold-dim font-heading">
+              Admin Console
+            </p>
+          </div>
         </div>
-        <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-gs-gold-dim font-heading">
-          Admin Console
-        </p>
       </div>
 
       {/* Nav */}
@@ -121,6 +131,7 @@ export function MobileTopBar({ onSignOut }: MobileTopBarProps) {
   return (
     <header className="sticky top-0 z-10 border-b border-gs-border bg-gs-panel/95 px-4 py-2 backdrop-blur lg:hidden">
       <div className="flex items-center gap-2">
+        <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Grudge Studio" className="h-7 w-7 rounded object-cover shrink-0" />
         <span className="text-sm font-brand font-bold tracking-widest" style={{ background: "linear-gradient(135deg,#d4af37,#f4d03f)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
           Grudge Studio
         </span>
