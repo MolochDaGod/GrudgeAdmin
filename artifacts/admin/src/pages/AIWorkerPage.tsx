@@ -35,7 +35,15 @@ interface Account {
   role?: string | null;
 }
 
-type ProviderOpt = { id: string; label: string; type: "api" | "puter" | "local" };
+type ProviderOpt = { id: string; label: string; type: "api" | "puter" | "local"; localUrl?: string };
+
+interface LocalService {
+  id: string;
+  label: string;
+  url: string;
+  status: "unknown" | "ok" | "fail";
+  models: string[];
+}
 
 // ── constants ──────────────────────────────────────────────────────────────
 
@@ -143,23 +151,75 @@ run().catch(console.error);`);
   const [debugInfo, setDebugInfo] = useState<Record<string, unknown> | null>(null);
   const [ollamaStatus, setOllamaStatus] = useState<"unknown" | "ok" | "fail">("unknown");
   const [ollamaModels, setOllamaModels] = useState<string[]>([]);
-  const [testResults, setTestResults] = useState<Record<string, {ok: boolean; ms?: number; error?: string}>>({});
+  const [localServices, setLocalServices] = useState<LocalService[]>([]);
+  const [testResults, setTestResults] = useState<Record<string, {ok: boolean; ms?: number; error?: string}>>({}); 
 
-  // ── load connections & build provider list ──────────────────────────────
+  // ── load connections ────────────────────────────────────────────────────
   useEffect(() => {
+    void adminFetch<{ rows: APIConn[] }>("/admin/api-connections")
+      .then(d => setConnections(d.rows))
+      .catch(() => {});
+  }, []);
+
+  // ── auto-detect local services on mount ─────────────────────────────────
+  useEffect(() => {
+    const PROBES: { id: string; label: string; url: string; tagsPath: string; parseModels: (d: unknown) => string[] }[] = [
+      {
+        id: "ollama",
+        label: "Ollama",
+        url: "http://localhost:11434",
+        tagsPath: "/api/tags",
+        parseModels: (d) => ((d as { models?: { name: string }[] }).models ?? []).map(m => m.name),
+      },
+      {
+        id: "lmstudio",
+        label: "LM Studio",
+        url: "http://localhost:1234",
+        tagsPath: "/v1/models",
+        parseModels: (d) => ((d as { data?: { id: string }[] }).data ?? []).map(m => m.id),
+      },
+      {
+        id: "jan",
+        label: "Jan.ai",
+        url: "http://localhost:1337",
+        tagsPath: "/v1/models",
+        parseModels: (d) => ((d as { data?: { id: string }[] }).data ?? []).map(m => m.id),
+      },
+    ];
     void (async () => {
-      try {
-        const data = await adminFetch<{ rows: APIConn[] }>("/admin/api-connections");
-        setConnections(data.rows);
-        const opts: ProviderOpt[] = [
-          { id: "puter", label: "Puter AI", type: "puter" },
-          ...data.rows.map(c => ({ id: c.id, label: c.name, type: "api" as const })),
-        ];
-        setProviders(opts);
-        if (opts.length > 0) setActiveProvider(opts[0]);
-      } catch {}
+      const results = await Promise.all(
+        PROBES.map(async (p) => {
+          try {
+            const r = await fetch(`${p.url}${p.tagsPath}`, { signal: AbortSignal.timeout(2500) });
+            if (!r.ok) return { ...p, status: "fail" as const, models: [] };
+            const models = p.parseModels(await r.json());
+            return { ...p, status: "ok" as const, models };
+          } catch {
+            return { ...p, status: "fail" as const, models: [] };
+          }
+        }),
+      );
+      setLocalServices(results);
+      // backfill legacy ollama state for debug display
+      const ollama = results.find(s => s.id === "ollama");
+      if (ollama) {
+        setOllamaStatus(ollama.status);
+        setOllamaModels(ollama.models);
+      }
     })();
   }, []);
+
+  // ── rebuild provider list whenever connections or local services change ──
+  useEffect(() => {
+    const live = localServices.filter(s => s.status === "ok");
+    const opts: ProviderOpt[] = [
+      { id: "puter", label: "Puter AI", type: "puter" },
+      ...live.map(s => ({ id: `local-${s.id}`, label: s.label, type: "local" as const, localUrl: s.url })),
+      ...connections.map(c => ({ id: c.id, label: c.name, type: "api" as const })),
+    ];
+    setProviders(opts);
+    setActiveProvider(prev => prev ?? (opts.length > 0 ? opts[0] : null));
+  }, [connections, localServices]);
 
   // ── load models when provider changes ──────────────────────────────────
   useEffect(() => {
@@ -171,13 +231,21 @@ run().catch(console.error);`);
       setActiveModel(PUTER_MODELS[0]);
       return;
     }
+    if (activeProvider.type === "local") {
+      const svc = localServices.find(s => `local-${s.id}` === activeProvider.id);
+      if (svc?.models.length) {
+        setModels(svc.models);
+        setActiveModel(svc.models[0]);
+      }
+      return;
+    }
     void adminFetch<{ models: string[] }>(`/admin/ai-worker/models/${activeProvider.id}`)
       .then(d => {
         setModels(d.models);
         if (d.models.length > 0) setActiveModel(d.models[0]);
       })
       .catch(() => {});
-  }, [activeProvider]);
+  }, [activeProvider, localServices]);
 
   // ── scroll chat on new messages ────────────────────────────────────────
   useEffect(() => {
@@ -215,11 +283,12 @@ run().catch(console.error);`);
 
     try {
       let content = "";
+      const sysPrompt = tab === "accounts" ? SYSTEM_PROMPT_ACCOUNT : SYSTEM_PROMPT_IDE;
 
       if (activeProvider.type === "puter") {
         const puter = getPuter();
         const puterMsgs: PuterAIMessage[] = [
-          { role: "system", content: tab === "accounts" ? SYSTEM_PROMPT_ACCOUNT : SYSTEM_PROMPT_IDE },
+          { role: "system", content: sysPrompt },
           ...history.filter(m => m.role !== "system").map(m => ({
             role: m.role as "user" | "assistant",
             content: m.content,
@@ -229,6 +298,42 @@ run().catch(console.error);`);
         content = typeof result === "string"
           ? result
           : (result as { message?: { content?: string } })?.message?.content ?? "";
+      } else if (activeProvider.type === "local") {
+        const localUrl = activeProvider.localUrl ?? "";
+        const isOllama = activeProvider.id === "local-ollama";
+        if (isOllama) {
+          const r = await fetch(`${localUrl}/api/chat`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              model: activeModel || "llama3.2",
+              stream: false,
+              messages: [
+                { role: "system", content: sysPrompt },
+                ...history.filter(m => m.role !== "system").map(m => ({ role: m.role, content: m.content })),
+              ],
+            }),
+            signal: AbortSignal.timeout(60_000),
+          });
+          const d = await r.json() as { message?: { content?: string } };
+          content = d.message?.content ?? "";
+        } else {
+          // OpenAI-compatible local API (LM Studio, Jan.ai, etc.)
+          const r = await fetch(`${localUrl}/v1/chat/completions`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              model: activeModel || undefined,
+              messages: [
+                { role: "system", content: sysPrompt },
+                ...history.filter(m => m.role !== "system").map(m => ({ role: m.role, content: m.content })),
+              ],
+            }),
+            signal: AbortSignal.timeout(60_000),
+          });
+          const d = await r.json() as { choices?: { message?: { content?: string } }[] };
+          content = d.choices?.[0]?.message?.content ?? "";
+        }
       } else {
         const res = await adminFetch<{ content: string }>("/admin/ai-worker/chat", {
           method: "POST",
@@ -236,7 +341,7 @@ run().catch(console.error);`);
             connection_id: activeProvider.id,
             model: activeModel || undefined,
             messages: history.map(m => ({ role: m.role, content: m.content })),
-            context: tab === "accounts" ? SYSTEM_PROMPT_ACCOUNT : SYSTEM_PROMPT_IDE,
+            context: sysPrompt,
           }),
         });
         content = res.content;
@@ -324,6 +429,24 @@ Generate:
           { model: activeModel || undefined },
         );
         setAiSuggestions(typeof result === "string" ? result : (result as {message?: {content?: string}})?.message?.content ?? "");
+      } else if (activeProvider.type === "local") {
+        const localUrl = activeProvider.localUrl ?? "";
+        const isOllama = activeProvider.id === "local-ollama";
+        const r = isOllama
+          ? await fetch(`${localUrl}/api/chat`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ model: activeModel, stream: false, messages: [{ role: "user", content: prompt }] }),
+              signal: AbortSignal.timeout(60_000),
+            })
+          : await fetch(`${localUrl}/v1/chat/completions`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ model: activeModel, messages: [{ role: "user", content: prompt }] }),
+              signal: AbortSignal.timeout(60_000),
+            });
+        const d = await r.json() as { message?: { content?: string }; choices?: { message?: { content?: string } }[] };
+        setAiSuggestions(d.message?.content ?? d.choices?.[0]?.message?.content ?? "");
       } else {
         const res = await adminFetch<{ content: string }>("/admin/ai-worker/chat", {
           method: "POST",
@@ -362,23 +485,6 @@ Generate:
     }
   }, [selectedAccount]);
 
-  // ── detect local Ollama ────────────────────────────────────────────────
-  const detectOllama = useCallback(async () => {
-    setOllamaStatus("unknown");
-    try {
-      const res = await fetch("http://localhost:11434/api/tags", { signal: AbortSignal.timeout(3000) });
-      if (res.ok) {
-        const d = await res.json() as { models?: { name: string }[] };
-        setOllamaModels((d.models ?? []).map(m => m.name));
-        setOllamaStatus("ok");
-      } else {
-        setOllamaStatus("fail");
-      }
-    } catch {
-      setOllamaStatus("fail");
-    }
-  }, []);
-
   // ── test a connection ──────────────────────────────────────────────────
   const testConnection = useCallback(async (id: string) => {
     setTestResults(r => ({ ...r, [id]: { ok: false } }));
@@ -408,6 +514,7 @@ Generate:
             }`}>
             <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${
               p.type === "puter" ? "bg-gs-gold" :
+              p.type === "local" ? "bg-purple-400" :
               connections.find(c => c.id === p.id)?.provider === "openai" ? "bg-emerald-400" :
               connections.find(c => c.id === p.id)?.provider === "anthropic" ? "bg-orange-400" :
               connections.find(c => c.id === p.id)?.provider === "ollama" ? "bg-purple-400" : "bg-gs-dim"
@@ -777,54 +884,44 @@ Generate:
         )}
       </section>
 
-      {/* Local Ollama */}
+      {/* Local Services — auto-detected on load */}
       <section>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-[9px] font-heading uppercase tracking-widest text-gs-gold">Local AI (Ollama)</h2>
-          <button type="button" onClick={() => void detectOllama()}
-            className="rounded border border-gs-border px-2.5 py-1 text-[9px] font-heading uppercase tracking-widest text-gs-dim hover:border-gs-gold-dim hover:text-gs-parch transition">
-            Auto-Detect
-          </button>
-        </div>
-        <div className="rounded border border-gs-border bg-gs-panel">
-          <div className="flex items-center gap-3 px-4 py-3">
-            <span className={`h-2.5 w-2.5 rounded-full ${
-              ollamaStatus === "ok" ? "bg-emerald-400" : ollamaStatus === "fail" ? "bg-gs-red" : "bg-gs-border"
-            }`} />
-            <span className="text-[10px] text-gs-dim">
-              {ollamaStatus === "unknown" ? "Click Auto-Detect to scan localhost:11434"
-                : ollamaStatus === "ok" ? `Ollama running — ${ollamaModels.length} models found`
-                : "Ollama not found at localhost:11434"}
-            </span>
-          </div>
-          {ollamaModels.length > 0 && (
-            <div className="border-t border-gs-border px-4 py-3">
-              <p className="mb-2 text-[8px] font-heading uppercase tracking-widest text-gs-silent">Installed Models</p>
-              <div className="flex flex-wrap gap-1.5">
-                {ollamaModels.map(m => (
-                  <span key={m} className="rounded border border-purple-900/40 bg-purple-950/20 px-2 py-0.5 text-[9px] font-code text-purple-400">
-                    {m}
-                  </span>
-                ))}
+        <h2 className="mb-3 text-[9px] font-heading uppercase tracking-widest text-gs-gold">Local Services</h2>
+        <div className="rounded border border-gs-border bg-gs-panel divide-y divide-gs-border">
+          {localServices.length === 0 ? (
+            <div className="flex items-center gap-2 px-4 py-3">
+              <span className="h-3 w-3 animate-spin rounded-full border border-gs-gold border-t-transparent shrink-0" />
+              <span className="text-[10px] text-gs-silent">Scanning…</span>
+            </div>
+          ) : localServices.map(svc => (
+            <div key={svc.id} className="px-4 py-3">
+              <div className="flex items-center gap-3">
+                <span className={`h-2 w-2 rounded-full shrink-0 ${
+                  svc.status === "ok" ? "bg-emerald-400" : "bg-gs-border"
+                }`} />
+                <span className="text-[10px] font-medium text-gs-parch">{svc.label}</span>
+                <span className="text-[9px] font-code text-gs-silent">{svc.url}</span>
+                {svc.status === "ok" && (
+                  <span className="ml-auto text-[9px] text-emerald-400">{svc.models.length} model{svc.models.length !== 1 ? "s" : ""} — ready</span>
+                )}
+                {svc.status === "fail" && (
+                  <span className="ml-auto text-[9px] text-gs-silent">not running</span>
+                )}
               </div>
-              <button type="button"
-                onClick={() => {
-                  setMessages([]);
-                  void sendMessage(`I have these Ollama models installed locally: ${ollamaModels.join(", ")}. Which would you recommend for game dev scripting and why?`);
-                  setTab("ide");
-                }}
-                className="mt-3 rounded border border-gs-border px-2.5 py-1 text-[9px] font-heading uppercase tracking-widest text-gs-dim hover:border-gs-gold-dim hover:text-gs-parch transition">
-                Ask AI for recommendations ↗
-              </button>
+              {svc.status === "ok" && svc.models.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {svc.models.slice(0, 6).map(m => (
+                    <span key={m} className="rounded border border-purple-900/40 bg-purple-950/20 px-1.5 py-0.5 text-[8px] font-code text-purple-300">{m}</span>
+                  ))}
+                  {svc.models.length > 6 && <span className="text-[8px] text-gs-silent px-1 py-0.5">+{svc.models.length - 6} more</span>}
+                </div>
+              )}
             </div>
-          )}
-          {ollamaStatus === "fail" && (
-            <div className="border-t border-gs-border px-4 py-3">
-              <p className="text-[10px] text-gs-silent mb-2">Install Ollama to run models locally:</p>
-              <pre className="text-[9px] font-code text-gs-dim bg-gs-bg rounded px-2 py-1.5">curl -fsSL https://ollama.ai/install.sh | sh</pre>
-            </div>
-          )}
+          ))}
         </div>
+        <p className="mt-1.5 text-[9px] text-gs-silent">
+          Detected services appear automatically as providers above. Supported: Ollama, LM Studio, Jan.ai.
+        </p>
       </section>
 
       {/* Puter status */}
