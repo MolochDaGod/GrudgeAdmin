@@ -415,7 +415,7 @@ const chatSchema = z.object({
   connection_id: z.string().min(1),
   model: z.string().optional(),
   messages: z.array(z.object({ role: z.enum(["user", "assistant", "system"]), content: z.string() })),
-  max_tokens: z.number().int().min(1).max(8192).default(2048),
+  max_tokens: z.number().int().min(1).max(15360).default(4096),
   context: z.string().optional(), // injected system context
 });
 
